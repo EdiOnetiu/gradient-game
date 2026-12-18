@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import './App.css';
 import Tile from './Components/Tile';
 
@@ -6,18 +6,18 @@ const title = "Gradient Game";
 const description = 'Welcome to the Gradient game! In this game, you will be presented with a grid of colored tiles. Your goal is to rearrange the tiles so that they are in the correct order. Simply click on a tile to select it and then click on another tile to swap their positions. Try to solve the puzzle with as few moves as possible and restore the grid to the correct configuration. Good luck!';
 
 function ColorGrid() {
-  const [colors, setColors] = useState([]);
-  const [selectedTile, setSelectedTile] = useState(null);
+  const [colors, setColors] = useState<string[]>([]);
+  const [selectedTile, setSelectedTile] = useState<number | null>(null);
 
   const [moveCounter, setMoveCounter] = useState(0);
   const [isGameStarted, setIsGameStarted] = useState(false);
-  const [initialConfig, setInitialConfig] = useState([]);
+  const [initialConfig, setInitialConfig] = useState<string[]>([]);
 
   useEffect(() => {
-    // Initialize the colors array with 36 random colors
+    // Initialize the colors array with 36 gradient colors
     const initColors = [];
     for (let i = 0; i < 36; i++) {
-      initColors.push(generateColorsMemoized(Math.floor(i / 6), i % 6, 'rgb(50, 50, 50)'));
+      initColors.push(generateColorsMemoized(Math.floor(i / 6), i % 6));
     }
     setInitialConfig(initColors);
     setColors(initColors);
@@ -35,7 +35,7 @@ function ColorGrid() {
     setIsGameStarted(false);
   }
   const generateColorsMemoized = useMemo(() => {
-    function generateColors(row, col) {
+    function generateColors(row: number, col: number) {
       // Initialize the first tile's color
       if (row === 0 && col === 0) {
         return 'rgb(50, 50, 50)';
@@ -64,7 +64,7 @@ function ColorGrid() {
     setColors(shuffledTiles);
   }
 
-  function handleTileClick(index) {
+  function handleTileClick(index: number) {
     // If no tile is currently selected, select this tile
     if (selectedTile === null) {
       setSelectedTile(index);
