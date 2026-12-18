@@ -6,7 +6,7 @@ import App from './App';
 test('start, swap two movable tiles, and reset the original board', async () => {
   const user = userEvent.setup();
   const { container } = render(<App />);
-  const tiles = container.querySelectorAll('.color-grid > div');
+  const tiles = container.querySelectorAll<HTMLDivElement>('.color-grid > div');
   const colors = () => Array.from(tiles, tile => tile.style.backgroundColor);
   expect(tiles).toHaveLength(36);
   const original = colors();
