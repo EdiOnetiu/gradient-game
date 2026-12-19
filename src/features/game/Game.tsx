@@ -1,6 +1,6 @@
 import { useEffect, useReducer } from 'react';
 import { gameReducer, initialState } from './engine/game';
-import { tileColor, isLocked, isSolved, swap } from './engine/puzzle';
+import { tileColor, isLocked, swap } from './engine/puzzle';
 import './Game.css';
 import Tile from './Tile';
 
@@ -9,14 +9,14 @@ const description =
   'Welcome to the Gradient game! In this game, you will be presented with a grid of colored tiles. Your goal is to rearrange the tiles so that they are in the correct order. Simply click on a tile to select it and then click on another tile to swap their positions. Try to solve the puzzle with as few moves as possible and restore the grid to the correct configuration. Good luck!';
 
 export default function Game() {
-  const [{ board, selected, moves, started }, dispatch] = useReducer(gameReducer, initialState);
+  const [{ board, selected, moves, phase }, dispatch] = useReducer(gameReducer, initialState);
 
   // Announce only after React commits the board and move count.
   useEffect(() => {
-    if (started && isSolved(board)) {
+    if (phase === 'won') {
       window.alert(`Congratulations! You solved the puzzle in ${moves} moves!`);
     }
-  }, [board, moves, started]);
+  }, [phase, moves]);
 
   function shuffleTiles() {
     let shuffledTiles = board;
@@ -62,12 +62,13 @@ export default function Game() {
       <div style={{ display: 'flex', justifyContent: 'center' }}>
         <button
           className="buttons"
+          disabled={phase !== 'playing'}
           style={{ backgroundColor: 'gray', marginRight: '10px' }}
           onClick={() => dispatch({ type: 'shuffle', board: shuffleTiles() })}
         >
           Shuffle Tiles
         </button>
-        {started ? (
+        {phase !== 'preview' ? (
           <button
             className="buttons"
             style={{ backgroundColor: 'red' }}
@@ -86,7 +87,7 @@ export default function Game() {
         )}
       </div>
 
-      {started && (
+      {phase !== 'preview' && (
         <div style={{ marginTop: '5px' }}>
           <p className="description">Total moves: {moves}</p>
         </div>

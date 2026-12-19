@@ -39,28 +39,33 @@ test('solving the grid announces the final move count once', () => {
     const cells = container.querySelectorAll<HTMLDivElement>('.color-grid > div');
     const tiles = Array.from(cells);
     const target = tiles.map((tile) => tile.style.backgroundColor);
+    expect(alert).not.toHaveBeenCalled();
+    let moves = 0;
     alert.mockImplementation(() => {
+      expect(screen.getByText(`Total moves: ${moves}`)).toBeInTheDocument();
       expect(tiles.map((tile) => tile.style.backgroundColor)).toEqual(target);
     });
-    fireEvent.click(cells.item(1));
-    fireEvent.click(cells.item(2));
     fireEvent.click(screen.getByText('Start game'));
-    let moves = 0;
+
     for (const [index, tile] of tiles.entries()) {
       const color = target[index];
       if (tile.style.backgroundColor === color) continue;
       const match = tiles.find((tile) => tile.style.backgroundColor === color);
       if (!match) throw new Error('Shuffle lost a color');
       fireEvent.click(tile);
-      fireEvent.click(match);
       moves++;
+      fireEvent.click(match);
     }
     expect(alert).toHaveBeenCalledExactlyOnceWith(
       `Congratulations! You solved the puzzle in ${moves} moves!`,
     );
     fireEvent.click(cells.item(1));
     fireEvent.click(cells.item(2));
-    expect(screen.getByText(`Total moves: ${moves + 1}`)).toBeInTheDocument();
+    expect(screen.getByText(`Total moves: ${moves}`)).toBeInTheDocument();
+    expect(tiles.map((tile) => tile.style.backgroundColor)).toEqual(target);
+    expect(screen.getByText('Shuffle Tiles')).toBeDisabled();
+    fireEvent.click(screen.getByText('Reset game'));
+    expect(screen.getByText('Start game')).toBeInTheDocument();
     expect(alert).toHaveBeenCalledTimes(1);
   } finally {
     alert.mockRestore();
@@ -70,6 +75,7 @@ test('solving the grid announces the final move count once', () => {
 test('locked corners ignore clicks and a repeated click cancels selection', () => {
   const { container } = render(<App />);
   const tiles = container.querySelectorAll<HTMLDivElement>('.color-grid > div');
+  fireEvent.click(screen.getByText('Start game'));
   fireEvent.click(tiles.item(1));
   for (const i of [0, 5, 30, 35]) {
     expect(tiles.item(i)).toHaveTextContent('x');
@@ -80,24 +86,11 @@ test('locked corners ignore clicks and a repeated click cancels selection', () =
   expect(tiles.item(1).style.border).not.toBe('2px solid blue');
 });
 
-test('legacy shuffle keeps moves and selection survives reset and start', () => {
+test('preview disables shuffle and ignores tile input', () => {
   const { container } = render(<App />);
   const tiles = container.querySelectorAll<HTMLDivElement>('.color-grid > div');
-  const click = (i: number) => fireEvent.click(tiles.item(i));
-  click(1);
-  click(2);
-  expect(tiles.item(1).style.backgroundColor).toBe('rgb(50, 70, 130)');
-  fireEvent.click(screen.getByText('Shuffle Tiles'));
-  expect(screen.queryByText(/Total moves/)).toBeNull();
-  fireEvent.click(screen.getByText('Start game'));
-  click(1);
-  click(2);
-  click(3);
-  fireEvent.click(screen.getByText('Shuffle Tiles'));
-  expect(screen.getByText('Total moves: 1')).toBeInTheDocument();
-  expect(tiles.item(3).style.border).toBe('2px solid blue');
-  fireEvent.click(screen.getByText('Reset game'));
-  fireEvent.click(screen.getByText('Start game'));
-  click(2);
-  expect(screen.getByText('Total moves: 1')).toBeInTheDocument();
+  expect(screen.getByText('Shuffle Tiles')).toBeDisabled();
+  fireEvent.click(tiles.item(1));
+  fireEvent.click(tiles.item(2));
+  expect(tiles.item(1).style.backgroundColor).toBe('rgb(50, 60, 90)');
 });
