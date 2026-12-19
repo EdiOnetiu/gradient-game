@@ -50,6 +50,8 @@ export default function Board({ board, selected, playing, onSelect, firstMovable
         <div role="row" key={row}>
           {board.slice(row * 6, row * 6 + 6).map((id, col) => {
             const position = row * 6 + col;
+            const color = tileColor(id);
+            const [red, green, blue] = color.slice(4, -1).split(', ');
             const locked = isLocked(position);
             const disabled = !playing || locked;
             return (
@@ -57,10 +59,10 @@ export default function Board({ board, selected, playing, onSelect, firstMovable
                 <button
                   ref={position === 1 ? firstMovable : null}
                   tabIndex={active === position ? 0 : -1}
-                  aria-label={`Row ${row + 1}, column ${col + 1}${locked ? ', locked' : ''}`}
+                  aria-label={`Row ${row + 1}, column ${col + 1}, red ${red}, green ${green}, blue ${blue}${locked ? ', locked' : ''}`}
                   aria-disabled={disabled}
                   aria-pressed={selected === position}
-                  style={{ backgroundColor: tileColor(id) }}
+                  style={{ backgroundColor: color }}
                   onFocus={() => setActive(position)}
                   onClick={() => {
                     if (!disabled) onSelect(position);

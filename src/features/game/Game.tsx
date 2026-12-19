@@ -1,33 +1,36 @@
-import { useEffect, useReducer, useRef } from 'react';
+import { useState, useReducer, useRef } from 'react';
 import { gameReducer, initialState } from './engine/game';
 import styles from './Game.module.css';
 import Board from './Board';
-
-const title = 'Gradient Game';
-const description =
-  'Welcome to the Gradient game! In this game, you will be presented with a grid of colored tiles. Your goal is to rearrange the tiles so that they are in the correct order. Simply click on a tile to select it and then click on another tile to swap their positions. Try to solve the puzzle with as few moves as possible and restore the grid to the correct configuration. Good luck!';
 
 export default function Game() {
   const [{ board, selected, moves, phase }, dispatch] = useReducer(gameReducer, initialState);
 
   const firstMovable = useRef<HTMLButtonElement>(null);
-  // Announce only after React commits the board and move count.
-  useEffect(() => {
-    if (phase === 'won') {
-      window.alert(`Congratulations! You solved the puzzle in ${moves} moves!`);
-    }
-  }, [phase, moves]);
-
+  const [message, setMessage] = useState('');
+  function select(position: number) {
+    const location = `row ${Math.floor(position / 6) + 1}, column ${(position % 6) + 1}`;
+    if (selected === null) setMessage(`Selected ${location}.`);
+    else if (selected === position) setMessage('Selection cancelled.');
+    else setMessage(`Swapped with ${location}. ${moves + 1} ${moves === 0 ? 'move' : 'moves'}.`);
+    dispatch({ type: 'select', position });
+  }
   return (
-    <div className={styles.container}>
-      <p className={styles.title}>{title}</p>
-      <div className={styles.description}>{description}</div>
+    <main className={styles.container}>
+      <h1 className={styles.title}>Gradient Game</h1>
+      <p className={styles.description}>
+        Restore the gradient. Corners stay locked. Select two tiles to swap them.
+      </p>
+      <p className={styles.description}>
+        Use arrows to move, Home or End for row edges, Enter or Space to select, and Escape to
+        cancel.
+      </p>
       <Board
         board={board}
         selected={selected}
         playing={phase === 'playing'}
         firstMovable={firstMovable}
-        onSelect={(position) => dispatch({ type: 'select', position })}
+        onSelect={select}
       />
 
       <div className={styles.controls}>
@@ -35,7 +38,10 @@ export default function Game() {
           className={styles.buttons}
           disabled={phase !== 'playing'}
           style={{ backgroundColor: 'gray' }}
-          onClick={() => dispatch({ type: 'shuffle', seed: Math.floor(Math.random() * 2 ** 32) })}
+          onClick={() => {
+            dispatch({ type: 'shuffle', seed: Math.floor(Math.random() * 2 ** 32) });
+            setMessage('Shuffled. No moves yet.');
+          }}
         >
           Shuffle Tiles
         </button>
@@ -45,6 +51,7 @@ export default function Game() {
             style={{ backgroundColor: 'red' }}
             onClick={(event) => {
               event.currentTarget.focus();
+              setMessage('Reset to preview.');
               dispatch({ type: 'reset' });
             }}
           >
@@ -56,6 +63,7 @@ export default function Game() {
             style={{ backgroundColor: 'green' }}
             onClick={() => {
               dispatch({ type: 'start', seed: Math.floor(Math.random() * 2 ** 32) });
+              setMessage('Game started.');
               firstMovable.current?.focus();
             }}
           >
@@ -65,6 +73,9 @@ export default function Game() {
       </div>
 
       {phase !== 'preview' && <p className={styles.description}>Total moves: {moves}</p>}
-    </div>
+      <p role="status" aria-atomic="true" className={styles.description}>
+        {phase === 'won' ? `Solved in ${moves} moves!` : message}
+      </p>
+    </main>
   );
 }
