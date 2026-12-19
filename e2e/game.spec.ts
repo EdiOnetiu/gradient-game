@@ -20,7 +20,25 @@ test('start, swap two tiles and reset the gradient', async ({ page, hasTouch }) 
   expect([...shuffled].sort()).toEqual([...original].sort());
   for (const i of [0, 5, 30, 35]) expect(shuffled[i]).toBe(original[i]);
 
-  if (!hasTouch) await tiles.nth(0).click();
+  await tiles.nth(0)[action]();
+  if (hasTouch) {
+    for (let i = 1; i < 35; i++) {
+      if (i === 5 || i === 30) continue;
+      const tile = tiles.nth(i);
+      await tile.tap();
+      await expect(tile).toHaveCSS('border-top-width', '2px');
+      await tile.tap();
+      await expect(tile).toHaveCSS('border-top-width', '0px');
+    }
+    const viewport = page.viewportSize()!;
+    await page.setViewportSize({ width: viewport.width, height: 300 });
+    await tiles.nth(1).scrollIntoViewIfNeeded();
+    const top = await page.evaluate(() => scrollY);
+    await tiles.nth(34).scrollIntoViewIfNeeded();
+    expect(await page.evaluate(() => scrollY)).toBeGreaterThan(top);
+    await expect(page.getByText('Total moves: 0', { exact: true })).toBeVisible();
+    await page.setViewportSize(viewport);
+  }
   await tiles.nth(2)[action]();
   await tiles.nth(3)[action]();
   await expect(page.getByText('Total moves: 1', { exact: true })).toBeVisible();

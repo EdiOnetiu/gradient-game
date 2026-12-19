@@ -53,9 +53,10 @@ npm run test:e2e
 Playwright starts a preview of the existing production build on port 4173.
 Rebuild after source changes and stop any other preview first. The suite
 checks start, corner colors, swapping, move count and reset in Chromium,
-Firefox, WebKit and an emulated iPhone 13. The phone test taps two tiles
-near the center of the first row. Layout checks cover all six columns and controls
-from 320 to 1280 CSS pixels.
+Firefox, WebKit and emulated iPhone 13 and Pixel 7 browsers. Both phone
+profiles tap a locked corner, select and cancel every movable position,
+and check that scrolling across the board leaves the move count unchanged.
+Layout checks cover all six columns and controls from 320 to 1280 CSS pixels.
 
 ### Deployment
 
