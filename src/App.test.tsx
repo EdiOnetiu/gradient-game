@@ -1,5 +1,5 @@
 import { StrictMode } from 'react';
-import { expect, test, vi } from 'vitest';
+import { expect, test } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import App from './App';
@@ -28,48 +28,63 @@ test('start, swap two movable tiles, and reset the original board', async () => 
   expect(screen.getByText('Start game')).toBeInTheDocument();
 });
 
-test('solving the grid announces the final move count once', () => {
-  const alert = vi.spyOn(window, 'alert').mockImplementation(() => {});
-  try {
-    const { container } = render(
-      <StrictMode>
-        <App />
-      </StrictMode>,
-    );
-    const cells = container.querySelectorAll<HTMLButtonElement>('[role=gridcell] button');
-    const tiles = Array.from(cells);
-    const target = tiles.map((tile) => tile.style.backgroundColor);
-    expect(alert).not.toHaveBeenCalled();
-    let moves = 0;
-    alert.mockImplementation(() => {
-      expect(screen.getByText(`Total moves: ${moves}`)).toBeInTheDocument();
-      expect(tiles.map((tile) => tile.style.backgroundColor)).toEqual(target);
-    });
-    fireEvent.click(screen.getByText('Start game'));
+function solve(tiles: HTMLButtonElement[], target: string[]) {
+  let moves = 0;
+  for (const [index, tile] of tiles.entries()) {
+    const color = target[index];
+    if (tile.style.backgroundColor === color) continue;
+    const match = tiles.find((candidate) => candidate.style.backgroundColor === color);
+    if (!match) throw new Error('Shuffle lost a color');
+    fireEvent.click(tile);
+    fireEvent.click(match);
+    moves++;
+  }
+  return moves;
+}
 
-    for (const [index, tile] of tiles.entries()) {
-      const color = target[index];
-      if (tile.style.backgroundColor === color) continue;
-      const match = tiles.find((tile) => tile.style.backgroundColor === color);
-      if (!match) throw new Error('Shuffle lost a color');
-      fireEvent.click(tile);
-      moves++;
-      fireEvent.click(match);
-    }
-    expect(alert).toHaveBeenCalledExactlyOnceWith(
-      `Congratulations! You solved the puzzle in ${moves} moves!`,
-    );
-    fireEvent.click(cells.item(1));
-    fireEvent.click(cells.item(2));
+test('solving announces the final count once and leaves an inspectable solution', () => {
+  const { container } = render(
+    <StrictMode>
+      <App />
+    </StrictMode>,
+  );
+  const tiles = Array.from(container.querySelectorAll<HTMLButtonElement>('[role=gridcell] button'));
+  const colors = () => tiles.map((tile) => tile.style.backgroundColor);
+  const target = colors();
+  const status = screen.getByRole('status');
+  for (let attempt = 0; attempt < 2; attempt++) {
+    fireEvent.click(screen.getByText('Start game'));
+    const moves = solve(tiles, target);
+    expect(screen.getByRole('status')).toBe(status);
+    expect(status).toHaveTextContent(`Solved in ${moves} moves!`);
+    expect(screen.getAllByText(/Solved in/)).toHaveLength(1);
     expect(screen.getByText(`Total moves: ${moves}`)).toBeInTheDocument();
-    expect(tiles.map((tile) => tile.style.backgroundColor)).toEqual(target);
+    for (const tile of tiles) expect(tile).toHaveAttribute('aria-disabled', 'true');
+    fireEvent.click(tiles[1]!);
+    fireEvent.click(tiles[2]!);
+    expect(colors()).toEqual(target);
     expect(screen.getByText('Shuffle Tiles')).toBeDisabled();
     fireEvent.click(screen.getByText('Reset game'));
-    expect(screen.getByText('Start game')).toBeInTheDocument();
-    expect(alert).toHaveBeenCalledTimes(1);
-  } finally {
-    alert.mockRestore();
+    expect(status).toHaveTextContent('Reset');
   }
+});
+
+test('one live region describes tile actions', () => {
+  render(<App />);
+  const status = screen.getByRole('status');
+  fireEvent.click(screen.getByText('Start game'));
+  const tile = screen.getByRole('button', {
+    name: /Row 1, column 2, red \d+, green \d+, blue \d+/,
+  });
+  fireEvent.click(tile);
+  expect(status).toHaveTextContent('Selected row 1, column 2');
+  fireEvent.click(tile);
+  expect(status).toHaveTextContent('Selection cancelled');
+  fireEvent.click(tile);
+  fireEvent.click(screen.getByRole('button', { name: /Row 1, column 3/ }));
+  expect(status).toHaveTextContent(/Swapped.*1 move/);
+  fireEvent.click(screen.getByText('Shuffle Tiles'));
+  expect(status).toHaveTextContent('Shuffled');
 });
 
 test('locked corners ignore clicks and a repeated click cancels selection', () => {

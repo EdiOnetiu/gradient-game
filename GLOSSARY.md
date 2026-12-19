@@ -24,8 +24,8 @@ each begin an attempt with zero **moves** and no **selection**.
 can inspect the gradient but cannot move **tiles** or shuffle it.
 
 **Victory** ends an **attempt** when the board matches the **solution**.
-The final **move** counts. Dismissing the announcement leaves the solved
-board and count in place until Reset or **Restart**.
+The final **move** counts. The solved board and final count
+remain visible with the announcement until Reset or **Restart**.
 
 **Opening** is the arrangement of **tiles** at the start of an **attempt**.
 
