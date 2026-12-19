@@ -1,0 +1,49 @@
+name: "Engineering task"
+description: "Define a technical change and how to verify it."
+labels:
+  - "needs-triage"
+body:
+  -
+    type: "markdown"
+    attributes:
+      value: "This report is public. Remove secrets and personal information from text and attachments."
+  -
+    type: "textarea"
+    id: "outcome"
+    attributes:
+      label: "Outcome and rationale"
+      description: "What should change, why and for whom?"
+    validations:
+      required: true
+  -
+    type: "textarea"
+    id: "scope"
+    attributes:
+      label: "Scope and exclusions"
+      description: "Identify affected areas and what should stay unchanged."
+    validations:
+      required: true
+  -
+    type: "textarea"
+    id: "criteria"
+    attributes:
+      label: "Acceptance criteria"
+      description: "List observable conditions for completion, one per line."
+    validations:
+      required: true
+  -
+    type: "textarea"
+    id: "verification"
+    attributes:
+      label: "Verification steps"
+      description: "Include checks, commands and expected results."
+    validations:
+      required: true
+  -
+    type: "textarea"
+    id: "dependencies"
+    attributes:
+      label: "Dependencies and related issues"
+      description: "Link blockers and related work. Identify which items must be completed first."
+    validations:
+      required: false
