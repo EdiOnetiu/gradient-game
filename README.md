@@ -2,6 +2,9 @@
 
 [Play Gradient Game](https://edionetiu.github.io/gradient-game/)
 
+See the [contribution guide](CONTRIBUTING.md) to report a bug, propose a
+change or prepare a pull request.
+
 ## Local development
 
 Use Node.js 24 and npm 11. If your version manager supports `.nvmrc`, select
