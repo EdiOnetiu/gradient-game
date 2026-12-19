@@ -1,8 +1,7 @@
-import { useEffect, useReducer } from 'react';
+import { useEffect, useReducer, useRef } from 'react';
 import { gameReducer, initialState } from './engine/game';
-import { tileColor } from './engine/puzzle';
 import styles from './Game.module.css';
-import Tile from './Tile';
+import Board from './Board';
 
 const title = 'Gradient Game';
 const description =
@@ -11,6 +10,7 @@ const description =
 export default function Game() {
   const [{ board, selected, moves, phase }, dispatch] = useReducer(gameReducer, initialState);
 
+  const firstMovable = useRef<HTMLButtonElement>(null);
   // Announce only after React commits the board and move count.
   useEffect(() => {
     if (phase === 'won') {
@@ -22,17 +22,13 @@ export default function Game() {
     <div className={styles.container}>
       <p className={styles.title}>{title}</p>
       <div className={styles.description}>{description}</div>
-      <div className={styles.grid} data-testid="board">
-        {board.map((id, index) => (
-          <Tile
-            key={index}
-            index={index}
-            color={tileColor(id)}
-            onClick={() => dispatch({ type: 'select', position: index })}
-            selected={index === selected}
-          />
-        ))}
-      </div>
+      <Board
+        board={board}
+        selected={selected}
+        playing={phase === 'playing'}
+        firstMovable={firstMovable}
+        onSelect={(position) => dispatch({ type: 'select', position })}
+      />
 
       <div className={styles.controls}>
         <button
@@ -47,7 +43,10 @@ export default function Game() {
           <button
             className={styles.buttons}
             style={{ backgroundColor: 'red' }}
-            onClick={() => dispatch({ type: 'reset' })}
+            onClick={(event) => {
+              event.currentTarget.focus();
+              dispatch({ type: 'reset' });
+            }}
           >
             Reset game
           </button>
@@ -55,7 +54,10 @@ export default function Game() {
           <button
             className={styles.buttons}
             style={{ backgroundColor: 'green' }}
-            onClick={() => dispatch({ type: 'start', seed: Math.floor(Math.random() * 2 ** 32) })}
+            onClick={() => {
+              dispatch({ type: 'start', seed: Math.floor(Math.random() * 2 ** 32) });
+              firstMovable.current?.focus();
+            }}
           >
             Start game
           </button>

@@ -7,17 +7,35 @@
 }
 
 .grid {
+  --gap: clamp(4px, 4vw - 9px, 20px);
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: clamp(4px, 4vw - 9px, 20px);
+  gap: var(--gap);
   margin-bottom: 20px;
 }
-
-.grid > div {
-  aspect-ratio: 1;
-  box-sizing: border-box;
+.grid [role='row'] {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: var(--gap);
 }
-
+.grid button {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  color: white;
+  font-size: 20px;
+  font-weight: bold;
+}
+.grid [aria-pressed='true'] {
+  border: 2px solid blue;
+}
+.grid button:focus-visible {
+  outline: 2px solid black;
+  outline-offset: -6px;
+  box-shadow: inset 0 0 0 6px white;
+}
 .controls {
   display: flex;
   flex-wrap: wrap;
