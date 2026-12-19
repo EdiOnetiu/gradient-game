@@ -7,7 +7,7 @@ import App from './App';
 test('start, swap two movable tiles, and reset the original board', async () => {
   const user = userEvent.setup();
   const { container } = render(<App />);
-  const tiles = container.querySelectorAll<HTMLDivElement>('.color-grid > div');
+  const tiles = container.querySelectorAll<HTMLDivElement>('[data-testid="board"] > div');
   const colors = () => Array.from(tiles, (tile) => tile.style.backgroundColor);
   expect(tiles).toHaveLength(36);
   const original = colors();
@@ -36,7 +36,7 @@ test('solving the grid announces the final move count once', () => {
         <App />
       </StrictMode>,
     );
-    const cells = container.querySelectorAll<HTMLDivElement>('.color-grid > div');
+    const cells = container.querySelectorAll<HTMLDivElement>('[data-testid="board"] > div');
     const tiles = Array.from(cells);
     const target = tiles.map((tile) => tile.style.backgroundColor);
     expect(alert).not.toHaveBeenCalled();
@@ -74,7 +74,7 @@ test('solving the grid announces the final move count once', () => {
 
 test('locked corners ignore clicks and a repeated click cancels selection', () => {
   const { container } = render(<App />);
-  const tiles = container.querySelectorAll<HTMLDivElement>('.color-grid > div');
+  const tiles = container.querySelectorAll<HTMLDivElement>('[data-testid="board"] > div');
   fireEvent.click(screen.getByText('Start game'));
   fireEvent.click(tiles.item(1));
   for (const i of [0, 5, 30, 35]) {
@@ -88,7 +88,7 @@ test('locked corners ignore clicks and a repeated click cancels selection', () =
 
 test('preview disables shuffle and ignores tile input', () => {
   const { container } = render(<App />);
-  const tiles = container.querySelectorAll<HTMLDivElement>('.color-grid > div');
+  const tiles = container.querySelectorAll<HTMLDivElement>('[data-testid="board"] > div');
   expect(screen.getByText('Shuffle Tiles')).toBeDisabled();
   fireEvent.click(tiles.item(1));
   fireEvent.click(tiles.item(2));
