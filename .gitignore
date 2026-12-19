@@ -21,3 +21,11 @@
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
+# Local configuration and generated output
+.env
+.env.*
+!.env.example
+.vite/
+*.tsbuildinfo
+/playwright-report/
+/test-results/
