@@ -1,6 +1,6 @@
 import { useEffect, useReducer } from 'react';
 import { gameReducer, initialState } from './engine/game';
-import { tileColor, isLocked, swap } from './engine/puzzle';
+import { tileColor } from './engine/puzzle';
 import './Game.css';
 import Tile from './Tile';
 
@@ -17,20 +17,6 @@ export default function Game() {
       window.alert(`Congratulations! You solved the puzzle in ${moves} moves!`);
     }
   }, [phase, moves]);
-
-  function shuffleTiles() {
-    let shuffledTiles = board;
-    for (let i = 0; i < board.length; i++) {
-      if (!isLocked(i)) {
-        let randomIndex = Math.floor(Math.random() * board.length);
-        while (isLocked(randomIndex) || randomIndex === i) {
-          randomIndex = Math.floor(Math.random() * board.length);
-        }
-        shuffledTiles = swap(shuffledTiles, i, randomIndex);
-      }
-    }
-    return shuffledTiles;
-  }
 
   return (
     <div className="container">
@@ -64,7 +50,7 @@ export default function Game() {
           className="buttons"
           disabled={phase !== 'playing'}
           style={{ backgroundColor: 'gray', marginRight: '10px' }}
-          onClick={() => dispatch({ type: 'shuffle', board: shuffleTiles() })}
+          onClick={() => dispatch({ type: 'shuffle', seed: Math.floor(Math.random() * 2 ** 32) })}
         >
           Shuffle Tiles
         </button>
@@ -80,7 +66,7 @@ export default function Game() {
           <button
             className="buttons"
             style={{ backgroundColor: 'green' }}
-            onClick={() => dispatch({ type: 'start', board: shuffleTiles() })}
+            onClick={() => dispatch({ type: 'start', seed: Math.floor(Math.random() * 2 ** 32) })}
           >
             Start game
           </button>
