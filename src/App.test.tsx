@@ -1,3 +1,4 @@
+import { StrictMode } from 'react';
 import { expect, test, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -30,12 +31,19 @@ test('start, swap two movable tiles, and reset the original board', async () => 
 test('solving the grid announces the final move count once', () => {
   const alert = vi.spyOn(window, 'alert').mockImplementation(() => {});
   try {
-    const { container } = render(<App />);
-    const tiles = Array.from(container.querySelectorAll<HTMLDivElement>('.color-grid > div'));
+    const { container } = render(
+      <StrictMode>
+        <App />
+      </StrictMode>,
+    );
+    const cells = container.querySelectorAll<HTMLDivElement>('.color-grid > div');
+    const tiles = Array.from(cells);
     const target = tiles.map((tile) => tile.style.backgroundColor);
     alert.mockImplementation(() => {
       expect(tiles.map((tile) => tile.style.backgroundColor)).toEqual(target);
     });
+    fireEvent.click(cells.item(1));
+    fireEvent.click(cells.item(2));
     fireEvent.click(screen.getByText('Start game'));
     let moves = 0;
     for (const [index, tile] of tiles.entries()) {
@@ -50,6 +58,10 @@ test('solving the grid announces the final move count once', () => {
     expect(alert).toHaveBeenCalledExactlyOnceWith(
       `Congratulations! You solved the puzzle in ${moves} moves!`,
     );
+    fireEvent.click(cells.item(1));
+    fireEvent.click(cells.item(2));
+    expect(screen.getByText(`Total moves: ${moves + 1}`)).toBeInTheDocument();
+    expect(alert).toHaveBeenCalledTimes(1);
   } finally {
     alert.mockRestore();
   }
@@ -66,4 +78,26 @@ test('locked corners ignore clicks and a repeated click cancels selection', () =
   }
   fireEvent.click(tiles.item(1));
   expect(tiles.item(1).style.border).not.toBe('2px solid blue');
+});
+
+test('legacy shuffle keeps moves and selection survives reset and start', () => {
+  const { container } = render(<App />);
+  const tiles = container.querySelectorAll<HTMLDivElement>('.color-grid > div');
+  const click = (i: number) => fireEvent.click(tiles.item(i));
+  click(1);
+  click(2);
+  expect(tiles.item(1).style.backgroundColor).toBe('rgb(50, 70, 130)');
+  fireEvent.click(screen.getByText('Shuffle Tiles'));
+  expect(screen.queryByText(/Total moves/)).toBeNull();
+  fireEvent.click(screen.getByText('Start game'));
+  click(1);
+  click(2);
+  click(3);
+  fireEvent.click(screen.getByText('Shuffle Tiles'));
+  expect(screen.getByText('Total moves: 1')).toBeInTheDocument();
+  expect(tiles.item(3).style.border).toBe('2px solid blue');
+  fireEvent.click(screen.getByText('Reset game'));
+  fireEvent.click(screen.getByText('Start game'));
+  click(2);
+  expect(screen.getByText('Total moves: 1')).toBeInTheDocument();
 });
