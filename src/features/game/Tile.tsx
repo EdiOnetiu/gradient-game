@@ -1,4 +1,4 @@
-import { isLocked } from '../features/game/engine/puzzle';
+import { isLocked } from './engine/puzzle';
 
 interface TileProps {
   index: number;

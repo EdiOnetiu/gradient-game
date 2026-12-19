@@ -5,6 +5,8 @@
 See the [contribution guide](CONTRIBUTING.md) to report a bug, propose a
 change or prepare a pull request.
 
+See the [game glossary](GLOSSARY.md) and [puzzle state decision](docs/adr/0001-puzzle-state-and-identity.md).
+
 ## Local development
 
 Use Node.js 24 and npm 11. If your version manager supports `.nvmrc`, select
