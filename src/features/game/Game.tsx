@@ -62,6 +62,7 @@ export default function Game() {
       <div style={{ display: 'flex', justifyContent: 'center' }}>
         <button
           className="buttons"
+          disabled={!started}
           style={{ backgroundColor: 'gray', marginRight: '10px' }}
           onClick={() => dispatch({ type: 'shuffle', board: shuffleTiles() })}
         >

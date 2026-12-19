@@ -15,13 +15,14 @@ type Action =
   | { type: 'select'; position: number };
 
 export function gameReducer(state: GameState, action: Action): GameState {
+  if (action.type === 'start' || action.type === 'shuffle') {
+    if (action.type === 'start' ? state.started : !state.started) return state;
+    return { ...initialState, started: true, board: action.board };
+  }
+  if (!state.started) return state;
   switch (action.type) {
     case 'reset':
-      return { ...initialState, selected: state.selected };
-    case 'start':
-      return { ...state, board: action.board, started: true, moves: 0 };
-    case 'shuffle':
-      return { ...state, board: action.board };
+      return initialState;
     case 'select': {
       const { position } = action;
       if (isLocked(position) || state.board[position] === undefined) return state;

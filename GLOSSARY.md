@@ -16,3 +16,9 @@ The four corners are locked.
 **Move** is a completed exchange of two distinct movable **tiles**.
 
 **Solution** is the arrangement with every **tile** in its home **position**.
+
+**Attempt** is one run at solving a shuffled board. Start and Shuffle Tiles
+each begin an attempt with zero **moves** and no **selection**.
+
+**Preview** is the solved board before Start or after Reset. The player
+can inspect the gradient but cannot move **tiles** or shuffle it.

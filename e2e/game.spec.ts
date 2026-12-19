@@ -11,7 +11,10 @@ test('start, swap two tiles and reset the gradient', async ({ page, hasTouch }) 
 
   const action = hasTouch ? 'tap' : 'click';
   const start = page.getByRole('button', { name: 'Start game' });
+  const shuffle = page.getByRole('button', { name: 'Shuffle Tiles' });
+  await expect(shuffle).toBeDisabled();
   await start[action]();
+  await expect(shuffle).toBeEnabled();
   await expect(page.getByText('Total moves: 0', { exact: true })).toBeVisible();
   const shuffled = await colors();
   expect([...shuffled].sort()).toEqual([...original].sort());
@@ -23,7 +26,13 @@ test('start, swap two tiles and reset the gradient', async ({ page, hasTouch }) 
   await expect(page.getByText('Total moves: 1', { exact: true })).toBeVisible();
   expect((await colors()).slice(2, 4)).toEqual([shuffled[3], shuffled[2]]);
 
+  await tiles.nth(2)[action]();
+  await shuffle[action]();
+  await expect(page.getByText('Total moves: 0', { exact: true })).toBeVisible();
+  await tiles.nth(3)[action]();
+  await expect(page.getByText('Total moves: 0', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Reset game' })[action]();
   await expect(start).toBeVisible();
+  await expect(shuffle).toBeDisabled();
   expect(await colors()).toEqual(original);
 });
