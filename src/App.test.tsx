@@ -1,5 +1,5 @@
-import { expect, test } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { expect, test, vi } from 'vitest';
+import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import App from './App';
 
@@ -10,6 +10,9 @@ test('start, swap two movable tiles, and reset the original board', async () => 
   const colors = () => Array.from(tiles, tile => tile.style.backgroundColor);
   expect(tiles).toHaveLength(36);
   const original = colors();
+  expect(original[0]).toBe('rgb(50, 50, 50)');
+  expect(original[8]).toBe('rgb(90, 80, 130)');
+  expect(original[35]).toBe('rgb(250, 150, 250)');
   await user.click(screen.getByText('Start game'));
   const shuffled = colors();
   for (const i of [0, 5, 30, 35]) expect(shuffled[i]).toBe(original[i]);
@@ -21,4 +24,28 @@ test('start, swap two movable tiles, and reset the original board', async () => 
   await user.click(screen.getByText('Reset game'));
   expect(colors()).toEqual(original);
   expect(screen.getByText('Start game')).toBeInTheDocument();
+});
+
+test('solving the grid announces the final move count once', () => {
+  const alert = vi.spyOn(window, 'alert').mockImplementation(() => {});
+  try {
+    const { container } = render(<App />);
+    const tiles = Array.from(container.querySelectorAll<HTMLDivElement>('.color-grid > div'));
+    const target = tiles.map(tile => tile.style.backgroundColor);
+    fireEvent.click(screen.getByText('Start game'));
+    let moves = 0;
+    for (const [index, color] of target.entries()) {
+      if (tiles[index].style.backgroundColor === color) continue;
+      const match = tiles.find(tile => tile.style.backgroundColor === color);
+      if (!match) throw new Error('Shuffle lost a color');
+      fireEvent.click(tiles[index]);
+      fireEvent.click(match);
+      moves++;
+    }
+    expect(alert).toHaveBeenCalledExactlyOnceWith(
+      `Congratulations! You solved the puzzle in ${moves} moves!`,
+    );
+  } finally {
+    alert.mockRestore();
+  }
 });

@@ -12,7 +12,7 @@ permissions:
 
 jobs:
   build:
-    name: Test, type-check and build
+    name: Lint, test, type-check and build
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -24,8 +24,7 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      - run: npm test
-      - run: npm run build
+      - run: npm run validate
       - uses: actions/upload-pages-artifact@v5
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         with:

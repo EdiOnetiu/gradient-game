@@ -19,10 +19,11 @@ Run `npm ci` for a clean setup or after dependency changes.
 | Task | Command |
 | --- | --- |
 | Start the development server | `npm run dev` |
+| Run ESLint with zero warnings allowed | `npm run lint` |
 | Run Vitest | `npm test` |
 | Check TypeScript | `npm run typecheck` |
 | Type-check and build for production | `npm run build` |
-| Run tests followed by the production build | `npm run validate` |
+| Run lint, tests, type checking and production build | `npm run validate` |
 | Preview a successful build | `npm run preview` |
 
 ## Engineering principles
@@ -32,6 +33,20 @@ Run `npm ci` for a clean setup or after dependency changes.
 - Avoid speculative abstractions and unrelated refactoring.
 - Preserve strict TypeScript checks, input validation and error handling.
 - Add regression tests for fixed defects. Update affected documentation.
+
+## React and ESLint
+
+Follow [You Might Not Need an Effect](https://react.dev/learn/you-might-not-need-an-effect).
+Compute derived values during render. Initialize state directly or with a
+pure initializer. Handle user actions in event handlers. Reserve Effects for
+external synchronization and clean up subscriptions. Include every reactive
+dependency. If that causes a loop, revisit the data flow before adding memoization.
+
+Run `npm run lint` after edits. The React Hooks preset catches conditional
+Hooks, synchronous state updates in Effects and impure renders. Review each
+Effect's purpose even when lint passes. Avoid disabling rules to silence errors.
+Babel parses TypeScript for linting only. Keep `npm run typecheck` for type
+errors and unused declarations.
 
 ## Architecture
 
@@ -49,8 +64,8 @@ Report existing gaps separately from regressions introduced by the change.
 
 ## Validation
 
-- **Code and tooling** — Run `npm run validate`. If tests fail, the build is
-  skipped. For tooling changes, compare local checks with CI.
+- **Code and tooling** — Run `npm run validate`. Local validation and CI
+  stop at the first failing step.
 - **Puzzle rules** — Test affected invariants and deterministic behavior.
 - **Interface** — Exercise the affected flows and the accessibility checks above.
   Separate manual observations from automated results.

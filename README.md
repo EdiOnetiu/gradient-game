@@ -19,12 +19,12 @@ The existing `npm start` command also starts Vite.
 
 ## Checks and deployment
 
-Run `npm run validate` before opening a PR. It runs the tests and production
-build, including TypeScript checks. Use `npm test` or `npm run typecheck`
+Run `npm run validate` before opening a PR. It runs ESLint, tests, TypeScript
+checks and the production build. Use `npm run lint`, `npm test` or `npm run typecheck`
 for individual checks. After a successful build, use `npm run preview`
 to serve the generated site locally.
 
-Pull requests targeting main run the tests and production build. Pushes
+Pull requests targeting main run `npm run validate`. Pushes
 to main run the same checks and publish the resulting build to GitHub Pages.
 To redeploy, open Actions → Gradient Game → Run workflow and select main.
 The repository Pages source must be GitHub Actions.
