@@ -19,7 +19,10 @@ The existing `npm start` command also starts Vite.
 
 ## Checks and deployment
 
-Run `npm run validate` before opening a PR. It runs ESLint, tests, TypeScript
+Use `npm run format` to apply Prettier to source, tests, HTML and tooling
+configuration. Use `npm run format:check` to check without writing files.
+
+Run `npm run validate` before opening a PR. It runs Prettier checks, ESLint, tests, TypeScript
 checks and the production build. Use `npm run lint`, `npm test` or `npm run typecheck`
 for individual checks. After a successful build, use `npm run preview`
 to serve the generated site locally.

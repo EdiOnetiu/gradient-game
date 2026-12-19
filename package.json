@@ -16,7 +16,9 @@
     "dev": "vite",
     "preview": "vite preview",
     "lint": "eslint . --max-warnings 0",
-    "validate": "npm run lint && npm test && npm run build"
+    "format": "prettier --write src index.html package.json tsconfig.json eslint.config.mjs vite.config.mts .prettierrc.json",
+    "format:check": "prettier --check src index.html package.json tsconfig.json eslint.config.mjs vite.config.mts .prettierrc.json",
+    "validate": "npm run format:check && npm run lint && npm test && npm run build"
   },
   "devDependencies": {
     "@babel/core": "^8.1.9",
@@ -32,6 +34,7 @@
     "eslint-plugin-react-hooks": "^7.1.1",
     "eslint-plugin-react-you-might-not-need-an-effect": "^1.4.0",
     "jsdom": "^31.3.0",
+    "prettier": "3.10.3",
     "typescript": "^7.1.2",
     "vite": "^8.4.4",
     "vitest": "^5.1.2"
