@@ -56,3 +56,8 @@ Pull requests targeting main run `npm run validate` and `npm run test:e2e`. Push
 to main run the same checks and publish the resulting build to GitHub Pages.
 To redeploy, open Actions → Gradient Game → Run workflow and select main.
 The repository Pages source must be GitHub Actions.
+
+## Puzzle generation
+
+Read the [seeded puzzle decision](docs/adr/0002-seeded-puzzles.md) for the
+replay rules and an example opening.

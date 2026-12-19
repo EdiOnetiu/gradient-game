@@ -26,3 +26,9 @@ can inspect the gradient but cannot move **tiles** or shuffle it.
 **Victory** ends an **attempt** when the board matches the **solution**.
 The final **move** counts. Dismissing the announcement leaves the solved
 board and count in place until Reset.
+
+**Opening** is the arrangement of **tiles** at the start of an **attempt**.
+
+**Puzzle** combines a target gradient, its **locked positions** and an **opening**.
+
+**Seed** is a number that identifies a **puzzle** together with its generator version.
