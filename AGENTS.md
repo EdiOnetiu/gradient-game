@@ -23,6 +23,7 @@ Run `npm ci` for a clean setup or after dependency changes.
 | Check formatting without writing files | `npm run format:check` |
 | Run ESLint with zero warnings allowed | `npm run lint` |
 | Run Vitest | `npm test` |
+| Run Playwright against the current production build | `npm run test:e2e` |
 | Check TypeScript | `npm run typecheck` |
 | Type-check and build for production | `npm run build` |
 | Check formatting, lint, tests, types and production build | `npm run validate` |
@@ -66,8 +67,10 @@ Report existing gaps separately from regressions introduced by the change.
 
 ## Validation
 
-- **Code and tooling** — Run `npm run validate`. Local validation and CI
-  stop at the first failing step.
+- **Code and tooling** — Run `npm run validate`, then `npm run test:e2e`
+  against the fresh build. Follow the [browser setup](README.md#browser-tests)
+  after installing or upgrading Playwright. Keep browser tests in `e2e/`
+  and Vitest tests in `src/`.
 - **Puzzle rules** — Test affected invariants and deterministic behavior.
 - **Interface** — Exercise the affected flows and the accessibility checks above.
   Separate manual observations from automated results.

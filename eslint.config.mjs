@@ -5,7 +5,7 @@ import hooks from 'eslint-plugin-react-hooks';
 import effects from 'eslint-plugin-react-you-might-not-need-an-effect';
 
 export default defineConfig(
-  globalIgnores(['build/', 'coverage/']),
+  globalIgnores(['build/', 'coverage/', 'playwright-report/', 'test-results/']),
   js.configs.recommended,
   {
     files: ['**/*.{ts,tsx,mts}'],
