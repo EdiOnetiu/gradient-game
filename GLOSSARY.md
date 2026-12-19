@@ -25,10 +25,17 @@ can inspect the gradient but cannot move **tiles** or shuffle it.
 
 **Victory** ends an **attempt** when the board matches the **solution**.
 The final **move** counts. Dismissing the announcement leaves the solved
-board and count in place until Reset.
+board and count in place until Reset or **Restart**.
 
 **Opening** is the arrangement of **tiles** at the start of an **attempt**.
 
 **Puzzle** combines a target gradient, its **locked positions** and an **opening**.
 
 **Seed** is a number that identifies a **puzzle** together with its generator version.
+
+**Restart** begins a new **attempt** at the same **opening**.
+Reset returns to **preview** instead.
+
+**Undo** reverses the most recent **move** during play. It subtracts one
+from the count and clears the **selection**. Another move is required
+before Undo is available again.
