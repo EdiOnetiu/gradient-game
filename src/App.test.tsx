@@ -7,7 +7,7 @@ test('start, swap two movable tiles, and reset the original board', async () => 
   const user = userEvent.setup();
   const { container } = render(<App />);
   const tiles = container.querySelectorAll<HTMLDivElement>('.color-grid > div');
-  const colors = () => Array.from(tiles, tile => tile.style.backgroundColor);
+  const colors = () => Array.from(tiles, (tile) => tile.style.backgroundColor);
   expect(tiles).toHaveLength(36);
   const original = colors();
   expect(original[0]).toBe('rgb(50, 50, 50)');
@@ -15,10 +15,11 @@ test('start, swap two movable tiles, and reset the original board', async () => 
   expect(original[35]).toBe('rgb(250, 150, 250)');
   await user.click(screen.getByText('Start game'));
   const shuffled = colors();
+  expect([...shuffled].sort()).toEqual([...original].sort());
   for (const i of [0, 5, 30, 35]) expect(shuffled[i]).toBe(original[i]);
-  await user.click(tiles[0]);
-  await user.click(tiles[1]);
-  await user.click(tiles[2]);
+  await user.click(tiles.item(0));
+  await user.click(tiles.item(1));
+  await user.click(tiles.item(2));
   expect(colors().slice(1, 3)).toEqual([shuffled[2], shuffled[1]]);
   expect(screen.getByText('Total moves: 1')).toBeInTheDocument();
   await user.click(screen.getByText('Reset game'));
@@ -31,17 +32,18 @@ test('solving the grid announces the final move count once', () => {
   try {
     const { container } = render(<App />);
     const tiles = Array.from(container.querySelectorAll<HTMLDivElement>('.color-grid > div'));
-    const target = tiles.map(tile => tile.style.backgroundColor);
+    const target = tiles.map((tile) => tile.style.backgroundColor);
     alert.mockImplementation(() => {
-      expect(tiles.map(tile => tile.style.backgroundColor)).toEqual(target);
+      expect(tiles.map((tile) => tile.style.backgroundColor)).toEqual(target);
     });
     fireEvent.click(screen.getByText('Start game'));
     let moves = 0;
-    for (const [index, color] of target.entries()) {
-      if (tiles[index].style.backgroundColor === color) continue;
-      const match = tiles.find(tile => tile.style.backgroundColor === color);
+    for (const [index, tile] of tiles.entries()) {
+      const color = target[index];
+      if (tile.style.backgroundColor === color) continue;
+      const match = tiles.find((tile) => tile.style.backgroundColor === color);
       if (!match) throw new Error('Shuffle lost a color');
-      fireEvent.click(tiles[index]);
+      fireEvent.click(tile);
       fireEvent.click(match);
       moves++;
     }

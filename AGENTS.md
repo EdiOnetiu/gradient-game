@@ -19,11 +19,13 @@ Run `npm ci` for a clean setup or after dependency changes.
 | Task | Command |
 | --- | --- |
 | Start the development server | `npm run dev` |
+| Apply Prettier to source, tests, HTML and tooling config | `npm run format` |
+| Check formatting without writing files | `npm run format:check` |
 | Run ESLint with zero warnings allowed | `npm run lint` |
 | Run Vitest | `npm test` |
 | Check TypeScript | `npm run typecheck` |
 | Type-check and build for production | `npm run build` |
-| Run lint, tests, type checking and production build | `npm run validate` |
+| Check formatting, lint, tests, types and production build | `npm run validate` |
 | Preview a successful build | `npm run preview` |
 
 ## Engineering principles
