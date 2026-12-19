@@ -52,3 +52,50 @@ test('a seed replays the same puzzle after a move', () => {
   const moved = gameReducer(selected, { type: 'select', position: 2 });
   expect(gameReducer(moved, { type: 'shuffle', seed: 0 })).toEqual(start);
 });
+
+test('restart restores the latest opening after reshuffling and clears selection', () => {
+  expect(gameReducer(initialState, { type: 'restart' })).toBe(initialState);
+  const first = gameReducer(initialState, { type: 'start', seed: 0 });
+  const second = gameReducer(first, { type: 'shuffle', seed: 42 });
+  const selected = gameReducer(second, { type: 'select', position: 1 });
+  const moved = gameReducer(selected, { type: 'select', position: 2 });
+  const pending = gameReducer(moved, { type: 'select', position: 3 });
+  expect(gameReducer(pending, { type: 'restart' })).toEqual(second);
+});
+
+test('undo consumes only the last move and clears a pending selection', () => {
+  const start = gameReducer(initialState, { type: 'start', seed: 0 });
+  expect(gameReducer(start, { type: 'undo' })).toBe(start);
+  const first = gameReducer(gameReducer(start, { type: 'select', position: 1 }), {
+    type: 'select',
+    position: 2,
+  });
+  const second = gameReducer(gameReducer(first, { type: 'select', position: 3 }), {
+    type: 'select',
+    position: 4,
+  });
+  const pending = gameReducer(second, { type: 'select', position: 6 });
+  const undone = gameReducer(pending, { type: 'undo' });
+  expect(undone.board).toEqual(first.board);
+  expect(undone.moves).toBe(1);
+  expect(undone.selected).toBeNull();
+  expect(gameReducer(undone, { type: 'undo' })).toBe(undone);
+  expect(gameReducer(first, { type: 'shuffle', seed: 0 })).toEqual(start);
+});
+
+test('winning blocks undo and restart permits another win', () => {
+  const start = gameReducer(initialState, { type: 'start', seed: 42 });
+  let state = start;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    for (const position of home) {
+      const match = state.board.indexOf(position);
+      if (match === position) continue;
+      state = gameReducer(state, { type: 'select', position });
+      state = gameReducer(state, { type: 'select', position: match });
+    }
+    expect(state.phase).toBe('won');
+    expect(gameReducer(state, { type: 'undo' })).toBe(state);
+    state = gameReducer(state, { type: 'restart' });
+    expect(state).toEqual(start);
+  }
+});
