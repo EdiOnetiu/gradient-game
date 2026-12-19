@@ -1,0 +1,50 @@
+name: "Feature request"
+description: "Describe a player need and the outcome you want."
+labels:
+  - "enhancement"
+  - "needs-triage"
+body:
+  -
+    type: "markdown"
+    attributes:
+      value: "This report is public. Remove secrets and personal information from text and attachments."
+  -
+    type: "textarea"
+    id: "problem"
+    attributes:
+      label: "Who has the problem?"
+      description: "Describe the situation and what makes it difficult."
+    validations:
+      required: true
+  -
+    type: "textarea"
+    id: "outcome"
+    attributes:
+      label: "Desired outcome"
+      description: "What should a player be able to do?"
+    validations:
+      required: true
+  -
+    type: "textarea"
+    id: "example"
+    attributes:
+      label: "Example of success"
+      description: "Describe one situation where this would help."
+    validations:
+      required: false
+  -
+    type: "textarea"
+    id: "alternatives"
+    attributes:
+      label: "Alternatives"
+      description: "What workarounds or other approaches have you considered?"
+    validations:
+      required: false
+  -
+    type: "textarea"
+    id: "constraints"
+    attributes:
+      label: "Constraints"
+      description: "Mention any relevant accessibility, device or interaction needs."
+    validations:
+      required: false
