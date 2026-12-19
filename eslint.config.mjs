@@ -2,6 +2,7 @@ import parser from '@babel/eslint-parser';
 import js from '@eslint/js';
 import { defineConfig, globalIgnores } from 'eslint/config';
 import hooks from 'eslint-plugin-react-hooks';
+import effects from 'eslint-plugin-react-you-might-not-need-an-effect';
 
 export default defineConfig(
   globalIgnores(['build/', 'coverage/']),
@@ -30,7 +31,7 @@ export default defineConfig(
   },
   {
     files: ['src/**/*.{ts,tsx}'],
-    extends: [hooks.configs.flat.recommended],
+    extends: [hooks.configs.flat.recommended, effects.configs.recommended],
     rules: { 'react-hooks/exhaustive-deps': 'error' },
   },
 );

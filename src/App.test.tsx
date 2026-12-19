@@ -32,6 +32,9 @@ test('solving the grid announces the final move count once', () => {
     const { container } = render(<App />);
     const tiles = Array.from(container.querySelectorAll<HTMLDivElement>('.color-grid > div'));
     const target = tiles.map(tile => tile.style.backgroundColor);
+    alert.mockImplementation(() => {
+      expect(tiles.map(tile => tile.style.backgroundColor)).toEqual(target);
+    });
     fireEvent.click(screen.getByText('Start game'));
     let moves = 0;
     for (const [index, color] of target.entries()) {

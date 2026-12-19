@@ -1,4 +1,5 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
+import { flushSync } from 'react-dom';
 import './App.css';
 import Tile from './Components/Tile';
 
@@ -18,11 +19,19 @@ function ColorGrid() {
   const [moveCounter, setMoveCounter] = useState(0);
   const [isGameStarted, setIsGameStarted] = useState(false);
 
-  useEffect(() => {
-    if (isGameStarted && colors.join() === initialConfig.join()) {
-      window.alert(`Congratulations! You solved the puzzle in ${moveCounter} moves!`);
+  function updateBoard(nextColors: string[], moves: number, started = isGameStarted) {
+    function commitBoard() {
+      setColors(nextColors);
+      setMoveCounter(moves);
     }
-  }, [isGameStarted, colors, moveCounter]);
+    if (!started || nextColors.some((color, i) => color !== initialConfig[i])) {
+      commitBoard();
+      return;
+    }
+    // Commit the winning board before the blocking dialog.
+    flushSync(commitBoard);
+    window.alert(`Congratulations! You solved the puzzle in ${moves} moves!`);
+  }
 
   function resetGame() {
     setMoveCounter(0);
@@ -41,7 +50,7 @@ function ColorGrid() {
         [shuffledTiles[i], shuffledTiles[randomIndex]] = [shuffledTiles[randomIndex], shuffledTiles[i]];
       }
     }
-    setColors(shuffledTiles);
+    return shuffledTiles;
   }
 
   function handleTileClick(index: number) {
@@ -62,19 +71,13 @@ function ColorGrid() {
     const tempColor = newColors[index];
     newColors[index] = newColors[selectedTile];
     newColors[selectedTile] = tempColor;
-    setColors(newColors);
-
-    // Increment the move counter
-    setMoveCounter(moveCounter + 1);
-
-    // Deselect the tiles
     setSelectedTile(null);
+    updateBoard(newColors, moveCounter + 1);
   }
 
   function handleStartButtonClick() {
     setIsGameStarted(true);
-    setMoveCounter(0);
-    shuffleTiles();
+    updateBoard(shuffleTiles(), 0, true);
   }
 
 
@@ -102,7 +105,7 @@ function ColorGrid() {
       </div>
 
       <div style={{ display: 'flex', justifyContent: 'center' }}>
-        <button className="buttons" style={{ backgroundColor: 'gray', marginRight: '10px' }} onClick={() => shuffleTiles()}>
+        <button className="buttons" style={{ backgroundColor: 'gray', marginRight: '10px' }} onClick={() => updateBoard(shuffleTiles(), moveCounter)}>
           Shuffle Tiles
         </button>
         {isGameStarted ? (
