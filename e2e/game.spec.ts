@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 
 test('start, swap two tiles and reset the gradient', async ({ page, hasTouch }) => {
   await page.goto('./', { waitUntil: 'domcontentloaded' });
-  const tiles = page.locator('[data-testid="board"] > div');
+  const tiles = page.getByRole('grid').getByRole('button');
   await expect(tiles).toHaveCount(36);
   const colors = () =>
     tiles.evaluateAll((nodes) => nodes.map((node) => getComputedStyle(node).backgroundColor));
@@ -20,15 +20,23 @@ test('start, swap two tiles and reset the gradient', async ({ page, hasTouch }) 
   expect([...shuffled].sort()).toEqual([...original].sort());
   for (const i of [0, 5, 30, 35]) expect(shuffled[i]).toBe(original[i]);
 
-  await tiles.nth(0)[action]();
+  const corner = tiles.first();
+  await expect(corner).toBeDisabled();
+  await corner.scrollIntoViewIfNeeded();
+  const box = await corner.boundingBox();
+  if (!box) throw new Error('Locked corner missing');
+  const x = box.x + box.width / 2,
+    y = box.y + box.height / 2;
+  if (hasTouch) await page.touchscreen.tap(x, y);
+  else await page.mouse.click(x, y);
   if (hasTouch) {
     for (let i = 1; i < 35; i++) {
       if (i === 5 || i === 30) continue;
       const tile = tiles.nth(i);
       await tile.tap();
-      await expect(tile).toHaveCSS('border-top-width', '2px');
+      await expect(tile).toHaveAttribute('aria-pressed', 'true');
       await tile.tap();
-      await expect(tile).toHaveCSS('border-top-width', '0px');
+      await expect(tile).toHaveAttribute('aria-pressed', 'false');
     }
     const viewport = page.viewportSize()!;
     await page.setViewportSize({ width: viewport.width, height: 300 });
@@ -57,11 +65,11 @@ test('start, swap two tiles and reset the gradient', async ({ page, hasTouch }) 
 
 test('board and controls fit without horizontal scrolling', async ({ page }) => {
   await page.goto('./');
-  const tiles = page.locator('[data-testid="board"] > div');
+  const tiles = page.getByRole('grid').getByRole('button');
   await expect(tiles).toHaveCount(36);
   for (const width of [320, 360, 390, 412, 768, 1280]) {
     await page.setViewportSize({ width, height: 640 });
-    const bounds = await page.locator('[data-testid="board"] > div, button').evaluateAll((nodes) =>
+    const bounds = await page.getByRole('button').evaluateAll((nodes) =>
       nodes.map((node) => {
         const { left, right, width, height } = node.getBoundingClientRect();
         return { left, right, width, height };
@@ -84,4 +92,44 @@ test('board and controls fit without horizontal scrolling', async ({ page }) => 
   const before = await tile.boundingBox();
   await tile.click();
   expect(await tile.boundingBox()).toEqual(before);
+});
+
+test('one board tab stop, positional keyboard play and reset focus', async ({ page }) => {
+  await page.goto('./');
+  const grid = page.getByRole('grid', { name: 'Gradient puzzle' });
+  const tiles = grid.getByRole('button');
+  await expect(grid.getByRole('row')).toHaveCount(6);
+  const key = (value: string) => page.keyboard.press(value);
+  await key('Tab');
+  await expect(tiles.first()).toBeFocused();
+  await key('Tab');
+  const start = page.getByRole('button', { name: 'Start game' });
+  await expect(start).toBeFocused();
+  await key('Enter');
+  await expect(tiles.nth(1)).toBeFocused();
+  await expect(tiles.nth(1)).toHaveCSS('outline-style', 'solid');
+  await key('Space');
+  await key('Home');
+  await key('ArrowLeft');
+  await expect(tiles.first()).toBeFocused();
+  await key('Enter');
+  await expect(tiles.nth(1)).toHaveAttribute('aria-pressed', 'true');
+  await key('Escape');
+  await expect(tiles.nth(1)).toHaveAttribute('aria-pressed', 'false');
+  await key('ArrowDown');
+  await key('Enter');
+  await key('End');
+  await key('ArrowRight');
+  await expect(tiles.nth(11)).toBeFocused();
+  await key('Space');
+  await expect(tiles.nth(11)).toBeFocused();
+  await expect(page.getByText('Total moves: 1', { exact: true })).toBeVisible();
+  await key('ArrowUp');
+  await key('ArrowUp');
+  await expect(tiles.nth(5)).toBeFocused();
+  await key('Tab');
+  await expect(page.getByRole('button', { name: 'Shuffle Tiles' })).toBeFocused();
+  await key('Tab');
+  await key('Enter');
+  await expect(start).toBeFocused();
 });
