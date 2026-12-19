@@ -11,13 +11,16 @@ Players restore a gradient by exchanging tiles.
 **Locked position** is a **position** that always holds its home **tile**.
 The four corners are locked.
 
+**Focus** marks the current keyboard target. Moving focus leaves the
+**selection** in place.
+
 **Selection** is the movable **position** chosen for the first half of a swap.
 
 **Move** is a completed exchange of two distinct movable **tiles**.
 
 **Solution** is the arrangement with every **tile** in its home **position**.
 
-**Attempt** is one run at solving a shuffled board. Start and Shuffle Tiles
+**Attempt** is one run at solving a shuffled board. Start, Shuffle Tiles and Restart
 each begin an attempt with zero **moves** and no **selection**.
 
 **Preview** is the solved board before Start or after Reset. The player

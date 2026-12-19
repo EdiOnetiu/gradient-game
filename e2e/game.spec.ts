@@ -154,11 +154,13 @@ test('one board tab stop, positional keyboard play and reset focus', async ({ pa
   await expect(start).toBeFocused();
 });
 
-test('device theme changes preserve the selected tile and puzzle colors', async ({ page }) => {
+test('resizing and theme changes preserve the attempt', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' });
   await page.goto('./');
   await page.getByRole('button', { name: 'Start game' }).click();
   const tiles = page.getByRole('grid').getByRole('button');
+  await tiles.nth(2).click();
+  await tiles.nth(3).click();
   await tiles.nth(1).click();
   const colors = () =>
     tiles.evaluateAll((nodes) => nodes.map((node) => getComputedStyle(node).backgroundColor));
@@ -167,7 +169,69 @@ test('device theme changes preserve the selected tile and puzzle colors', async 
   const light = await surface();
   await page.emulateMedia({ colorScheme: 'dark' });
   await expect.poll(surface).not.toBe(light);
-  expect(await colors()).toEqual(before);
-  await expect(tiles.nth(1)).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.getByText('Total moves: 0', { exact: true })).toBeVisible();
+  for (const [width, height] of [
+    [320, 640],
+    [640, 320],
+    [1280, 720],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    expect(await colors()).toEqual(before);
+    await expect(tiles.nth(1)).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByText('Total moves: 1', { exact: true })).toBeVisible();
+  }
+});
+
+test('solve the puzzle and return to preview', async ({ page, hasTouch }) => {
+  await page.goto('./');
+  const tiles = page.getByRole('grid').getByRole('button');
+  const colors = () =>
+    tiles.evaluateAll((nodes) => nodes.map((node) => getComputedStyle(node).backgroundColor));
+  const target = await colors();
+  expect(target).toHaveLength(36);
+  const start = page.getByRole('button', { name: 'Start game' });
+  const key = (name: string) => page.keyboard.press(name);
+  if (hasTouch) await start.tap();
+  else {
+    await key('Tab');
+    await key('Tab');
+    await expect(start).toBeFocused();
+    await key('Enter');
+  }
+  let current = 1;
+  async function select(position: number) {
+    if (hasTouch) return tiles.nth(position).tap();
+    while (Math.floor(current / 6) !== Math.floor(position / 6)) {
+      const down = current < position;
+      await key(down ? 'ArrowDown' : 'ArrowUp');
+      current += down ? 6 : -6;
+    }
+    while (current !== position) {
+      const right = current < position;
+      await key(right ? 'ArrowRight' : 'ArrowLeft');
+      current += right ? 1 : -1;
+    }
+    await key('Space');
+  }
+  let moves = 0;
+  for (const [position, color] of target.entries()) {
+    const match = (await colors()).indexOf(color);
+    if (match === position) continue;
+    expect(match).toBeGreaterThan(position);
+    await select(position);
+    await select(match);
+    moves++;
+  }
+  expect(moves).toBeGreaterThan(0);
+  await expect(page.getByRole('status')).toHaveText(`Solved in ${moves} moves!`);
+  expect(await colors()).toEqual(target);
+  const reset = page.getByRole('button', { name: 'Reset game' });
+  if (hasTouch) await reset.tap();
+  else {
+    await key('Tab');
+    await key('Tab');
+    await expect(reset).toBeFocused();
+    await key('Enter');
+  }
+  await expect(start).toBeFocused();
+  expect(await colors()).toEqual(target);
 });

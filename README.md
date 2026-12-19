@@ -7,6 +7,22 @@ change or prepare a pull request.
 
 See the [game glossary](GLOSSARY.md) and [puzzle state decision](docs/adr/0001-puzzle-state-and-identity.md).
 
+## How to play
+
+Study the gradient, then choose **Start game**. Select two tiles to swap
+them. The four corners stay locked. Select the same tile twice to cancel.
+Restore the gradient to see your final move count.
+
+- **Keyboard** — Tab enters and leaves the board. Arrow keys move focus.
+  Home and End go to the ends of the current row. Enter or Space selects
+  a tile. Escape cancels a selection or a confirmation.
+- **Undo** reverses the last swap once. Make another move to use it again.
+- **Restart** restores this puzzle’s starting layout, even after a win.
+- **Shuffle Tiles** starts a new shuffle. **Reset game** returns to preview.
+
+During play, Restart, Shuffle Tiles and Reset game ask for confirmation
+when the move count is above zero. Cancel keeps your progress and selection.
+
 ## Local development
 
 Use Node.js 24 and npm 11. If your version manager supports `.nvmrc`, select
@@ -56,7 +72,10 @@ checks start, corner colors, swapping, move count and reset in Chromium,
 Firefox, WebKit and emulated iPhone 13 and Pixel 7 browsers. Both phone
 profiles tap a locked corner, select and cancel every movable position,
 and check that scrolling across the board leaves the move count unchanged.
-Layout checks cover all six columns and controls from 320 to 1280 CSS pixels.
+The suite solves a puzzle by keyboard on desktop and by touch on the
+emulated phones. It checks the final count and return to preview.
+Layout checks cover 320 to 1280 CSS pixels, enlarged text and changes
+in orientation and theme during play.
 
 ### Deployment
 
