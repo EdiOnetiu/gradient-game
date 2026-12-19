@@ -12,7 +12,7 @@ permissions:
 
 jobs:
   build:
-    name: Check formatting, lint, test, type-check and build
+    name: Validate and run browser tests
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -25,6 +25,8 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run validate
+      - run: npx playwright install --with-deps chromium firefox webkit
+      - run: npm run test:e2e
       - uses: actions/upload-pages-artifact@v5
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         with:

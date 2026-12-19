@@ -27,7 +27,27 @@ checks and the production build. Use `npm run lint`, `npm test` or `npm run type
 for individual checks. After a successful build, use `npm run preview`
 to serve the generated site locally.
 
-Pull requests targeting main run `npm run validate`. Pushes
+### Browser tests
+
+After `npm ci`, install the Playwright browsers once and repeat after Playwright
+upgrades. On Linux, add `--with-deps` to the install command for system libraries.
+
+```sh
+npx playwright install chromium firefox webkit
+npm run validate
+npm run test:e2e
+```
+
+Playwright starts a preview of the existing production build on port 4173.
+Rebuild after source changes and stop any other preview first. The suite
+checks start, corner colors, swapping, move count and reset in Chromium,
+Firefox, WebKit and an emulated iPhone 13. The phone test taps two tiles
+near the center of the first row. The fixed-width board still extends
+beyond narrow screens.
+
+### Deployment
+
+Pull requests targeting main run `npm run validate` and `npm run test:e2e`. Pushes
 to main run the same checks and publish the resulting build to GitHub Pages.
 To redeploy, open Actions → Gradient Game → Run workflow and select main.
 The repository Pages source must be GitHub Actions.
