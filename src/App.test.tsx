@@ -54,3 +54,16 @@ test('solving the grid announces the final move count once', () => {
     alert.mockRestore();
   }
 });
+
+test('locked corners ignore clicks and a repeated click cancels selection', () => {
+  const { container } = render(<App />);
+  const tiles = container.querySelectorAll<HTMLDivElement>('.color-grid > div');
+  fireEvent.click(tiles.item(1));
+  for (const i of [0, 5, 30, 35]) {
+    expect(tiles.item(i)).toHaveTextContent('x');
+    fireEvent.click(tiles.item(i));
+    expect(tiles.item(1).style.border).toBe('2px solid blue');
+  }
+  fireEvent.click(tiles.item(1));
+  expect(tiles.item(1).style.border).not.toBe('2px solid blue');
+});

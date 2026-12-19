@@ -1,27 +1,12 @@
 import { useState } from 'react';
 import { flushSync } from 'react-dom';
+import { initialConfig, isLocked, swap, isSolved } from './features/game/engine/puzzle';
 import './App.css';
 import Tile from './Components/Tile';
 
 const title = 'Gradient Game';
 const description =
   'Welcome to the Gradient game! In this game, you will be presented with a grid of colored tiles. Your goal is to rearrange the tiles so that they are in the correct order. Simply click on a tile to select it and then click on another tile to swap their positions. Try to solve the puzzle with as few moves as possible and restore the grid to the correct configuration. Good luck!';
-
-const initialConfig = Array.from({ length: 36 }, (_, index) => {
-  const row = Math.floor(index / 6);
-  const col = index % 6;
-  return `rgb(${50 + row * 40}, ${50 + (row + col) * 10}, ${50 + col * 40})`;
-});
-
-function swapColors(board: string[], a: number, b: number) {
-  const first = board[a];
-  const second = board[b];
-  if (first === undefined || second === undefined) {
-    throw new RangeError(`Missing tile for swap at ${a} and ${b}`);
-  }
-  board[a] = second;
-  board[b] = first;
-}
 
 function ColorGrid() {
   const [colors, setColors] = useState(initialConfig);
@@ -35,7 +20,7 @@ function ColorGrid() {
       setColors(nextColors);
       setMoveCounter(moves);
     }
-    if (!started || nextColors.some((color, i) => color !== initialConfig[i])) {
+    if (!started || !isSolved(nextColors)) {
       commitBoard();
       return;
     }
@@ -51,20 +36,14 @@ function ColorGrid() {
   }
 
   function shuffleTiles() {
-    const shuffledTiles = colors.slice();
+    let shuffledTiles = colors;
     for (let i = 0; i < 36; i++) {
-      if (i !== 0 && i !== 5 && i !== 30 && i !== 35) {
+      if (!isLocked(i)) {
         let randomIndex = Math.floor(Math.random() * 36);
-        while (
-          randomIndex === 0 ||
-          randomIndex === 5 ||
-          randomIndex === 30 ||
-          randomIndex === 35 ||
-          randomIndex === i
-        ) {
+        while (isLocked(randomIndex) || randomIndex === i) {
           randomIndex = Math.floor(Math.random() * 36);
         }
-        swapColors(shuffledTiles, i, randomIndex);
+        shuffledTiles = swap(shuffledTiles, i, randomIndex);
       }
     }
     return shuffledTiles;
@@ -84,8 +63,7 @@ function ColorGrid() {
     }
 
     // Swap the colors of the selected and clicked tiles
-    const newColors = [...colors];
-    swapColors(newColors, index, selectedTile);
+    const newColors = swap(colors, index, selectedTile);
     setSelectedTile(null);
     updateBoard(newColors, moveCounter + 1);
   }
