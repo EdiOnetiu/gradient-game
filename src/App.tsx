@@ -13,6 +13,16 @@ const initialConfig = Array.from({ length: 36 }, (_, index) => {
   return `rgb(${50 + row * 40}, ${50 + (row + col) * 10}, ${50 + col * 40})`;
 });
 
+function swapColors(board: string[], a: number, b: number) {
+  const first = board[a];
+  const second = board[b];
+  if (first === undefined || second === undefined) {
+    throw new RangeError(`Missing tile for swap at ${a} and ${b}`);
+  }
+  board[a] = second;
+  board[b] = first;
+}
+
 function ColorGrid() {
   const [colors, setColors] = useState(initialConfig);
   const [selectedTile, setSelectedTile] = useState<number | null>(null);
@@ -54,10 +64,7 @@ function ColorGrid() {
         ) {
           randomIndex = Math.floor(Math.random() * 36);
         }
-        [shuffledTiles[i], shuffledTiles[randomIndex]] = [
-          shuffledTiles[randomIndex],
-          shuffledTiles[i],
-        ];
+        swapColors(shuffledTiles, i, randomIndex);
       }
     }
     return shuffledTiles;
@@ -78,9 +85,7 @@ function ColorGrid() {
 
     // Swap the colors of the selected and clicked tiles
     const newColors = [...colors];
-    const tempColor = newColors[index];
-    newColors[index] = newColors[selectedTile];
-    newColors[selectedTile] = tempColor;
+    swapColors(newColors, index, selectedTile);
     setSelectedTile(null);
     updateBoard(newColors, moveCounter + 1);
   }
