@@ -153,3 +153,21 @@ test('one board tab stop, positional keyboard play and reset focus', async ({ pa
   await key('Enter');
   await expect(start).toBeFocused();
 });
+
+test('device theme changes preserve the selected tile and puzzle colors', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' });
+  await page.goto('./');
+  await page.getByRole('button', { name: 'Start game' }).click();
+  const tiles = page.getByRole('grid').getByRole('button');
+  await tiles.nth(1).click();
+  const colors = () =>
+    tiles.evaluateAll((nodes) => nodes.map((node) => getComputedStyle(node).backgroundColor));
+  const before = await colors();
+  const surface = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+  const light = await surface();
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await expect.poll(surface).not.toBe(light);
+  expect(await colors()).toEqual(before);
+  await expect(tiles.nth(1)).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByText('Total moves: 0', { exact: true })).toBeVisible();
+});

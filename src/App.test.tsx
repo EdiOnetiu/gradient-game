@@ -99,7 +99,8 @@ test('locked corners ignore clicks and a repeated click cancels selection', () =
   fireEvent.click(screen.getByText('Start game'));
   fireEvent.click(tiles.item(1));
   for (const i of [0, 5, 30, 35]) {
-    expect(tiles.item(i)).toHaveTextContent('x');
+    expect(tiles.item(i)).toHaveAccessibleName(/locked/);
+    expect(tiles.item(i)).toHaveAttribute('aria-disabled', 'true');
     fireEvent.click(tiles.item(i));
     expect(tiles.item(1)).toHaveAttribute('aria-pressed', 'true');
   }

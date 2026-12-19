@@ -66,17 +66,13 @@ export default function Game() {
     <main className={styles.container}>
       <h1 className={styles.title}>Gradient Game</h1>
       <p className={styles.description}>
-        Restore the gradient. Corners stay locked. Select two tiles to swap them.
-      </p>
-      <p className={styles.description}>
-        Use arrows to move, Home or End for row edges, Enter or Space to select, and Escape to
-        cancel.
+        Select two tiles to swap them and restore the gradient. Corners stay locked.
       </p>
       <div inert={pending !== null}>
         <Board
           board={board}
           selected={selected}
-          playing={phase === 'playing'}
+          phase={phase}
           firstMovable={firstMovable}
           onSelect={select}
         />
@@ -95,7 +91,7 @@ export default function Game() {
           )}
           <button
             ref={startButton}
-            className={phase === 'preview' ? styles.start : styles.reset}
+            className={phase === 'preview' ? styles.start : undefined}
             onClick={(e) =>
               phase === 'preview' ? perform('start') : request('reset', e.currentTarget)
             }
@@ -127,9 +123,12 @@ export default function Game() {
           Reset returns to preview.
         </p>
       )}
-      {phase !== 'preview' && <p className={styles.description}>Total moves: {moves}</p>}
+      {phase !== 'preview' && <p className={styles.count}>Total moves: {moves}</p>}
       <p role="status" aria-atomic="true" className={styles.description}>
         {phase === 'won' ? `Solved in ${moves} moves!` : message}
+      </p>
+      <p className={styles.description}>
+        Arrows move focus. Home and End reach row edges. Enter or Space selects. Escape cancels.
       </p>
     </main>
   );
