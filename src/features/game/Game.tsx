@@ -1,7 +1,7 @@
 import { useEffect, useReducer } from 'react';
 import { gameReducer, initialState } from './engine/game';
 import { tileColor } from './engine/puzzle';
-import './Game.css';
+import styles from './Game.module.css';
 import Tile from './Tile';
 
 const title = 'Gradient Game';
@@ -19,21 +19,10 @@ export default function Game() {
   }, [phase, moves]);
 
   return (
-    <div className="container">
-      <p className="title">{title}</p>
-      <div
-        style={{
-          width: '700px',
-          fontFamily: 'Oxygen',
-          fontSize: '16px',
-          color: '#333',
-          textAlign: 'center',
-          margin: '10px',
-        }}
-      >
-        {description}
-      </div>
-      <div className="color-grid">
+    <div className={styles.container}>
+      <p className={styles.title}>{title}</p>
+      <div className={styles.description}>{description}</div>
+      <div className={styles.grid} data-testid="board">
         {board.map((id, index) => (
           <Tile
             key={index}
@@ -45,18 +34,18 @@ export default function Game() {
         ))}
       </div>
 
-      <div style={{ display: 'flex', justifyContent: 'center' }}>
+      <div className={styles.controls}>
         <button
-          className="buttons"
+          className={styles.buttons}
           disabled={phase !== 'playing'}
-          style={{ backgroundColor: 'gray', marginRight: '10px' }}
+          style={{ backgroundColor: 'gray' }}
           onClick={() => dispatch({ type: 'shuffle', seed: Math.floor(Math.random() * 2 ** 32) })}
         >
           Shuffle Tiles
         </button>
         {phase !== 'preview' ? (
           <button
-            className="buttons"
+            className={styles.buttons}
             style={{ backgroundColor: 'red' }}
             onClick={() => dispatch({ type: 'reset' })}
           >
@@ -64,7 +53,7 @@ export default function Game() {
           </button>
         ) : (
           <button
-            className="buttons"
+            className={styles.buttons}
             style={{ backgroundColor: 'green' }}
             onClick={() => dispatch({ type: 'start', seed: Math.floor(Math.random() * 2 ** 32) })}
           >
@@ -73,11 +62,7 @@ export default function Game() {
         )}
       </div>
 
-      {phase !== 'preview' && (
-        <div style={{ marginTop: '5px' }}>
-          <p className="description">Total moves: {moves}</p>
-        </div>
-      )}
+      {phase !== 'preview' && <p className={styles.description}>Total moves: {moves}</p>}
     </div>
   );
 }
