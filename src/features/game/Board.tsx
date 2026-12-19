@@ -1,16 +1,17 @@
 import { useState, type KeyboardEvent, type Ref } from 'react';
+import type { initialState } from './engine/game';
 import { isLocked, tileColor } from './engine/puzzle';
 import styles from './Game.module.css';
 
 interface BoardProps {
   board: readonly number[];
   selected: number | null;
-  playing: boolean;
+  phase: typeof initialState.phase;
   onSelect: (position: number) => void;
   firstMovable: Ref<HTMLButtonElement>;
 }
 
-export default function Board({ board, selected, playing, onSelect, firstMovable }: BoardProps) {
+export default function Board({ board, selected, phase, onSelect, firstMovable }: BoardProps) {
   const [active, setActive] = useState(0);
   function navigate(event: KeyboardEvent<HTMLDivElement>) {
     if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
@@ -45,7 +46,13 @@ export default function Board({ board, selected, playing, onSelect, firstMovable
     event.currentTarget.querySelectorAll('button')[next]?.focus();
   }
   return (
-    <div role="grid" aria-label="Gradient puzzle" className={styles.grid} onKeyDown={navigate}>
+    <div
+      role="grid"
+      data-solved={phase === 'won'}
+      aria-label="Gradient puzzle"
+      className={styles.grid}
+      onKeyDown={navigate}
+    >
       {Array.from({ length: 6 }, (_, row) => (
         <div role="row" key={row}>
           {board.slice(row * 6, row * 6 + 6).map((id, col) => {
@@ -53,7 +60,7 @@ export default function Board({ board, selected, playing, onSelect, firstMovable
             const color = tileColor(id);
             const [red, green, blue] = color.slice(4, -1).split(', ');
             const locked = isLocked(position);
-            const disabled = !playing || locked;
+            const disabled = phase !== 'playing' || locked;
             return (
               <div role="gridcell" key={col}>
                 <button
@@ -68,7 +75,22 @@ export default function Board({ board, selected, playing, onSelect, firstMovable
                     if (!disabled) onSelect(position);
                   }}
                 >
-                  {locked && <span aria-hidden="true">x</span>}
+                  {(locked || selected === position) && (
+                    <svg
+                      aria-hidden="true"
+                      viewBox="0 0 16 16"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinejoin="round"
+                    >
+                      {locked ? (
+                        <path d="M5 7V5a3 3 0 0 1 6 0v2M3 7h10v7H3z" />
+                      ) : (
+                        <path d="m2 8 4 4 8-8" />
+                      )}
+                    </svg>
+                  )}
                 </button>
               </div>
             );
