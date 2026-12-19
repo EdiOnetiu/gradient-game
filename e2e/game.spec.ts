@@ -12,7 +12,7 @@ test('start, swap two tiles and reset the gradient', async ({ page, hasTouch }) 
   const action = hasTouch ? 'tap' : 'click';
   const start = page.getByRole('button', { name: 'Start game' });
   const shuffle = page.getByRole('button', { name: 'Shuffle Tiles' });
-  await expect(shuffle).toBeDisabled();
+  await expect(shuffle).toHaveCount(0);
   await start[action]();
   await expect(shuffle).toBeEnabled();
   await expect(page.getByText('Total moves: 0', { exact: true })).toBeVisible();
@@ -54,12 +54,13 @@ test('start, swap two tiles and reset the gradient', async ({ page, hasTouch }) 
 
   await tiles.nth(2)[action]();
   await shuffle[action]();
+  await page.getByText('Confirm shuffle')[action]();
   await expect(page.getByText('Total moves: 0', { exact: true })).toBeVisible();
   await tiles.nth(3)[action]();
   await expect(page.getByText('Total moves: 0', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Reset game' })[action]();
   await expect(start).toBeVisible();
-  await expect(shuffle).toBeDisabled();
+  await expect(shuffle).toHaveCount(0);
   expect(await colors()).toEqual(original);
 });
 
@@ -87,11 +88,20 @@ test('board and controls fit without horizontal scrolling', async ({ page }) => 
   }
   await page.setViewportSize({ width: 320, height: 640 });
   await page.getByText('Start game').click();
+  await page.addStyleTag({ content: 'html {font-size: 200%}' });
+  await page.evaluate(() => document.fonts.ready);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   const tile = tiles.nth(1);
   await tile.scrollIntoViewIfNeeded();
   const before = await tile.boundingBox();
   await tile.click();
   expect(await tile.boundingBox()).toEqual(before);
+  await tiles.nth(2).click();
+  await page.getByRole('button', { name: 'Restart' }).click();
+  await expect(page.getByRole('button', { name: 'Cancel' })).toBeFocused();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('button', { name: 'Restart' })).toBeFocused();
 });
 
 test('one board tab stop, positional keyboard play and reset focus', async ({ page }) => {
@@ -128,7 +138,17 @@ test('one board tab stop, positional keyboard play and reset focus', async ({ pa
   await key('ArrowUp');
   await expect(tiles.nth(5)).toBeFocused();
   await key('Tab');
-  await expect(page.getByRole('button', { name: 'Shuffle Tiles' })).toBeFocused();
+  await expect(page.getByText('Undo')).toBeFocused();
+  await key('Tab');
+  await key('Tab');
+  await key('Tab');
+  const reset = page.getByText('Reset game');
+  await expect(reset).toBeFocused();
+  await key('Enter');
+  await expect(page.getByRole('button', { name: 'Cancel' })).toBeFocused();
+  await key('Enter');
+  await expect(reset).toBeFocused();
+  await key('Enter');
   await key('Tab');
   await key('Enter');
   await expect(start).toBeFocused();

@@ -24,6 +24,7 @@ test('start, swap two movable tiles, and reset the original board', async () => 
   expect(colors().slice(1, 3)).toEqual([shuffled[2], shuffled[1]]);
   expect(screen.getByText('Total moves: 1')).toBeInTheDocument();
   await user.click(screen.getByText('Reset game'));
+  await user.click(screen.getByText('Confirm reset'));
   expect(colors()).toEqual(original);
   expect(screen.getByText('Start game')).toBeInTheDocument();
 });
@@ -52,8 +53,8 @@ test('solving announces the final count once and leaves an inspectable solution'
   const colors = () => tiles.map((tile) => tile.style.backgroundColor);
   const target = colors();
   const status = screen.getByRole('status');
+  fireEvent.click(screen.getByText('Start game'));
   for (let attempt = 0; attempt < 2; attempt++) {
-    fireEvent.click(screen.getByText('Start game'));
     const moves = solve(tiles, target);
     expect(screen.getByRole('status')).toBe(status);
     expect(status).toHaveTextContent(`Solved in ${moves} moves!`);
@@ -63,7 +64,11 @@ test('solving announces the final count once and leaves an inspectable solution'
     fireEvent.click(tiles[1]!);
     fireEvent.click(tiles[2]!);
     expect(colors()).toEqual(target);
-    expect(screen.getByText('Shuffle Tiles')).toBeDisabled();
+    expect(screen.queryByText('Shuffle Tiles')).not.toBeInTheDocument();
+    if (attempt === 0) {
+      fireEvent.click(screen.getByText('Restart'));
+      continue;
+    }
     fireEvent.click(screen.getByText('Reset game'));
     expect(status).toHaveTextContent('Reset');
   }
@@ -84,6 +89,7 @@ test('one live region describes tile actions', () => {
   fireEvent.click(screen.getByRole('button', { name: /Row 1, column 3/ }));
   expect(status).toHaveTextContent(/Swapped.*1 move/);
   fireEvent.click(screen.getByText('Shuffle Tiles'));
+  fireEvent.click(screen.getByText('Confirm shuffle'));
   expect(status).toHaveTextContent('Shuffled');
 });
 
@@ -101,11 +107,51 @@ test('locked corners ignore clicks and a repeated click cancels selection', () =
   expect(tiles.item(1)).toHaveAttribute('aria-pressed', 'false');
 });
 
-test('preview disables shuffle and ignores tile input', () => {
+test('preview hides shuffle and ignores tile input', () => {
   const { container } = render(<App />);
   const tiles = container.querySelectorAll<HTMLButtonElement>('[role=gridcell] button');
-  expect(screen.getByText('Shuffle Tiles')).toBeDisabled();
+  expect(screen.queryByText('Shuffle Tiles')).not.toBeInTheDocument();
   fireEvent.click(tiles.item(1));
   fireEvent.click(tiles.item(2));
   expect(tiles.item(1).style.backgroundColor).toBe('rgb(50, 60, 90)');
+});
+
+test('Undo is consumed once and Restart restores the latest opening', async () => {
+  const user = userEvent.setup();
+  render(<App />);
+  const tiles = screen.getAllByRole('gridcell').map((cell) => cell.querySelector('button')!);
+  const colors = () => tiles.map((tile) => tile.style.backgroundColor);
+  const click = (name: string) => user.click(screen.getByText(name));
+  await click('Start game');
+  await user.click(tiles[1]!);
+  await click('Shuffle Tiles');
+  const opening = colors();
+  const undo = screen.getByText('Undo');
+  expect(undo).toBeDisabled();
+  await user.click(tiles[1]!);
+  await user.click(tiles[2]!);
+  await click('Undo');
+  expect(colors()).toEqual(opening);
+  expect(undo).toBeDisabled();
+  expect(screen.getByRole('status')).toHaveTextContent('Undone');
+  expect(tiles[1]).toHaveFocus();
+  await click('Restart');
+  expect(screen.getByRole('status')).toHaveTextContent('Restarted');
+  await user.click(tiles[2]!);
+  await user.click(tiles[3]!);
+  await user.click(tiles[4]!);
+  const swapped = colors();
+  await click('Restart');
+  expect(screen.getByText('Cancel')).toHaveFocus();
+  await user.keyboard('{Escape}');
+  expect(screen.getByText('Restart')).toHaveFocus();
+  expect(colors()).toEqual(swapped);
+  expect(tiles[4]).toHaveAttribute('aria-pressed', 'true');
+  expect(screen.getByText('Total moves: 1')).toBeInTheDocument();
+  await click('Restart');
+  await click('Confirm restart');
+  expect(colors()).toEqual(opening);
+  expect(tiles[4]).toHaveAttribute('aria-pressed', 'false');
+  expect(undo).toBeDisabled();
+  expect(screen.getByText('Total moves: 0')).toBeInTheDocument();
 });
