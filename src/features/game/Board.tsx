@@ -36,7 +36,7 @@ export default function Board({
   firstMovable,
 }: BoardProps) {
   const [active, setActive] = useState(0);
-  const pointer = useRef<{ id: number; x: number; y: number } | null>(null);
+  const pointer = useRef<{ id: number; x: number; y: number; rect: DOMRect } | null>(null);
   const skipClick = useRef(false);
   const [drag, setDrag] = useState<{ from: number; to: number | null } | null>(null);
 
@@ -71,6 +71,21 @@ export default function Board({
         ? Number(target.getAttribute('data-position'))
         : null;
     if (!release) {
+      // Move only the lifted face between cells. Hit testing stays on the board.
+      const { rect } = start;
+      const touch = event.pointerType === 'touch';
+      const left = touch ? x - rect.width / 2 : rect.left + x - start.x;
+      const top = touch ? y - rect.height - 18 : rect.top + y - start.y - rect.height * 0.3;
+      const style = event.currentTarget.style;
+      if (!drag) style.setProperty('--tile-width', rect.width + 'px');
+      style.setProperty(
+        '--lift-x',
+        Math.max(0, Math.min(left, window.innerWidth - rect.width)) + 'px',
+      );
+      style.setProperty(
+        '--lift-y',
+        Math.max(0, Math.min(top, window.innerHeight - rect.height)) + 'px',
+      );
       if (drag?.to !== to) setDrag({ from, to });
     } else if (to !== null) onSelect(to, from);
   }
@@ -136,6 +151,28 @@ export default function Board({
             const marks = patterns
               ? `, ${dots} dot${dots === 1 ? '' : 's'}, ${bars} bar${bars === 1 ? '' : 's'}`
               : '';
+            const face = (
+              <>
+                {patterns && (
+                  <svg className={styles.marks} viewBox="0 0 32 20" aria-hidden="true">
+                    {Array.from({ length: dots }, (_, i) => (
+                      <circle key={i} cx={16 + (i - (dots - 1) / 2) * 5} cy="5" r="2" />
+                    ))}
+                    {Array.from({ length: bars }, (_, i) => (
+                      <rect
+                        key={i}
+                        x={14.5 + (i - (bars - 1) / 2) * 5}
+                        y="10"
+                        width="3"
+                        height="7"
+                        rx="1"
+                      />
+                    ))}
+                  </svg>
+                )}
+                {showNumbers && <span>{id + 1}</span>}
+              </>
+            );
             const locked = isLocked(position, size);
             const hinted = hint?.includes(position);
             const disabled = phase !== 'playing' || locked;
@@ -161,7 +198,12 @@ export default function Board({
                   onPointerDown={(event) => {
                     if (disabled || !event.isPrimary || event.button !== 0) return;
                     skipClick.current = false;
-                    pointer.current = { id: event.pointerId, x: event.clientX, y: event.clientY };
+                    pointer.current = {
+                      id: event.pointerId,
+                      x: event.clientX,
+                      y: event.clientY,
+                      rect: event.currentTarget.getBoundingClientRect(),
+                    };
                     event.currentTarget.setPointerCapture(event.pointerId);
                   }}
                   onPointerMove={(event) => track(event, position, false)}
@@ -174,24 +216,13 @@ export default function Board({
                     if (!disabled) onSelect(position);
                   }}
                 >
-                  {patterns && (
-                    <svg className={styles.marks} viewBox="0 0 32 20" aria-hidden="true">
-                      {Array.from({ length: dots }, (_, i) => (
-                        <circle key={i} cx={16 + (i - (dots - 1) / 2) * 5} cy="5" r="2" />
-                      ))}
-                      {Array.from({ length: bars }, (_, i) => (
-                        <rect
-                          key={i}
-                          x={14.5 + (i - (bars - 1) / 2) * 5}
-                          y="10"
-                          width="3"
-                          height="7"
-                          rx="1"
-                        />
-                      ))}
-                    </svg>
+                  {drag?.from === position ? (
+                    <i aria-hidden="true" className={styles.lifted}>
+                      {face}
+                    </i>
+                  ) : (
+                    face
                   )}
-                  {showNumbers && <span>{id + 1}</span>}
                   {(locked || selected === position) && (
                     <svg
                       aria-hidden="true"

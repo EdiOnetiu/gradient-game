@@ -438,8 +438,17 @@ test('drag cancels safely and exchanges exactly two tiles', async ({
   await page.mouse.down();
   await target.hover();
   await expect(target).toHaveAttribute('data-drag', 'target');
+  const lifted = source.locator('i[aria-hidden=true]');
+  await expect(lifted).toHaveCSS('background-color', opening[1]!);
+  const before = await lifted.boundingBox();
+  const box = await target.boundingBox();
+  if (!before || !box) throw Error('Missing drag preview');
+  await page.mouse.move(box.x + box.width / 2 + 12, box.y + box.height / 2);
+  await expect.poll(async () => Math.round((await lifted.boundingBox())!.x - before.x)).toBe(12);
+  await expect(target).toHaveAttribute('data-drag', 'target');
   await page.keyboard.press('Escape');
   await page.mouse.up();
+  await expect(lifted).toHaveCount(0);
   expect(await colors()).toEqual(opening);
   await tiles.nth(4).click();
   if (hasTouch && browserName === 'chromium') {
@@ -452,6 +461,9 @@ test('drag cancels safely and exchanges exactly two tiles', async ({
     );
     await session.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [start!] });
     await session.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [end!] });
+    await expect(lifted).toBeVisible();
+    const held = await lifted.boundingBox();
+    expect(held!.y + held!.height).toBeLessThan(end!.y);
     await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
   } else await source.dragTo(target);
   await expect(page.getByText('Total moves: 1')).toBeVisible();

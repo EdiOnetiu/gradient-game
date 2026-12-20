@@ -165,7 +165,6 @@ body {
   forced-color-adjust: none;
 }
 
-.grid button[aria-disabled='false'],
 .controls button:enabled {
   cursor: pointer;
 }
@@ -296,21 +295,53 @@ body {
   color: var(--muted);
 }
 
+.grid button > * {
+  pointer-events: none;
+}
+
 .grid button[aria-disabled='false'] {
   touch-action: pinch-zoom;
+  cursor: grab;
   user-select: none;
   -webkit-user-select: none;
 }
 
 .grid button[data-drag='source'] {
   cursor: grabbing;
-  opacity: 0.65;
+  position: relative;
+}
+
+.grid button[data-drag='source']::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: color-mix(in srgb, var(--paper) 78%, transparent);
+  outline: 2px dashed var(--muted);
+  outline-offset: -5px;
 }
 
 .grid button[data-drag='target'] {
-  outline: 3px dashed black;
+  outline: 3px solid #111;
   outline-offset: -6px;
-  box-shadow: inset 0 0 0 6px white;
+  box-shadow: inset 0 0 0 7px white;
+}
+
+.lifted {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 5;
+  display: grid;
+  place-items: center;
+  background: inherit;
+  border-radius: 8px;
+  box-shadow:
+    0 0 0 2px white,
+    0 0 0 3px #1119,
+    0 10px 24px #0006;
+  transform: translate3d(var(--lift-x), var(--lift-y), 0) scale(0.84);
+  width: var(--tile-width);
+  aspect-ratio: 1;
 }
 
 .grid .marks {
