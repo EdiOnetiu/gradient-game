@@ -160,3 +160,20 @@ test('Zen retains difficulty and mode on shuffle and reset', () => {
   expect(shuffled).toMatchObject({ mode: 'Zen', size: 6, puzzle: createPuzzle(1, 6) });
   expect(gameReducer(shuffled, { type: 'reset' })).toEqual(zen);
 });
+
+test('drag replaces a prior selection and counts exactly one reversible swap', () => {
+  const game = gameReducer(initialState, { type: 'start', seed: 0 });
+  const selected = gameReducer(game, { type: 'select', position: 4 });
+  for (const [from, position] of [
+    [0, 2],
+    [2, 15],
+    [2, 2],
+    [16, 2],
+    [1, -1],
+  ] as const)
+    expect(gameReducer(selected, { type: 'drag', from, position })).toBe(selected);
+  const moved = gameReducer(selected, { type: 'drag', from: 1, position: 2 });
+  expect(moved.history).toEqual([[1, 2]]);
+  expect(moved.selected).toBeNull();
+  expect(gameReducer(moved, { type: 'undo' }).board).toEqual(game.board);
+});

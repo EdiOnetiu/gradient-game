@@ -40,6 +40,7 @@ type Action =
   | { type: 'start'; seed: number }
   | { type: 'daily'; day: string }
   | { type: 'shuffle'; seed: number }
+  | { type: 'drag'; from: number; position: number }
   | { type: 'select'; position: number };
 
 function beginAttempt(
@@ -92,12 +93,14 @@ export function gameReducer(state: GameState, action: Action): GameState {
   }
   const { position } = action;
   if (isLocked(position, state.size) || state.board[position] === undefined) return state;
-  if (state.selected === null) return { ...state, selected: position };
-  if (state.selected === position) return { ...state, selected: null };
-  const board = swap(state.board, state.selected, position);
+  const from = action.type === 'drag' ? action.from : state.selected;
+  if (from === null) return { ...state, selected: position };
+  if (from === position) return action.type === 'drag' ? state : { ...state, selected: null };
+  if (isLocked(from, state.size) || state.board[from] === undefined) return state;
+  const board = swap(state.board, from, position);
   return {
     ...state,
-    history: [...state.history, [state.selected, position]],
+    history: [...state.history, [from, position]],
     hint: null,
     board,
     phase: isSolved(board) ? 'won' : 'playing',

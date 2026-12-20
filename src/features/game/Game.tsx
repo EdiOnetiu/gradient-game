@@ -28,6 +28,7 @@ function today() {
 
 export default function Game() {
   const devMode = import.meta.env.DEV && new URLSearchParams(location.search).get('dev') === '1';
+  const [patterns, setPatterns] = useState(false);
   const [freeSize, setFreeSize] = useState(preferredSize);
   const [challenge, setChallenge] = useState(() =>
     challengeFromUrl(new URL(location.href), today()),
@@ -129,21 +130,21 @@ export default function Game() {
   function coordinates(position: number) {
     return `row ${Math.floor(position / size) + 1}, column ${(position % size) + 1}`;
   }
-  function select(position: number) {
+  function select(position: number, from?: number) {
     const location = coordinates(position);
-    if (selected === null) setMessage(`Selected ${location}.`);
-    else if (selected === position) setMessage('Selection cancelled.');
+    if (from === undefined && selected === null) setMessage(`Selected ${location}.`);
+    else if (from === undefined && selected === position) setMessage('Selection cancelled.');
     else if (zen) setMessage(`Swapped with ${location}.`);
     else setMessage(`Swapped with ${location}. ${moves + 1} ${moves === 0 ? 'move' : 'moves'}.`);
-    dispatch({ type: 'select', position });
+    dispatch(from === undefined ? { type: 'select', position } : { type: 'drag', from, position });
   }
 
   return (
     <main className={styles.container}>
       <h1 className={styles.title}>Gradient Game</h1>
       <p className={styles.description}>
-        {zen ? 'Zen · Take your time' : mode} · Swap tiles to restore the gradient. Corners stay
-        locked.
+        {zen ? 'Zen · Take your time' : mode} · Tap two tiles or drag one onto another to restore
+        the gradient. Corners stay locked.
       </p>
       <div inert={pending !== null}>
         {phase === 'preview' && (
@@ -215,6 +216,7 @@ export default function Game() {
           key={size}
           size={size}
           showNumbers={devMode}
+          patterns={patterns}
           board={board}
           selected={selected}
           phase={phase}
@@ -277,6 +279,20 @@ export default function Game() {
             {phase === 'preview' ? 'Start game' : 'Reset game'}
           </button>
         </div>
+        <label className={styles.patterns}>
+          <input
+            type="checkbox"
+            name="patterns"
+            checked={patterns}
+            onChange={(event) => setPatterns(event.target.checked)}
+          />
+          Show tile patterns
+        </label>
+        {patterns && (
+          <p className={styles.legend}>
+            Dots increase from left to right. Bars increase from top to bottom.
+          </p>
+        )}
       </div>
       {!zen && phase === 'playing' && (
         <p className={styles.count}>

@@ -418,3 +418,75 @@ test('download solved colors as a square PNG and copy a scored result', async ({
     corner: [53, 35, 111, 255],
   });
 });
+
+test('drag cancels safely and exchanges exactly two tiles', async ({
+  page,
+  browserName,
+  hasTouch,
+}) => {
+  await page.goto('./');
+  await page.getByText('Start game').click();
+  const tiles = page.getByRole('gridcell').getByRole('button');
+  const source = tiles.nth(1);
+  const target = tiles.nth(2);
+  const colors = () =>
+    tiles.evaluateAll((nodes) => nodes.map((node) => node.style.backgroundColor));
+  const opening = await colors();
+  await source.dragTo(tiles.first());
+  await expect(source).toHaveAttribute('aria-pressed', 'false');
+  await source.hover();
+  await page.mouse.down();
+  await target.hover();
+  await expect(target).toHaveAttribute('data-drag', 'target');
+  await page.keyboard.press('Escape');
+  await page.mouse.up();
+  expect(await colors()).toEqual(opening);
+  await tiles.nth(4).click();
+  if (hasTouch && browserName === 'chromium') {
+    const session = await page.context().newCDPSession(page);
+    const [start, end] = await tiles.evaluateAll((nodes) =>
+      nodes.slice(1, 3).map((node) => {
+        const rect = node.getBoundingClientRect();
+        return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+      }),
+    );
+    await session.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [start!] });
+    await session.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [end!] });
+    await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  } else await source.dragTo(target);
+  await expect(page.getByText('Total moves: 1')).toBeVisible();
+  expect(await colors()).toEqual([opening[0], opening[2], opening[1], ...opening.slice(3)]);
+  await expect(page.getByRole('button', { pressed: true })).toHaveCount(0);
+  await page.getByText('Undo', { exact: true })[hasTouch ? 'tap' : 'click']();
+  expect(await colors()).toEqual(opening);
+});
+
+test('solve with patterns alone and respect the motion preference', async ({ page, hasTouch }) => {
+  await page.emulateMedia({ reducedMotion: hasTouch ? 'reduce' : 'no-preference' });
+  await page.setViewportSize({ width: 320, height: 680 });
+  await page.goto('./');
+  const grid = page.getByRole('grid');
+  const tiles = grid.getByRole('button');
+  const toggle = page.getByRole('checkbox', { name: 'Show tile patterns' });
+  await expect(toggle).not.toBeChecked();
+  await toggle.check();
+  await page.addStyleTag({ content: '[role=grid] button {background:gray!important}' });
+  await page.getByText('Start game').click();
+  const press = hasTouch ? 'tap' : 'click';
+  for (let i = 0; i < 16; i++) {
+    const pattern = new RegExp(1 + (i % 4) + ' dots?, ' + (1 + Math.floor(i / 4)) + ' bars?');
+    const match = grid.getByRole('button', { name: pattern });
+    await expect(match).toHaveCount(1);
+    if (pattern.test((await tiles.nth(i).getAttribute('aria-label'))!)) continue;
+    await tiles.nth(i)[press]();
+    await match[press]();
+  }
+  await expect(page.getByRole('status')).toContainText('Score: 1000/1000');
+  for (const element of [grid, page.getByRole('status')]) {
+    const animation = await element.evaluate((node) => getComputedStyle(node).animationName);
+    expect(animation === 'none').toBe(hasTouch);
+  }
+  await toggle.uncheck();
+  await expect(tiles.first()).not.toHaveAccessibleName(/dot/);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
