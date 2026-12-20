@@ -99,21 +99,8 @@ export function saveAttempt(game: Game) {
   );
 }
 
-export function loadAttempt(): Game | null {
-  const { mode, id, day, history, hints, undos, activeHint } = read(attemptKey) ?? {};
-  if (
-    !modes.includes(mode) ||
-    typeof id !== 'string' ||
-    !Array.isArray(history) ||
-    !Number.isSafeInteger(hints) ||
-    hints < 0 ||
-    !Number.isSafeInteger(undos) ||
-    undos < 0 ||
-    typeof activeHint !== 'boolean' ||
-    (activeHint && !hints) ||
-    hints > history.length + 2 * undos + Number(activeHint)
-  )
-    return null;
+function puzzleAttempt(mode: Game['mode'], id: string, day?: string) {
+  if (!modes.includes(mode) || typeof id !== 'string') return null;
   const [, n, seed] = id.split('-').map(Number);
   if (
     !validSize(n) ||
@@ -126,16 +113,50 @@ export function loadAttempt(): Game | null {
   if (mode === 'Daily' && (n !== 5 || !validDay(day))) return null;
   const game = gameReducer(
     { ...initialState, mode, size: n },
-    mode === 'Daily' ? { type: 'daily', day } : { type: 'start', seed },
+    mode === 'Daily' ? { type: 'daily', day: day! } : { type: 'start', seed },
   );
   if (game.puzzle?.id !== id) return null;
+  return game;
+}
+
+export function challengeFromUrl(url: URL, today: string) {
+  const value = url.searchParams.get('challenge');
+  if (!value) return null;
+  const [name, id, day, extra] = value.split('/');
+  const mode = modes.find((m) => m === name);
+  if (
+    !mode ||
+    !id ||
+    (day && day > today) ||
+    (mode !== 'Daily' && day !== undefined) ||
+    extra !== undefined
+  )
+    return null;
+  return puzzleAttempt(mode, id, day);
+}
+
+export function loadAttempt(): Game | null {
+  const { mode, id, day, history, hints, undos, activeHint } = read(attemptKey) ?? {};
+  if (
+    !Array.isArray(history) ||
+    !Number.isSafeInteger(hints) ||
+    hints < 0 ||
+    !Number.isSafeInteger(undos) ||
+    undos < 0 ||
+    typeof activeHint !== 'boolean' ||
+    (activeHint && !hints) ||
+    hints > history.length + 2 * undos + Number(activeHint)
+  )
+    return null;
+  const game = puzzleAttempt(mode, id, day);
+  if (!game) return null;
   let board = game.board;
   for (const pair of history) {
     if (
       !Array.isArray(pair) ||
       pair.length !== 2 ||
       pair[0] === pair[1] ||
-      pair.some((i) => !Number.isInteger(i) || board[i] === undefined || isLocked(i, n))
+      pair.some((i) => !Number.isInteger(i) || board[i] === undefined || isLocked(i, game.size))
     )
       return null;
     board = swap(board, pair[0], pair[1]);

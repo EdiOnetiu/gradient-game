@@ -338,3 +338,83 @@ test('Continue restores swaps and Undo after reload', async ({ page, hasTouch })
   await page.getByText('Undo', { exact: true })[press]();
   expect(await colors()).toEqual(opening);
 });
+
+test('challenge links reproduce the opening and ask before replacing progress', async ({
+  page,
+  hasTouch,
+}) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'share', { value: undefined });
+    Object.defineProperty(navigator, 'clipboard', { value: undefined });
+  });
+  await page.goto('./?dev=1');
+  const press = hasTouch ? 'tap' : 'click';
+  await page.getByText('Start game')[press]();
+  const tiles = page.getByRole('gridcell').getByRole('button');
+  const colors = () =>
+    tiles.evaluateAll((nodes) => nodes.map((node) => node.style.backgroundColor));
+  const opening = await colors();
+  await tiles.nth(1)[press]();
+  await tiles.nth(2)[press]();
+  await page.getByText('Share puzzle')[press]();
+  const link = await page.getByLabel('Share text').inputValue();
+  expect(link).not.toContain('dev=');
+  await page.goto(link);
+  const play = page.getByText('Play Classic challenge Easy');
+  await play[press]();
+  await page.getByRole('button', { name: 'Cancel', exact: true })[press]();
+  await expect(play).toBeFocused();
+  await play[press]();
+  await page.getByText('Confirm challenge')[press]();
+  await expect(tiles.nth(1)).toBeFocused();
+  expect(await colors()).toEqual(opening);
+  await expect(page.getByText('Total moves: 0')).toBeVisible();
+});
+
+test('download solved colors as a square PNG and copy a scored result', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'share', { value: undefined });
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText: (text: string) => sessionStorage.setItem('copy', text) },
+    });
+  });
+  await page.goto('./');
+  await page.getByText('Start game').click();
+  await expect(page.getByText('Download PNG')).toHaveCount(0);
+  for (let i = 0; i < 12 && (await page.getByText('Hint', { exact: true }).count()); i++) {
+    await page.getByText('Hint', { exact: true }).click();
+    const pair = page.getByRole('button', { name: /hinted/ });
+    await pair.first().click();
+    await pair.last().click();
+  }
+  await page.getByText('Share result').click();
+  await expect(page.getByText('Result copied.')).toBeVisible();
+  expect(await page.evaluate(() => sessionStorage.getItem('copy'))).toMatch(
+    /Classic .*333\/1000 .*Moves: .*Hints: .*Undos: 0/,
+  );
+  const image = await page.evaluate(async () => {
+    const img = new Image();
+    HTMLAnchorElement.prototype.click = function () {
+      img.src = this.href;
+      img.alt = this.download;
+    };
+    document.querySelectorAll('button').forEach((button) => {
+      if (button.textContent === 'Download PNG') button.click();
+    });
+    await img.decode();
+    const ctx = document.createElement('canvas').getContext('2d')!;
+    ctx.drawImage(img, 0, 0);
+    return {
+      name: img.alt,
+      png: img.src.startsWith('data:image/png;'),
+      size: [img.width, img.height],
+      corner: Array.from(ctx.getImageData(0, 0, 1, 1).data),
+    };
+  });
+  expect(image).toEqual({
+    name: expect.stringMatching(/^afterglow-v2-4-\d+\.png$/),
+    png: true,
+    size: [2400, 2400],
+    corner: [53, 35, 111, 255],
+  });
+});

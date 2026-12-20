@@ -63,3 +63,5 @@ counts toward the score.
 **Continue** restores an unfinished **attempt** with its original puzzle and scoring costs.
 
 **Streak** counts consecutive solved **Daily** puzzle dates ending today or yesterday in UTC.
+
+**Challenge** is a link to a puzzle opening in a specific mode. Starting it begins a fresh attempt.

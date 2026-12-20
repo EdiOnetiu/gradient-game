@@ -2,6 +2,7 @@ import { minimumMoves, classicScore } from './engine/classic';
 import { useEffect, useLayoutEffect, useState, useReducer, useRef } from 'react';
 import { gameReducer, initialState, modes } from './engine/game';
 import {
+  challengeFromUrl,
   loadAttempt,
   saveAttempt,
   preferredSize,
@@ -10,6 +11,7 @@ import {
   syncProgress,
 } from './progress';
 import styles from './Game.module.css';
+import Share from './Share';
 import Board from './Board';
 
 const levels = [
@@ -18,7 +20,7 @@ const levels = [
   [6, 'Hard'],
 ] as const;
 
-type DiscardAction = 'start' | 'restart' | 'shuffle' | 'reset';
+type DiscardAction = 'challenge' | 'start' | 'restart' | 'shuffle' | 'reset';
 
 function today() {
   return new Date().toISOString().slice(0, 10);
@@ -27,6 +29,9 @@ function today() {
 export default function Game() {
   const devMode = import.meta.env.DEV && new URLSearchParams(location.search).get('dev') === '1';
   const [freeSize, setFreeSize] = useState(preferredSize);
+  const [challenge, setChallenge] = useState(() =>
+    challengeFromUrl(new URL(location.href), today()),
+  );
   const [saved, setSaved] = useState(loadAttempt);
   const [game, dispatch] = useReducer(gameReducer, freeSize, (size) =>
     gameReducer(initialState, { type: 'difficulty', size }),
@@ -64,7 +69,10 @@ export default function Game() {
   });
 
   function request(action: DiscardAction, button: HTMLButtonElement) {
-    if ((action === 'start' && saved) || (phase === 'playing' && moves > 0)) {
+    if (
+      ((action === 'start' || action === 'challenge') && saved) ||
+      (phase === 'playing' && moves > 0)
+    ) {
       trigger.current = button;
       setPending(action);
     } else perform(action);
@@ -75,13 +83,32 @@ export default function Game() {
     setPending(null);
   }
 
+  function clearChallenge() {
+    if (!challenge) return;
+    const url = new URL(location.href);
+    url.searchParams.delete('challenge');
+    window.history.replaceState(null, '', url);
+    setChallenge(null);
+  }
+
   function perform(action: DiscardAction | 'undo') {
     setPending(null);
     if (action === 'reset') {
       saveAttempt(initialState);
       setSummary(records(today()));
     }
-    if (action === 'start') setSaved(null);
+    if (action === 'start' || action === 'challenge') {
+      setSaved(null);
+      clearChallenge();
+    }
+    if (action === 'challenge') {
+      if (challenge) {
+        dispatch({ type: 'continue', attempt: challenge });
+        continued.current = true;
+        setMessage('Challenge started.');
+      }
+      return;
+    }
     if (action === 'start' && daily) {
       dispatch({ type: 'daily', day: today() });
     } else if (action === 'start' || action === 'shuffle') {
@@ -218,6 +245,12 @@ export default function Game() {
           {!daily && phase === 'playing' && (
             <button onClick={(e) => request('shuffle', e.currentTarget)}>Shuffle Tiles</button>
           )}
+          {phase === 'preview' && challenge && (
+            <button onClick={(e) => request('challenge', e.currentTarget)}>
+              Play {challenge.mode} challenge{' '}
+              {challenge.puzzle?.day ?? levels.find(([n]) => n === challenge.size)?.[1]}
+            </button>
+          )}
           {phase === 'preview' && saved && (
             <button
               onClick={() => {
@@ -225,6 +258,7 @@ export default function Game() {
                   saveSize(saved.size);
                   setFreeSize(saved.size);
                 }
+                clearChallenge();
                 dispatch({ type: 'continue', attempt: saved });
                 setSaved(null);
                 setMessage('Game continued.');
@@ -263,6 +297,11 @@ export default function Game() {
           : message}
         {hint && ` Swap ${coordinates(hint[0])} with ${coordinates(hint[1])}.`}
       </p>
+      {puzzle && (
+        <div inert={pending !== null}>
+          <Share key={puzzle.id + phase} game={game} score={score} />
+        </div>
+      )}
       {pending && (
         <div
           role="group"
@@ -272,7 +311,7 @@ export default function Game() {
           }}
         >
           <p id="question">
-            {pending === 'start'
+            {pending === 'start' || pending === 'challenge'
               ? 'Replace your saved game and start a new one?'
               : `Discard your progress and ${pending}?`}
           </p>
