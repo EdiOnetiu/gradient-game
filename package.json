@@ -16,6 +16,7 @@
     "test:e2e": "playwright test",
     "typecheck": "tsc --noEmit",
     "dev": "vite",
+    "dev:inspect": "vite --open /gradient-game/?dev=1",
     "preview": "vite preview",
     "lint": "eslint . --max-warnings 0",
     "format": "prettier --write src e2e index.html package.json tsconfig.json eslint.config.mjs vite.config.mts playwright.config.ts .prettierrc.json",

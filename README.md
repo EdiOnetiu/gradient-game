@@ -38,6 +38,11 @@ npm run dev
 Open the URL Vite prints, normally http://127.0.0.1:3000/gradient-game/.
 The existing `npm start` command also starts Vite.
 
+Run `npm run dev:inspect` to start Vite and open the game with `?dev=1`.
+This shows each tile's home position (1–36 in reading order) and the
+versioned seed during play and victory.
+Production builds ignore this flag.
+
 ## Checks and deployment
 
 Use `npm run format` to apply Prettier to source, tests, HTML and tooling
