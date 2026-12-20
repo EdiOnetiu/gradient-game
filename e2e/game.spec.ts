@@ -145,7 +145,9 @@ test('one board tab stop, positional keyboard play and reset focus', async ({ pa
   await key('ArrowUp');
   await expect(tiles.nth(5)).toBeFocused();
   await key('Tab');
-  await expect(page.getByText('Undo')).toBeFocused();
+  await expect(page.getByRole('button', { name: 'Undo' })).toBeFocused();
+  await key('Tab');
+  await expect(page.getByText('Hint', { exact: true })).toBeFocused();
   await key('Tab');
   await key('Tab');
   await key('Tab');
@@ -241,7 +243,9 @@ for (const [level, size] of [
       moves++;
     }
     expect(moves).toBeGreaterThan(0);
-    await expect(page.getByRole('status')).toHaveText(`Solved in ${moves} moves!`);
+    await expect(page.getByRole('status')).toContainText(
+      `Solved in ${moves} moves! Score: 1000/1000`,
+    );
     await expect(page.getByRole('status')).toBeInViewport({ ratio: 1 });
     expect(await colors()).toEqual(target);
     const reset = page.getByRole('button', { name: 'Reset game' });
@@ -263,4 +267,36 @@ test('production ignores the development flag', async ({ page }) => {
   await expect(page.getByText('Total moves: 0')).toBeVisible();
   await expect(page.getByRole('grid')).toHaveText('');
   await expect(page.getByText(/^Seed:/)).toHaveCount(0);
+});
+
+test('Classic suggests swaps and undoes back to the opening', async ({ page, hasTouch }) => {
+  await page.addInitScript(() => {
+    Math.random = () => 0;
+  });
+  await page.goto('./');
+  const press = hasTouch ? 'tap' : 'click';
+  await page.getByText('Start game')[press]();
+  const tiles = page.getByRole('gridcell').getByRole('button');
+  const colors = () =>
+    tiles.evaluateAll((nodes) => nodes.map((node) => node.style.backgroundColor));
+  const opening = await colors();
+  const hint = page.getByRole('button', { name: 'Hint', exact: true });
+  for (let i = 0; i < 2; i++) {
+    await hint[press]();
+    const pair = page.getByRole('button', { name: /hinted/ });
+    await expect(pair).toHaveCount(2);
+    await expect(pair.first()).toBeFocused();
+    await expect(hint).toBeDisabled();
+    await pair.first()[press]();
+    await pair.last()[press]();
+    await expect(pair).toHaveCount(0);
+  }
+  const undo = page.getByText('Undo', { exact: true });
+  await undo[press]();
+  await undo[press]();
+  await expect(undo).toBeDisabled();
+  expect(await colors()).toEqual(opening);
+  await expect(page.getByText(/Hints: 2 · Undos: 2/)).toBeVisible();
+  await page.getByText('Restart', { exact: true })[press]();
+  await expect(page.getByText(/Hints: 0 · Undos: 0/)).toBeVisible();
 });

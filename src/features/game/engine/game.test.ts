@@ -9,7 +9,7 @@ test('a swap moves IDs while locked clicks preserve selection', () => {
   expect(gameReducer(selected, { type: 'select', position: 0 })).toBe(selected);
   const moved = gameReducer(selected, { type: 'select', position: 2 });
   expect(moved.board.slice(0, 3)).toEqual([0, 13, 11]);
-  expect(moved.moves).toBe(1);
+  expect(moved.history.length).toBe(1);
   expect(moved.selected).toBeNull();
   expect(initialState.board.slice(0, 3)).toEqual([0, 1, 2]);
 });
@@ -21,12 +21,12 @@ test('preview ignores selection and shuffle', () => {
 test('only completed swaps count and each attempt starts clean', () => {
   const board = createPuzzle(0, 4).opening;
   const playing = gameReducer(initialState, { type: 'start', seed: 0 });
-  expect(playing).toMatchObject({ moves: 0, selected: null, board });
+  expect(playing).toMatchObject({ history: [], selected: null, board });
   const selected = gameReducer(playing, { type: 'select', position: 1 });
   expect(gameReducer(selected, { type: 'select', position: 1 })).toEqual(playing);
   const moved = gameReducer(selected, { type: 'select', position: 2 });
   const pending = gameReducer(moved, { type: 'select', position: 5 });
-  expect(pending.moves).toBe(1);
+  expect(pending.history.length).toBe(1);
   expect(gameReducer(pending, { type: 'start', seed: 0 })).toBe(pending);
   expect(gameReducer(pending, { type: 'shuffle', seed: 0 })).toEqual(playing);
   expect(gameReducer(pending, { type: 'reset' })).toEqual(initialState);
@@ -39,7 +39,7 @@ test('the winning swap counts once and freezes play until reset', () => {
   };
   const selected = gameReducer(playing, { type: 'select', position: 1 });
   const won = gameReducer(selected, { type: 'select', position: 2 });
-  expect(won).toMatchObject({ phase: 'won', moves: 1, board: home, selected: null });
+  expect(won).toMatchObject({ phase: 'won', history: [[1, 2]], board: home, selected: null });
   expect(gameReducer(won, { type: 'select', position: 5 })).toBe(won);
   expect(gameReducer(won, { type: 'shuffle', seed: 0 })).toBe(won);
   expect(gameReducer(won, { type: 'start', seed: 0 })).toBe(won);
@@ -64,7 +64,7 @@ test('restart restores the latest opening after reshuffling and clears selection
   expect(gameReducer(pending, { type: 'restart' })).toEqual(second);
 });
 
-test('undo consumes only the last move and clears a pending selection', () => {
+test('undo walks back to the opening and clears a pending selection', () => {
   const start = gameReducer(initialState, { type: 'start', seed: 0 });
   expect(gameReducer(start, { type: 'undo' })).toBe(start);
   const first = gameReducer(gameReducer(start, { type: 'select', position: 1 }), {
@@ -78,9 +78,12 @@ test('undo consumes only the last move and clears a pending selection', () => {
   const pending = gameReducer(second, { type: 'select', position: 6 });
   const undone = gameReducer(pending, { type: 'undo' });
   expect(undone.board).toEqual(first.board);
-  expect(undone.moves).toBe(1);
+  expect(undone.history.length).toBe(1);
   expect(undone.selected).toBeNull();
-  expect(gameReducer(undone, { type: 'undo' })).toBe(undone);
+  const restored = gameReducer(undone, { type: 'undo' });
+  expect(restored).toMatchObject({ board: start.board, history: [], undos: 2 });
+  expect(gameReducer(restored, { type: 'undo' })).toBe(restored);
+  expect(gameReducer(restored, { type: 'restart' })).toEqual(start);
   expect(gameReducer(first, { type: 'shuffle', seed: 0 })).toEqual(start);
 });
 
@@ -109,4 +112,28 @@ test.each([4, 5, 6] as const)('difficulty %i persists through attempts and reset
   const shuffled = gameReducer(playing, { type: 'shuffle', seed: 0 });
   expect(shuffled.puzzle).toEqual(createPuzzle(0, size));
   expect(gameReducer(shuffled, { type: 'reset' })).toEqual(preview);
+});
+
+test('a hint is charged once until the board changes and clears on undo or restart', () => {
+  const hint = { type: 'hint' } as const;
+  expect(gameReducer(initialState, hint)).toBe(initialState);
+  const start = gameReducer(initialState, { type: 'start', seed: 0 });
+  const help = gameReducer(gameReducer(start, { type: 'select', position: 2 }), hint);
+  expect(help).toMatchObject({
+    hint: [1, 13],
+    hints: 1,
+    board: start.board,
+    selected: null,
+    history: [],
+  });
+  expect(gameReducer(help, hint)).toBe(help);
+  const moved = gameReducer(gameReducer(help, { type: 'select', position: 1 }), {
+    type: 'select',
+    position: 13,
+  });
+  expect(moved.hint).toBeNull();
+  const undone = gameReducer(gameReducer(moved, hint), { type: 'undo' });
+  expect(undone).toMatchObject({ hint: null, hints: 2, undos: 1, board: start.board });
+  expect(gameReducer(undone, { type: 'restart' })).toEqual(start);
+  expect(gameReducer(undone, { type: 'shuffle', seed: 0 })).toEqual(start);
 });

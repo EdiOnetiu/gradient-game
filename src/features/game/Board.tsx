@@ -1,10 +1,11 @@
-import { useState, type KeyboardEvent, type Ref } from 'react';
+import { useLayoutEffect, useRef, useState, type KeyboardEvent, type Ref } from 'react';
 import type { initialState } from './engine/game';
 import { afterglow, type Size } from './engine/afterglow';
 import { isLocked } from './engine/puzzle';
 import styles from './Game.module.css';
 
 interface BoardProps {
+  hint: typeof initialState.hint;
   size: Size;
   showNumbers: boolean;
   board: readonly number[];
@@ -15,6 +16,7 @@ interface BoardProps {
 }
 
 export default function Board({
+  hint,
   size,
   showNumbers,
   board,
@@ -24,6 +26,10 @@ export default function Board({
   firstMovable,
 }: BoardProps) {
   const [active, setActive] = useState(0);
+  const suggested = useRef<HTMLButtonElement>(null);
+  useLayoutEffect(() => {
+    if (hint) suggested.current?.focus();
+  }, [hint]);
   function navigate(event: KeyboardEvent<HTMLDivElement>) {
     if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
     const col = active % size;
@@ -71,13 +77,15 @@ export default function Board({
             const color = afterglow[size][id]!;
             const [red, green, blue] = color;
             const locked = isLocked(position, size);
+            const hinted = hint?.includes(position);
             const disabled = phase !== 'playing' || locked;
             return (
               <div role="gridcell" key={col}>
                 <button
-                  ref={position === 1 ? firstMovable : null}
+                  ref={hint?.[0] === position ? suggested : position === 1 ? firstMovable : null}
+                  data-hinted={hinted}
                   tabIndex={active === position ? 0 : -1}
-                  aria-label={`${showNumbers ? `Home ${id + 1}, ` : ''}Row ${row + 1}, column ${col + 1}, red ${red}, green ${green}, blue ${blue}${locked ? ', locked' : ''}`}
+                  aria-label={`${showNumbers ? `Home ${id + 1}, ` : ''}Row ${row + 1}, column ${col + 1}, red ${red}, green ${green}, blue ${blue}${locked ? ', locked' : ''}${hinted ? ', hinted' : ''}`}
                   aria-disabled={disabled}
                   aria-pressed={selected === position}
                   style={{ backgroundColor: 'rgb(' + color.join(', ') + ')' }}

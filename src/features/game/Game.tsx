@@ -1,3 +1,4 @@
+import { minimumMoves, classicScore } from './engine/classic';
 import { useLayoutEffect, useState, useReducer, useRef } from 'react';
 import { gameReducer, initialState } from './engine/game';
 import styles from './Game.module.css';
@@ -13,11 +14,11 @@ type DiscardAction = 'restart' | 'shuffle' | 'reset';
 
 export default function Game() {
   const devMode = import.meta.env.DEV && new URLSearchParams(location.search).get('dev') === '1';
-  const [{ size, puzzle, board, selected, moves, lastSwap, phase }, dispatch] = useReducer(
-    gameReducer,
-    initialState,
-  );
+  const [{ size, puzzle, board, selected, history, hint, hints, undos, phase }, dispatch] =
+    useReducer(gameReducer, initialState);
 
+  const moves = history.length;
+  const target = puzzle ? minimumMoves(puzzle.opening) : 0;
   const status = useRef<HTMLParagraphElement>(null);
   useLayoutEffect(() => {
     if (phase === 'won') status.current?.scrollIntoView?.({ block: 'nearest' });
@@ -66,8 +67,11 @@ export default function Game() {
     focusAfter.current = action === 'reset' ? startButton.current : firstMovable.current;
   }
 
+  function coordinates(position: number) {
+    return `row ${Math.floor(position / size) + 1}, column ${(position % size) + 1}`;
+  }
   function select(position: number) {
-    const location = `row ${Math.floor(position / size) + 1}, column ${(position % size) + 1}`;
+    const location = coordinates(position);
     if (selected === null) setMessage(`Selected ${location}.`);
     else if (selected === position) setMessage('Selection cancelled.');
     else setMessage(`Swapped with ${location}. ${moves + 1} ${moves === 0 ? 'move' : 'moves'}.`);
@@ -78,7 +82,7 @@ export default function Game() {
     <main className={styles.container}>
       <h1 className={styles.title}>Gradient Game</h1>
       <p className={styles.description}>
-        Select two tiles to swap them and restore the gradient. Corners stay locked.
+        Classic · Swap tiles to restore the gradient. Corners stay locked.
       </p>
       <div inert={pending !== null}>
         {phase === 'preview' && (
@@ -106,6 +110,7 @@ export default function Game() {
           </fieldset>
         )}
         <Board
+          hint={hint}
           key={size}
           size={size}
           showNumbers={devMode}
@@ -118,8 +123,19 @@ export default function Game() {
 
         <div className={styles.controls}>
           {phase === 'playing' && (
-            <button disabled={!lastSwap} onClick={() => perform('undo')}>
+            <button disabled={!moves} onClick={() => perform('undo')}>
               Undo
+            </button>
+          )}
+          {phase === 'playing' && (
+            <button
+              disabled={!!hint}
+              onClick={() => {
+                dispatch({ type: 'hint' });
+                setMessage('');
+              }}
+            >
+              Hint
             </button>
           )}
           {phase !== 'preview' && (
@@ -139,7 +155,11 @@ export default function Game() {
           </button>
         </div>
       </div>
-      {phase === 'playing' && <p className={styles.count}>Total moves: {moves}</p>}
+      {phase === 'playing' && (
+        <p className={styles.count}>
+          <span>Total moves: {moves}</span> · Minimum: {target} · Hints: {hints} · Undos: {undos}
+        </p>
+      )}
       {devMode && puzzle && <p className={styles.description}>Seed: {puzzle.id}</p>}
       <p
         ref={status}
@@ -147,7 +167,10 @@ export default function Game() {
         aria-atomic="true"
         className={phase === 'won' ? styles.victory : styles.description}
       >
-        {phase === 'won' ? `Solved in ${moves} ${moves === 1 ? 'move' : 'moves'}!` : message}
+        {phase === 'won'
+          ? `Solved in ${moves} ${moves === 1 ? 'move' : 'moves'}! Score: ${classicScore(target, moves, undos, hints)}/1000. Minimum: ${target} · Hints: ${hints} · Undos: ${undos}`
+          : message}
+        {hint && ` Swap ${coordinates(hint[0])} with ${coordinates(hint[1])}.`}
       </p>
       {pending && (
         <div
@@ -166,6 +189,10 @@ export default function Game() {
           </div>
         </div>
       )}
+      <p className={styles.description}>
+        Earn 1000 points for a minimum-move solve. Each Hint adds two moves to scoring. Undone swaps
+        still count toward your score.
+      </p>
       {phase !== 'preview' && (
         <p className={styles.description}>
           Restart restores the starting layout. {phase === 'playing' && 'Shuffle draws a new one. '}
