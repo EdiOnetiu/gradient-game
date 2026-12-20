@@ -1,29 +1,35 @@
+import { hintFor } from './classic';
 import type { Size } from './afterglow';
 import { createPuzzle, solution, swap, isLocked, isSolved } from './puzzle';
 
 interface GameState {
   size: Size;
-  lastSwap: readonly [number, number] | null;
+  history: readonly (readonly [number, number])[];
+  hint: readonly [number, number] | null;
+  hints: number;
+  undos: number;
   puzzle: ReturnType<typeof createPuzzle> | null;
   board: readonly number[];
   selected: number | null;
-  moves: number;
   phase: 'preview' | 'playing' | 'won';
 }
 
 export const initialState: GameState = {
-  lastSwap: null,
+  history: [],
+  hint: null,
+  hints: 0,
+  undos: 0,
   puzzle: null,
   size: 4,
   board: solution(4),
   selected: null,
-  moves: 0,
   phase: 'preview',
 };
 
 type Action =
   | { type: 'difficulty'; size: Size }
   | { type: 'undo' }
+  | { type: 'hint' }
   | { type: 'restart' }
   | { type: 'reset' }
   | { type: 'start'; seed: number }
@@ -47,33 +53,35 @@ export function gameReducer(state: GameState, action: Action): GameState {
     if (state.phase !== requiredPhase) return state;
     return beginAttempt(state.size, createPuzzle(action.seed, state.size));
   }
+  if (state.phase !== 'playing') return state;
+  if (action.type === 'hint') {
+    if (state.hint) return state;
+    return { ...state, hint: hintFor(state.board), hints: state.hints + 1, selected: null };
+  }
   if (action.type === 'undo') {
-    if (state.phase !== 'playing' || !state.lastSwap) return state;
+    const last = state.history.at(-1);
+    if (!last) return state;
     return {
       ...state,
-      board: swap(state.board, ...state.lastSwap),
+      board: swap(state.board, ...last),
       selected: null,
-      lastSwap: null,
-      moves: state.moves - 1,
+      history: state.history.slice(0, -1),
+      hint: null,
+      undos: state.undos + 1,
     };
   }
   const { position } = action;
-  if (
-    state.phase !== 'playing' ||
-    isLocked(position, state.size) ||
-    state.board[position] === undefined
-  )
-    return state;
+  if (isLocked(position, state.size) || state.board[position] === undefined) return state;
   if (state.selected === null) return { ...state, selected: position };
   if (state.selected === position) return { ...state, selected: null };
   const board = swap(state.board, state.selected, position);
   return {
-    lastSwap: [state.selected, position],
-    puzzle: state.puzzle,
-    size: state.size,
+    ...state,
+    history: [...state.history, [state.selected, position]],
+    hint: null,
     board,
     phase: isSolved(board) ? 'won' : 'playing',
-    moves: state.moves + 1,
+
     selected: null,
   };
 }

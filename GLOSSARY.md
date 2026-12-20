@@ -42,6 +42,14 @@ and, for Afterglow, its board size.
 **Restart** begins a new **attempt** at the same **opening**.
 Reset returns to **preview** instead.
 
-**Undo** reverses the most recent **move** during play. It subtracts one
-from the count and clears the **selection**. Another move is required
-before Undo is available again.
+**Classic** is the untimed game. Its **minimum** is the fewest swaps needed
+to solve the opening. A perfect solve earns 1000 points under the
+[Classic scoring rules](README.md#classic-scoring).
+
+**Hint** suggests one exchange that reduces the remaining minimum by one.
+It leaves the arrangement unchanged and costs two swaps for scoring.
+
+**Undo** reverses the most recent remaining move during play. It subtracts
+one from the move count and clears selection and the active hint.
+It can be repeated until the opening is restored. The undone swap still
+counts toward the score.

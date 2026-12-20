@@ -7,7 +7,7 @@ change or prepare a pull request.
 
 See the [game glossary](GLOSSARY.md) and [puzzle state decision](docs/adr/0001-puzzle-state-and-identity.md).
 
-## How to play
+## How to play Classic
 
 Choose **Easy** (4×4), **Medium** (5×5) or **Hard** (6×6). All three use the
 [Afterglow gradient](docs/adr/0003-afterglow.md). Reset keeps the size and
@@ -20,12 +20,25 @@ When you finish, the gaps close and a banner shows your final move count.
 - **Keyboard** — Tab enters and leaves the board. Arrow keys move focus.
   Home and End go to the ends of the current row. Enter or Space selects
   a tile. Escape cancels a selection or a confirmation.
-- **Undo** reverses the last swap once. Make another move to use it again.
+- **Hint** clears your selection and marks two tiles with dashed outlines.
+  Swap them to get one move closer to the solution. You can also choose
+  any other swap. The hint clears when the board changes.
+- **Undo** reverses one swap at a time, back to the opening, until you win.
 - **Restart** restores this puzzle’s starting layout, even after a win.
 - **Shuffle Tiles** starts a new shuffle. **Reset game** returns to preview.
 
 During play, Restart, Shuffle Tiles and Reset game ask for confirmation
 when the move count is above zero. Cancel keeps your progress and selection.
+
+### Classic scoring
+
+Take as long as you like. **Minimum** is the fewest swaps needed to solve
+your opening. Match it without help to earn 1000 points on any difficulty.
+
+Divide 1000 times the minimum by all swaps made (including undone swaps)
+plus two per hint. Round to the nearest point. For example, an opening
+with a minimum of 8, solved in 9 moves with 1 Undo and 1 Hint, earns
+667 points (8000 divided by 12). Restart, Shuffle and Reset clear all counts.
 
 ## Local development
 

@@ -190,6 +190,19 @@ body {
   box-sizing: border-box;
 }
 
+.grid button[data-hinted='true'] {
+  position: relative;
+}
+.grid button[data-hinted='true']::after {
+  content: '';
+  position: absolute;
+  inset: 7px;
+  border: 2px dashed black;
+  box-shadow:
+    0 0 0 1px white,
+    inset 0 0 0 1px white;
+  pointer-events: none;
+}
 .grid button:focus-visible {
   outline: 2px solid black;
   outline-offset: -5px;

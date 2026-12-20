@@ -58,6 +58,7 @@ test('solving announces the final count once and leaves an inspectable solution'
     const moves = solve(tiles, target);
     expect(screen.getByRole('status')).toBe(status);
     expect(status).toHaveTextContent(`Solved in ${moves} moves!`);
+    expect(status).toHaveTextContent('Score: 1000/1000');
     expect(screen.getAllByText(/Solved in/)).toHaveLength(1);
     expect(screen.queryByText(/Total moves:/)).not.toBeInTheDocument();
     for (const tile of tiles) expect(tile).toHaveAttribute('aria-disabled', 'true');
@@ -117,7 +118,7 @@ test('preview hides shuffle and ignores tile input', () => {
   expect(tiles.item(1).style.backgroundColor).toBe('rgb(105, 50, 111)');
 });
 
-test('Undo is consumed once and Restart restores the latest opening', async () => {
+test('Undo returns to the opening and Restart restores the latest opening', async () => {
   const user = userEvent.setup();
   render(<App />);
   const tiles = screen.getAllByRole('gridcell').map((cell) => cell.querySelector('button')!);
@@ -187,5 +188,28 @@ test('development numbers follow tiles through swaps and Undo', () => {
   } finally {
     random.mockRestore();
     history.replaceState(null, '', '/');
+  }
+});
+
+test('Classic offers a suggested swap and charges two moves for it', () => {
+  const random = vi.spyOn(Math, 'random').mockReturnValue(0);
+  try {
+    const { container } = render(<App />);
+    const tiles = Array.from(
+      container.querySelectorAll<HTMLButtonElement>('[role=gridcell] button'),
+    );
+    const target = tiles.map((t) => t.style.backgroundColor);
+    fireEvent.click(screen.getByText('Start game'));
+    fireEvent.click(screen.getByText('Hint'));
+    expect(tiles[1]).toHaveFocus();
+    expect(screen.getAllByRole('button', { name: /hinted/ })).toHaveLength(2);
+    expect(screen.getByRole('status')).toHaveTextContent('row 1, column 2 with row 4, column 2');
+    expect(screen.getByText('Hint')).toBeDisabled();
+    const moves = solve(tiles, target);
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'Score: ' + Math.round((1000 * moves) / (moves + 2)) + '/1000',
+    );
+  } finally {
+    random.mockRestore();
   }
 });
