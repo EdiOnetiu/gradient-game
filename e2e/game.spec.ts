@@ -502,3 +502,80 @@ test('solve with patterns alone and respect the motion preference', async ({ pag
   await expect(tiles.first()).not.toHaveAccessibleName(/dot/);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
+
+test('cached game reopens saved progress, Daily and challenge links offline', async ({
+  page,
+  context,
+}) => {
+  await page.goto('./');
+  await expect(page.getByText('Ready for offline play.')).toBeVisible({ timeout: 15000 });
+  const manifest = await page.evaluate(async () => {
+    const link = document.querySelector<HTMLLinkElement>('link[rel=manifest]')!;
+    return (await fetch(link.href)).json();
+  });
+  expect(manifest).toMatchObject({
+    name: 'Gradient Game',
+    scope: './',
+    start_url: './',
+    display: 'standalone',
+  });
+  await page.getByText('Start game').click();
+  const tiles = page.getByRole('gridcell').getByRole('button');
+  await tiles.nth(1).click();
+  await tiles.nth(2).click();
+  const saved = await tiles.evaluateAll((nodes) => nodes.map((node) => node.style.backgroundColor));
+  await context.setOffline(true);
+  await page.reload();
+  await expect(page.getByText('Ready for offline play.')).toBeVisible();
+  expect(
+    await page.evaluate(async () => {
+      const app = await (await fetch('./manifest.json')).json();
+      return Promise.all(
+        app.icons.map(async ({ src }: { src: string }) => {
+          const image = new Image();
+          image.src = src;
+          await image.decode();
+          return [image.naturalWidth, image.naturalHeight];
+        }),
+      );
+    }),
+  ).toEqual([
+    [192, 192],
+    [512, 512],
+  ]);
+  await page.getByText('Continue Classic Easy').click();
+  expect(
+    await tiles.evaluateAll((nodes) => nodes.map((node) => node.style.backgroundColor)),
+  ).toEqual(saved);
+  await page.getByText('Undo', { exact: true }).click();
+  await page.getByText('Reset game').click();
+  await page.getByLabel('Daily').check();
+  await page.getByText('Start game').click();
+  await expect(tiles).toHaveCount(25);
+  await page.getByText('Reset game').click();
+  await page.goto('./?challenge=Zen%2Fv2-6-0');
+  await page.getByText('Play Zen challenge Hard').click();
+  await expect(tiles).toHaveCount(36);
+  expect(
+    await page.evaluate(async () => {
+      await document.fonts.ready;
+      return document.fonts.check('16px Oxygen');
+    }),
+  ).toBe(true);
+});
+
+test('failed offline registration leaves play available', async ({ page }) => {
+  await page.addInitScript(() =>
+    Object.defineProperty(navigator, 'serviceWorker', {
+      value: {
+        register: async () => {
+          throw Error('disabled');
+        },
+      },
+    }),
+  );
+  await page.goto('./');
+  await expect(page.getByText(/Offline setup unavailable/)).toBeVisible();
+  await page.getByText('Start game').click();
+  await expect(page.getByText('Total moves: 0')).toBeVisible();
+});
