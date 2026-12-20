@@ -75,6 +75,14 @@ body {
   border-radius: 16px;
 }
 
+.difficulty + .difficulty {
+  margin-top: var(--space);
+}
+.difficulty input[name='mode'] + span {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
 .difficulty legend {
   font-weight: 600;
   padding: 0 8px;
@@ -119,6 +127,7 @@ body {
   outline-offset: 1px;
 }
 
+.difficulty input[name='mode']:checked + span::before,
 .difficulty input:checked + span small::before {
   content: '✓ ';
 }

@@ -42,12 +42,18 @@ and, for Afterglow, its board size.
 **Restart** begins a new **attempt** at the same **opening**.
 Reset returns to **preview** instead.
 
-**Classic** is the untimed game. Its **minimum** is the fewest swaps needed
+**Zen** is untimed play without scores or visible counters.
+
+**Daily** is a shared Medium puzzle with Classic scoring and unlimited retries.
+The UTC date at Start determines the v2 seed in YYYYMMDD form.
+For example, 20 December 2026 uses `v2-5-20261220`.
+
+**Classic** is the default untimed game. Its **minimum** is the fewest swaps needed
 to solve the opening. A perfect solve earns 1000 points under the
 [Classic scoring rules](README.md#classic-scoring).
 
 **Hint** suggests one exchange that reduces the remaining minimum by one.
-It leaves the arrangement unchanged and costs two swaps for scoring.
+It leaves the arrangement unchanged and costs two swaps in scored modes.
 
 **Undo** reverses the most recent remaining move during play. It subtracts
 one from the move count and clears selection and the active hint.

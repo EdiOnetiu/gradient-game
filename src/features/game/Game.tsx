@@ -1,6 +1,6 @@
 import { minimumMoves, classicScore } from './engine/classic';
-import { useLayoutEffect, useState, useReducer, useRef } from 'react';
-import { gameReducer, initialState } from './engine/game';
+import { useEffect, useLayoutEffect, useState, useReducer, useRef } from 'react';
+import { gameReducer, initialState, modes } from './engine/game';
 import styles from './Game.module.css';
 import Board from './Board';
 
@@ -12,13 +12,37 @@ const levels = [
 
 type DiscardAction = 'restart' | 'shuffle' | 'reset';
 
+const dailyKey = 'gradient-game.daily';
+function lastSolved() {
+  try {
+    const saved = localStorage.getItem(dailyKey);
+    return saved && /^\d{4}-\d{2}-\d{2}$/.test(saved) ? saved : null;
+  } catch {
+    return null;
+  }
+}
+
 export default function Game() {
   const devMode = import.meta.env.DEV && new URLSearchParams(location.search).get('dev') === '1';
-  const [{ size, puzzle, board, selected, history, hint, hints, undos, phase }, dispatch] =
+  const [{ mode, size, puzzle, board, selected, history, hint, hints, undos, phase }, dispatch] =
     useReducer(gameReducer, initialState);
 
+  const daily = mode === 'Daily';
+  const day = puzzle?.day;
+  const [completed, setCompleted] = useState<string | null>(null);
+  const solvedDay = daily && phase === 'won' ? day : null;
+  useEffect(() => {
+    if (solvedDay) {
+      try {
+        if ((lastSolved() ?? '') < solvedDay) localStorage.setItem(dailyKey, solvedDay);
+      } catch {
+        /* Storage can be blocked. The puzzle remains playable. */
+      }
+    }
+  }, [solvedDay]);
+  const zen = mode === 'Zen';
   const moves = history.length;
-  const target = puzzle ? minimumMoves(puzzle.opening) : 0;
+  const target = puzzle && !zen ? minimumMoves(puzzle.opening) : 0;
   const status = useRef<HTMLParagraphElement>(null);
   useLayoutEffect(() => {
     if (phase === 'won') status.current?.scrollIntoView?.({ block: 'nearest' });
@@ -52,16 +76,20 @@ export default function Game() {
 
   function perform(action: 'start' | DiscardAction | 'undo') {
     setPending(null);
-    if (action === 'start' || action === 'shuffle') {
+    if (action === 'reset' && daily) setCompleted(lastSolved());
+    if (action === 'start' && daily) {
+      const date = new Date().toISOString().slice(0, 10);
+      dispatch({ type: 'daily', day: date });
+    } else if (action === 'start' || action === 'shuffle') {
       dispatch({ type: action, seed: Math.floor(Math.random() * 2 ** 32) });
     } else dispatch({ type: action });
     setMessage(
       {
         start: 'Game started.',
-        shuffle: 'Shuffled. No moves yet.',
+        shuffle: zen ? 'Shuffled.' : 'Shuffled. No moves yet.',
         reset: 'Reset to preview.',
         restart: 'Restarted from the opening.',
-        undo: `Undone. Total moves: ${moves - 1}.`,
+        undo: zen ? 'Undone.' : `Undone. Total moves: ${moves - 1}.`,
       }[action],
     );
     focusAfter.current = action === 'reset' ? startButton.current : firstMovable.current;
@@ -74,6 +102,7 @@ export default function Game() {
     const location = coordinates(position);
     if (selected === null) setMessage(`Selected ${location}.`);
     else if (selected === position) setMessage('Selection cancelled.');
+    else if (zen) setMessage(`Swapped with ${location}.`);
     else setMessage(`Swapped with ${location}. ${moves + 1} ${moves === 0 ? 'move' : 'moves'}.`);
     dispatch({ type: 'select', position });
   }
@@ -82,10 +111,31 @@ export default function Game() {
     <main className={styles.container}>
       <h1 className={styles.title}>Gradient Game</h1>
       <p className={styles.description}>
-        Classic · Swap tiles to restore the gradient. Corners stay locked.
+        {zen ? 'Zen · Take your time' : mode} · Swap tiles to restore the gradient. Corners stay
+        locked.
       </p>
       <div inert={pending !== null}>
         {phase === 'preview' && (
+          <fieldset className={styles.difficulty}>
+            <legend>Mode</legend>
+            {modes.map((name) => (
+              <label key={name}>
+                <input
+                  type="radio"
+                  name="mode"
+                  checked={mode === name}
+                  onChange={() => {
+                    if (name === 'Daily') setCompleted(lastSolved());
+                    dispatch({ type: 'mode', mode: name });
+                    setMessage('');
+                  }}
+                />
+                <span>{name}</span>
+              </label>
+            ))}
+          </fieldset>
+        )}
+        {phase === 'preview' && !daily && (
           <fieldset className={styles.difficulty}>
             <legend>Difficulty</legend>
             {levels.map(([n, label]) => (
@@ -108,6 +158,18 @@ export default function Game() {
               </label>
             ))}
           </fieldset>
+        )}
+        {daily && (
+          <p className={styles.description}>
+            {phase === 'preview' ? (
+              <>
+                One shared 5×5 puzzle per day. Changes at midnight UTC.
+                {completed && ` Last solved: ${completed}.`}
+              </>
+            ) : (
+              `${day} UTC · Medium 5×5`
+            )}
+          </p>
         )}
         <Board
           hint={hint}
@@ -141,7 +203,7 @@ export default function Game() {
           {phase !== 'preview' && (
             <button onClick={(e) => request('restart', e.currentTarget)}>Restart</button>
           )}
-          {phase === 'playing' && (
+          {!daily && phase === 'playing' && (
             <button onClick={(e) => request('shuffle', e.currentTarget)}>Shuffle Tiles</button>
           )}
           <button
@@ -155,7 +217,7 @@ export default function Game() {
           </button>
         </div>
       </div>
-      {phase === 'playing' && (
+      {!zen && phase === 'playing' && (
         <p className={styles.count}>
           <span>Total moves: {moves}</span> · Minimum: {target} · Hints: {hints} · Undos: {undos}
         </p>
@@ -168,7 +230,9 @@ export default function Game() {
         className={phase === 'won' ? styles.victory : styles.description}
       >
         {phase === 'won'
-          ? `Solved in ${moves} ${moves === 1 ? 'move' : 'moves'}! Score: ${classicScore(target, moves, undos, hints)}/1000. Minimum: ${target} · Hints: ${hints} · Undos: ${undos}`
+          ? zen
+            ? 'Solved!'
+            : `Solved in ${moves} ${moves === 1 ? 'move' : 'moves'}! Score: ${classicScore(target, moves, undos, hints)}/1000. Minimum: ${target} · Hints: ${hints} · Undos: ${undos}`
           : message}
         {hint && ` Swap ${coordinates(hint[0])} with ${coordinates(hint[1])}.`}
       </p>
@@ -189,13 +253,16 @@ export default function Game() {
           </div>
         </div>
       )}
-      <p className={styles.description}>
-        Earn 1000 points for a minimum-move solve. Each Hint adds two moves to scoring. Undone swaps
-        still count toward your score.
-      </p>
+      {!zen && (
+        <p className={styles.description}>
+          Earn 1000 points for a minimum-move solve. Each Hint adds two moves to scoring. Undone
+          swaps still count toward your score.
+        </p>
+      )}
       {phase !== 'preview' && (
         <p className={styles.description}>
-          Restart restores the starting layout. {phase === 'playing' && 'Shuffle draws a new one. '}
+          Restart restores the starting layout.{' '}
+          {!daily && phase === 'playing' && 'Shuffle draws a new one. '}
           Reset returns to preview.
         </p>
       )}
