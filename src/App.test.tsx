@@ -1,8 +1,10 @@
 import { StrictMode } from 'react';
-import { expect, test, vi } from 'vitest';
+import { beforeEach, expect, test, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import App from './App';
+
+beforeEach(() => localStorage.clear());
 
 test('start, swap two movable tiles, and reset the original board', async () => {
   const user = userEvent.setup();
@@ -281,4 +283,55 @@ test('Daily remains playable when browser storage is blocked', () => {
   } finally {
     storage.mockRestore();
   }
+});
+
+test('Continue keeps the Daily opening, date and assistance after undo to zero', () => {
+  vi.useFakeTimers();
+  try {
+    vi.setSystemTime(new Date('2026-12-31T23:59:59Z'));
+    const click = (label: string | RegExp) => fireEvent.click(screen.getByText(label));
+    const first = render(<App />);
+    click('Hard');
+    click('Daily');
+    click('Classic');
+    expect(screen.getByLabelText(/Hard/)).toBeChecked();
+    click('Daily');
+    click('Start game');
+    click('Hint');
+    const pair = screen.getAllByRole('button', { name: /hinted/ });
+    pair.forEach((button) => fireEvent.click(button));
+    click('Undo');
+    click('Hint');
+    first.unmount();
+    vi.setSystemTime(new Date('2027-01-01T00:00:00Z'));
+    render(<App />);
+    expect(screen.getByLabelText(/Hard/)).toBeChecked();
+    click('Start game');
+    click('Cancel');
+    click(/Continue Daily 2026-12-31/);
+    expect(screen.getByText(/Hints: 2 .* Undos: 1/)).toBeVisible();
+    expect(screen.getByText('Hint')).toBeDisabled();
+    expect(screen.getByText('Undo')).toBeDisabled();
+    expect(screen.getByText(/2026-12-31 UTC/)).toBeVisible();
+    click('Reset game');
+    expect(localStorage.getItem('gradient-game.attempt.v2')).toBeNull();
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+test('Classic replays improve the best only for their difficulty', () => {
+  const { container } = render(<App />);
+  const tiles = Array.from(container.querySelectorAll<HTMLButtonElement>('[role=gridcell] button'));
+  const target = tiles.map((t) => t.style.backgroundColor);
+  const click = (label: string) => fireEvent.click(screen.getByText(label));
+  click('Start game');
+  click('Hint');
+  solve(tiles, target);
+  click('Restart');
+  solve(tiles, target);
+  click('Reset game');
+  expect(screen.getByText('Personal best: 1000/1000')).toBeVisible();
+  click('Medium');
+  expect(screen.queryByText(/Personal best/)).toBeNull();
 });

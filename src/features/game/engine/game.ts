@@ -30,6 +30,7 @@ export const initialState: GameState = {
 };
 
 type Action =
+  | { type: 'continue'; attempt: GameState }
   | { type: 'mode'; mode: GameState['mode'] }
   | { type: 'difficulty'; size: Size }
   | { type: 'undo' }
@@ -49,6 +50,7 @@ function beginAttempt(
 }
 
 export function gameReducer(state: GameState, action: Action): GameState {
+  if (action.type === 'continue') return state.phase === 'preview' ? action.attempt : state;
   if (action.type === 'mode') {
     if (state.phase !== 'preview') return state;
     const size = action.mode === 'Daily' ? 5 : state.size;

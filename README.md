@@ -17,9 +17,19 @@ Choose a mode before starting. Reset returns to the preview so you can switch.
   Classic scoring. Restart retries the same puzzle, even after midnight.
   Reset and start again for the current day. Daily has no Shuffle.
 
-Daily uses your device clock at Start. When browser storage is available,
-the game remembers only the most recent Daily puzzle date you solved
-on this site. Blocking storage does not prevent play.
+Daily uses your device clock at Start. A streak counts consecutive solved UTC
+puzzle dates through today or yesterday. A previous Daily completion counts
+as one date. Finishing an older game credits its original day.
+
+**Continue** restores one unfinished game on this browser, including its
+moves, Undo history and hint costs. Starting another game asks before
+replacing the save. Reset and victory clear it. Classic and Zen share a
+remembered difficulty. Daily always uses Medium.
+
+Preview shows the best Classic score for the selected difficulty or today's
+Daily best. Replays count, and only higher scores replace a best. Zen keeps
+no scores. Clearing site data removes these local records and progress.
+If browser storage is blocked or full, play can continue without saving.
 
 In Classic and Zen, choose **Easy** (4×4), **Medium** (5×5) or **Hard** (6×6). All three use the
 [Afterglow gradient](docs/adr/0003-afterglow.md). Reset keeps the size and

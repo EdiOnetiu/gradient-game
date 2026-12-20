@@ -59,3 +59,7 @@ It leaves the arrangement unchanged and costs two swaps in scored modes.
 one from the move count and clears selection and the active hint.
 It can be repeated until the opening is restored. The undone swap still
 counts toward the score.
+
+**Continue** restores an unfinished **attempt** with its original puzzle and scoring costs.
+
+**Streak** counts consecutive solved **Daily** puzzle dates ending today or yesterday in UTC.

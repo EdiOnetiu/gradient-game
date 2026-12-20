@@ -313,3 +313,28 @@ test('Classic suggests swaps and undoes back to the opening', async ({ page, has
   await page.getByText('Restart', { exact: true })[press]();
   await expect(page.getByText(/Hints: 0 · Undos: 0/)).toBeVisible();
 });
+
+test('Continue restores swaps and Undo after reload', async ({ page, hasTouch }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('./');
+  const press = hasTouch ? 'tap' : 'click';
+  await page.getByRole('radio', { name: /Hard/ }).check();
+  await page.getByText('Start game')[press]();
+  const tiles = page.getByRole('gridcell').getByRole('button');
+  const colors = () =>
+    tiles.evaluateAll((nodes) => nodes.map((node) => node.style.backgroundColor));
+  const opening = await colors();
+  await tiles.nth(1)[press]();
+  await tiles.nth(2)[press]();
+  const changed = await colors();
+  await page.reload();
+  const resume = page.getByRole('button', { name: 'Continue Classic Hard' });
+  await expect(resume).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  if (hasTouch) await resume.tap();
+  else await resume.press('Enter');
+  await expect(tiles.nth(1)).toBeFocused();
+  expect(await colors()).toEqual(changed);
+  await page.getByText('Undo', { exact: true })[press]();
+  expect(await colors()).toEqual(opening);
+});

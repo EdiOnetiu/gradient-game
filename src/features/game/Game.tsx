@@ -1,6 +1,14 @@
 import { minimumMoves, classicScore } from './engine/classic';
 import { useEffect, useLayoutEffect, useState, useReducer, useRef } from 'react';
 import { gameReducer, initialState, modes } from './engine/game';
+import {
+  loadAttempt,
+  saveAttempt,
+  preferredSize,
+  saveSize,
+  records,
+  syncProgress,
+} from './progress';
 import styles from './Game.module.css';
 import Board from './Board';
 
@@ -10,39 +18,29 @@ const levels = [
   [6, 'Hard'],
 ] as const;
 
-type DiscardAction = 'restart' | 'shuffle' | 'reset';
+type DiscardAction = 'start' | 'restart' | 'shuffle' | 'reset';
 
-const dailyKey = 'gradient-game.daily';
-function lastSolved() {
-  try {
-    const saved = localStorage.getItem(dailyKey);
-    return saved && /^\d{4}-\d{2}-\d{2}$/.test(saved) ? saved : null;
-  } catch {
-    return null;
-  }
+function today() {
+  return new Date().toISOString().slice(0, 10);
 }
 
 export default function Game() {
   const devMode = import.meta.env.DEV && new URLSearchParams(location.search).get('dev') === '1';
-  const [{ mode, size, puzzle, board, selected, history, hint, hints, undos, phase }, dispatch] =
-    useReducer(gameReducer, initialState);
-
+  const [freeSize, setFreeSize] = useState(preferredSize);
+  const [saved, setSaved] = useState(loadAttempt);
+  const [game, dispatch] = useReducer(gameReducer, freeSize, (size) =>
+    gameReducer(initialState, { type: 'difficulty', size }),
+  );
+  const { mode, size, puzzle, board, selected, history, hint, hints, undos, phase } = game;
   const daily = mode === 'Daily';
   const day = puzzle?.day;
-  const [completed, setCompleted] = useState<string | null>(null);
-  const solvedDay = daily && phase === 'won' ? day : null;
-  useEffect(() => {
-    if (solvedDay) {
-      try {
-        if ((lastSolved() ?? '') < solvedDay) localStorage.setItem(dailyKey, solvedDay);
-      } catch {
-        /* Storage can be blocked. The puzzle remains playable. */
-      }
-    }
-  }, [solvedDay]);
+  const [summary, setSummary] = useState(() => records(today()));
+  const best = summary.best[daily ? summary.today : size];
   const zen = mode === 'Zen';
   const moves = history.length;
   const target = puzzle && !zen ? minimumMoves(puzzle.opening) : 0;
+  const score = phase === 'won' && !zen ? classicScore(target, moves, undos, hints) : null;
+  useEffect(() => syncProgress(game, score), [game, score]);
   const status = useRef<HTMLParagraphElement>(null);
   useLayoutEffect(() => {
     if (phase === 'won') status.current?.scrollIntoView?.({ block: 'nearest' });
@@ -54,16 +52,19 @@ export default function Game() {
   const trigger = useRef<HTMLButtonElement | null>(null);
   const cancelButton = useRef<HTMLButtonElement>(null);
   const startButton = useRef<HTMLButtonElement>(null);
+  const continued = useRef(false);
   const focusAfter = useRef<HTMLButtonElement | null>(null);
 
   useLayoutEffect(() => {
     if (pending) cancelButton.current?.focus();
+    else if (continued.current) firstMovable.current?.focus();
     else focusAfter.current?.focus();
+    continued.current = false;
     focusAfter.current = null;
   });
 
   function request(action: DiscardAction, button: HTMLButtonElement) {
-    if (phase === 'playing' && moves > 0) {
+    if ((action === 'start' && saved) || (phase === 'playing' && moves > 0)) {
       trigger.current = button;
       setPending(action);
     } else perform(action);
@@ -74,12 +75,15 @@ export default function Game() {
     setPending(null);
   }
 
-  function perform(action: 'start' | DiscardAction | 'undo') {
+  function perform(action: DiscardAction | 'undo') {
     setPending(null);
-    if (action === 'reset' && daily) setCompleted(lastSolved());
+    if (action === 'reset') {
+      saveAttempt(initialState);
+      setSummary(records(today()));
+    }
+    if (action === 'start') setSaved(null);
     if (action === 'start' && daily) {
-      const date = new Date().toISOString().slice(0, 10);
-      dispatch({ type: 'daily', day: date });
+      dispatch({ type: 'daily', day: today() });
     } else if (action === 'start' || action === 'shuffle') {
       dispatch({ type: action, seed: Math.floor(Math.random() * 2 ** 32) });
     } else dispatch({ type: action });
@@ -125,8 +129,9 @@ export default function Game() {
                   name="mode"
                   checked={mode === name}
                   onChange={() => {
-                    if (name === 'Daily') setCompleted(lastSolved());
+                    setSummary(records(today()));
                     dispatch({ type: 'mode', mode: name });
+                    if (name !== 'Daily') dispatch({ type: 'difficulty', size: freeSize });
                     setMessage('');
                   }}
                 />
@@ -145,6 +150,8 @@ export default function Game() {
                   name="difficulty"
                   checked={size === n}
                   onChange={() => {
+                    saveSize(n);
+                    setFreeSize(n);
                     dispatch({ type: 'difficulty', size: n });
                     setMessage('');
                   }}
@@ -164,11 +171,16 @@ export default function Game() {
             {phase === 'preview' ? (
               <>
                 One shared 5×5 puzzle per day. Changes at midnight UTC.
-                {completed && ` Last solved: ${completed}.`}
+                {summary.last && ` Last solved: ${summary.last}. Streak: ${summary.streak}.`}
               </>
             ) : (
               `${day} UTC · Medium 5×5`
             )}
+          </p>
+        )}
+        {phase === 'preview' && !zen && best !== undefined && (
+          <p className={styles.description}>
+            {daily ? "Today's best" : 'Personal best'}: {best}/1000
           </p>
         )}
         <Board
@@ -206,12 +218,27 @@ export default function Game() {
           {!daily && phase === 'playing' && (
             <button onClick={(e) => request('shuffle', e.currentTarget)}>Shuffle Tiles</button>
           )}
+          {phase === 'preview' && saved && (
+            <button
+              onClick={() => {
+                if (saved.mode !== 'Daily') {
+                  saveSize(saved.size);
+                  setFreeSize(saved.size);
+                }
+                dispatch({ type: 'continue', attempt: saved });
+                setSaved(null);
+                setMessage('Game continued.');
+                continued.current = !saved.hint;
+              }}
+            >
+              Continue {saved.mode}{' '}
+              {saved.puzzle?.day ?? levels.find(([n]) => n === saved.size)?.[1]}
+            </button>
+          )}
           <button
             ref={startButton}
             className={phase === 'preview' ? styles.start : undefined}
-            onClick={(e) =>
-              phase === 'preview' ? perform('start') : request('reset', e.currentTarget)
-            }
+            onClick={(e) => request(phase === 'preview' ? 'start' : 'reset', e.currentTarget)}
           >
             {phase === 'preview' ? 'Start game' : 'Reset game'}
           </button>
@@ -232,7 +259,7 @@ export default function Game() {
         {phase === 'won'
           ? zen
             ? 'Solved!'
-            : `Solved in ${moves} ${moves === 1 ? 'move' : 'moves'}! Score: ${classicScore(target, moves, undos, hints)}/1000. Minimum: ${target} · Hints: ${hints} · Undos: ${undos}`
+            : `Solved in ${moves} ${moves === 1 ? 'move' : 'moves'}! Score: ${score}/1000. Minimum: ${target} · Hints: ${hints} · Undos: ${undos}`
           : message}
         {hint && ` Swap ${coordinates(hint[0])} with ${coordinates(hint[1])}.`}
       </p>
@@ -244,7 +271,11 @@ export default function Game() {
             if (e.key === 'Escape') cancel();
           }}
         >
-          <p id="question">Discard your progress and {pending}?</p>
+          <p id="question">
+            {pending === 'start'
+              ? 'Replace your saved game and start a new one?'
+              : `Discard your progress and ${pending}?`}
+          </p>
           <div className={styles.controls}>
             <button ref={cancelButton} onClick={cancel}>
               Cancel
