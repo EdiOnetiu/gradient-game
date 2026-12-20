@@ -1,6 +1,32 @@
 # Gradient Game
 
-[Play Gradient Game](https://edionetiu.github.io/gradient-game/)
+[![Gradient Game checks](https://github.com/EdiOnetiu/gradient-game/actions/workflows/pages.yml/badge.svg?branch=main)](https://github.com/EdiOnetiu/gradient-game/actions/workflows/pages.yml)
+
+Restore a gradient one swap at a time. Chase a perfect score in Classic,
+settle into Zen or try the same Daily puzzle as a friend.
+
+**[Play Gradient Game](https://edionetiu.github.io/gradient-game/)** ·
+[Try the puzzle below](https://edionetiu.github.io/gradient-game/?challenge=Classic%2Fv2-5-42)
+
+| Opening | Optional patterns | Solved |
+| --- | --- | --- |
+| ![Shuffled Medium board with locked corners](docs/opening.png) | ![The same tiles marked with dots and bars](docs/patterns.png) | ![The completed Afterglow gradient](docs/solved.png) |
+
+## Install and play offline
+
+Open the game online and look for **Ready for offline play** at the bottom.
+In Safari on iPhone, use **Share → Add to Home Screen**, enable **Open as
+Web App** when offered, then tap **Add**. [Apple’s installation guide](https://support.apple.com/guide/iphone/open-as-web-app-iphea86e5236/ios)
+shows the menu. In other browsers, use the install option when available.
+
+Launch the installed game online once and wait for the same ready message
+before disconnecting. You can play, resume a save and start Daily offline.
+Daily uses the device clock. Sending a link to someone may need a connection.
+
+Progress belongs to the browser or installed app that saved it. They may
+have separate storage. Removing site data clears progress and cached files.
+If offline play stops working, reopen online. For updates, visit online,
+close all game tabs and windows, then reopen.
 
 See the [contribution guide](CONTRIBUTING.md) to report a bug, propose a
 change or prepare a pull request.
@@ -146,6 +172,30 @@ Pull requests targeting main run `npm run validate` and `npm run test:e2e`. Push
 to main run the same checks and publish the resulting build to GitHub Pages.
 To redeploy, open Actions → Gradient Game → Run workflow and select main.
 The repository Pages source must be GitHub Actions.
+
+### Release drafts
+
+After verifying the deployed revision, run **Actions → Prepare release draft**
+on main. Enter a new stable version such as `1.0.0`. The workflow prepares a
+draft for that revision with a `v` prefix and generated notes. Review the
+commit, tag and notes before publishing manually. Deploying Pages does
+not publish a release.
+
+## Architecture
+
+React renders the board and controls. The [TypeScript engine](src/features/game/engine)
+owns deterministic puzzles, scoring and moves. [Local progress](src/features/game/progress.ts)
+validates saved attempts and challenges. The production build bundles
+[Oxygen](https://github.com/fontsource/fontsource) locally and includes
+its license in `oxygen-license.txt`. The [offline worker](scripts/worker.js)
+is generated with a list of build assets. See the [cache update decision](docs/adr/0004-offline-play.md).
+Use the production preview to test offline play. Development skips registration.
+
+## Roadmap
+
+Next checks include installation and updates on physical iPhones, touch
+gestures and screen reader feedback. See [open issues](https://github.com/EdiOnetiu/gradient-game/issues)
+for current work.
 
 ## Puzzle generation
 
