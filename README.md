@@ -49,6 +49,14 @@ gradient at 2400 × 2400 pixels without controls or scores.
 Study the gradient, then choose **Start game**. Select two tiles to swap
 them. The four corners stay locked. Select the same tile twice to cancel.
 When you finish, the gaps close and a banner announces the solution.
+The board and banner animate briefly unless your device requests reduced motion.
+
+- **Drag** a movable tile onto another to swap them in one move. Release
+  outside the board, over a gap or on a locked corner to cancel. On touch
+  screens, start scrolling outside the movable tiles.
+- **Show tile patterns** adds marks and spoken counts to the tiles. Arrange
+  dots in increasing order from left to right and bars from top to bottom.
+  Toggle patterns at any time without changing your attempt or score.
 
 - **Keyboard** — Tab enters and leaves the board. Arrow keys move focus.
   Home and End go to the ends of the current row. Enter or Space selects
