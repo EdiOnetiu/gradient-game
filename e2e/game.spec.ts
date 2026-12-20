@@ -186,8 +186,8 @@ test('solve the puzzle and return to preview', async ({ page, hasTouch }) => {
   const tiles = page.getByRole('grid').getByRole('button');
   const colors = () =>
     tiles.evaluateAll((nodes) => nodes.map((node) => getComputedStyle(node).backgroundColor));
+  await expect(tiles).toHaveCount(36);
   const target = await colors();
-  expect(target).toHaveLength(36);
   const start = page.getByRole('button', { name: 'Start game' });
   const key = (name: string) => page.keyboard.press(name);
   if (hasTouch) await start.tap();
