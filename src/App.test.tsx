@@ -1,5 +1,5 @@
 import { StrictMode } from 'react';
-import { expect, test } from 'vitest';
+import { expect, test, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import App from './App';
@@ -155,4 +155,36 @@ test('Undo is consumed once and Restart restores the latest opening', async () =
   expect(tiles[4]).toHaveAttribute('aria-pressed', 'false');
   expect(undo).toBeDisabled();
   expect(screen.getByText('Total moves: 0')).toBeInTheDocument();
+});
+
+test('development numbers follow tiles through swaps and Undo', () => {
+  history.replaceState(null, '', '?dev=1');
+  const random = vi.spyOn(Math, 'random').mockReturnValue(0);
+  try {
+    render(<App />);
+    const row = () =>
+      screen
+        .getAllByRole('gridcell')
+        .slice(0, 6)
+        .map((cell) => Number(cell.textContent));
+    expect(row()).toEqual([1, 2, 3, 4, 5, 6]);
+    fireEvent.click(screen.getByText('Start game'));
+    expect(row()).toEqual([1, 32, 24, 26, 28, 6]);
+    expect(screen.getByText('Seed: v1-0')).toBeVisible();
+    fireEvent.click(screen.getByText('32'));
+    fireEvent.click(screen.getByText('24'));
+    expect(row()).toEqual([1, 24, 32, 26, 28, 6]);
+    fireEvent.click(screen.getByText('Undo'));
+    expect(row()).toEqual([1, 32, 24, 26, 28, 6]);
+    fireEvent.click(screen.getByText('Restart'));
+    expect(screen.getByText('Seed: v1-0')).toBeVisible();
+    random.mockReturnValue(0.5);
+    fireEvent.click(screen.getByText('Shuffle Tiles'));
+    expect(screen.getByText('Seed: v1-2147483648')).toBeVisible();
+    fireEvent.click(screen.getByText('Reset game'));
+    expect(screen.queryByText(/^Seed:/)).toBeNull();
+  } finally {
+    random.mockRestore();
+    history.replaceState(null, '', '/');
+  }
 });

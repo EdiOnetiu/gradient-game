@@ -4,6 +4,7 @@ import { isLocked, tileColor } from './engine/puzzle';
 import styles from './Game.module.css';
 
 interface BoardProps {
+  showNumbers: boolean;
   board: readonly number[];
   selected: number | null;
   phase: typeof initialState.phase;
@@ -11,7 +12,14 @@ interface BoardProps {
   firstMovable: Ref<HTMLButtonElement>;
 }
 
-export default function Board({ board, selected, phase, onSelect, firstMovable }: BoardProps) {
+export default function Board({
+  showNumbers,
+  board,
+  selected,
+  phase,
+  onSelect,
+  firstMovable,
+}: BoardProps) {
   const [active, setActive] = useState(0);
   function navigate(event: KeyboardEvent<HTMLDivElement>) {
     if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
@@ -66,7 +74,7 @@ export default function Board({ board, selected, phase, onSelect, firstMovable }
                 <button
                   ref={position === 1 ? firstMovable : null}
                   tabIndex={active === position ? 0 : -1}
-                  aria-label={`Row ${row + 1}, column ${col + 1}, red ${red}, green ${green}, blue ${blue}${locked ? ', locked' : ''}`}
+                  aria-label={`${showNumbers ? `Home ${id + 1}, ` : ''}Row ${row + 1}, column ${col + 1}, red ${red}, green ${green}, blue ${blue}${locked ? ', locked' : ''}`}
                   aria-disabled={disabled}
                   aria-pressed={selected === position}
                   style={{ backgroundColor: color }}
@@ -75,6 +83,7 @@ export default function Board({ board, selected, phase, onSelect, firstMovable }
                     if (!disabled) onSelect(position);
                   }}
                 >
+                  {showNumbers && <span>{id + 1}</span>}
                   {(locked || selected === position) && (
                     <svg
                       aria-hidden="true"

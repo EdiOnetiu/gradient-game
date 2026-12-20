@@ -99,6 +99,24 @@ body {
   cursor: pointer;
 }
 
+.grid button:has(span) {
+  grid-auto-flow: column;
+  justify-content: center;
+}
+
+.grid button span {
+  background: white;
+  color: black;
+  font: bold 12px/16px sans-serif;
+  padding-inline: 1px;
+}
+
+.grid span + svg {
+  width: 16px;
+  height: 16px;
+  padding: 1px;
+}
+
 .grid svg {
   width: 22px;
   height: 22px;

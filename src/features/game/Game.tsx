@@ -6,7 +6,8 @@ import Board from './Board';
 type DiscardAction = 'restart' | 'shuffle' | 'reset';
 
 export default function Game() {
-  const [{ board, selected, moves, lastSwap, phase }, dispatch] = useReducer(
+  const devMode = import.meta.env.DEV && new URLSearchParams(location.search).get('dev') === '1';
+  const [{ puzzle, board, selected, moves, lastSwap, phase }, dispatch] = useReducer(
     gameReducer,
     initialState,
   );
@@ -75,6 +76,7 @@ export default function Game() {
       </p>
       <div inert={pending !== null}>
         <Board
+          showNumbers={devMode}
           board={board}
           selected={selected}
           phase={phase}
@@ -106,6 +108,7 @@ export default function Game() {
         </div>
       </div>
       {phase === 'playing' && <p className={styles.count}>Total moves: {moves}</p>}
+      {devMode && puzzle && <p className={styles.description}>Seed: {puzzle.id}</p>}
       <p
         ref={status}
         role="status"

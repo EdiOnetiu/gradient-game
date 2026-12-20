@@ -237,3 +237,11 @@ test('solve the puzzle and return to preview', async ({ page, hasTouch }) => {
   await expect(start).toBeFocused();
   expect(await colors()).toEqual(target);
 });
+
+test('production ignores the development flag', async ({ page }) => {
+  await page.goto('./?dev=1');
+  await page.getByRole('button', { name: 'Start game' }).click();
+  await expect(page.getByText('Total moves: 0')).toBeVisible();
+  await expect(page.getByRole('grid')).toHaveText('');
+  await expect(page.getByText(/^Seed:/)).toHaveCount(0);
+});
