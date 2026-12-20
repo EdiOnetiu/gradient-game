@@ -3,6 +3,7 @@ import { expect, test } from '@playwright/test';
 test('start, swap two tiles and reset the gradient', async ({ page, hasTouch }) => {
   await page.goto('./', { waitUntil: 'domcontentloaded' });
   const tiles = page.getByRole('grid').getByRole('button');
+  await page.getByRole('radio', { name: /Hard/ }).check();
   await expect(tiles).toHaveCount(36);
   const colors = () =>
     tiles.evaluateAll((nodes) => nodes.map((node) => getComputedStyle(node).backgroundColor));
@@ -67,6 +68,7 @@ test('start, swap two tiles and reset the gradient', async ({ page, hasTouch }) 
 test('board and controls fit without horizontal scrolling', async ({ page }) => {
   await page.goto('./');
   const tiles = page.getByRole('grid').getByRole('button');
+  await page.getByRole('radio', { name: /Hard/ }).check();
   await expect(tiles).toHaveCount(36);
   for (const width of [320, 360, 390, 412, 768, 1280]) {
     await page.setViewportSize({ width, height: 640 });
@@ -108,8 +110,13 @@ test('one board tab stop, positional keyboard play and reset focus', async ({ pa
   await page.goto('./');
   const grid = page.getByRole('grid', { name: 'Gradient puzzle' });
   const tiles = grid.getByRole('button');
-  await expect(grid.getByRole('row')).toHaveCount(6);
+  await expect(grid.getByRole('row')).toHaveCount(4);
   const key = (value: string) => page.keyboard.press(value);
+  await key('Tab');
+  await expect(page.getByRole('radio', { name: /Easy/ })).toBeFocused();
+  await key('ArrowRight');
+  await key('ArrowRight');
+  await expect(grid.getByRole('row')).toHaveCount(6);
   await key('Tab');
   await expect(tiles.first()).toBeFocused();
   await key('Tab');
@@ -157,6 +164,7 @@ test('one board tab stop, positional keyboard play and reset focus', async ({ pa
 test('resizing and theme changes preserve the attempt', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' });
   await page.goto('./');
+  await page.getByRole('radio', { name: /Medium/ }).check();
   await page.getByRole('button', { name: 'Start game' }).click();
   const tiles = page.getByRole('grid').getByRole('button');
   await tiles.nth(2).click();
@@ -181,63 +189,74 @@ test('resizing and theme changes preserve the attempt', async ({ page }) => {
   }
 });
 
-test('solve the puzzle and return to preview', async ({ page, hasTouch }) => {
-  await page.goto('./');
-  const tiles = page.getByRole('grid').getByRole('button');
-  const colors = () =>
-    tiles.evaluateAll((nodes) => nodes.map((node) => getComputedStyle(node).backgroundColor));
-  await expect(tiles).toHaveCount(36);
-  await page.setViewportSize(hasTouch ? { width: 390, height: 664 } : { width: 1280, height: 720 });
-  const target = await colors();
-  const start = page.getByRole('button', { name: 'Start game' });
-  const key = (name: string) => page.keyboard.press(name);
-  if (hasTouch) await start.tap();
-  else {
-    await key('Tab');
-    await key('Tab');
+for (const [level, size] of [
+  ['Easy', 4],
+  ['Medium', 5],
+  ['Hard', 6],
+] as const) {
+  test('solve ' + level + ' and return to preview', async ({ page, hasTouch }) => {
+    await page.goto('./');
+    const tiles = page.getByRole('grid').getByRole('button');
+    const colors = () =>
+      tiles.evaluateAll((nodes) => nodes.map((node) => getComputedStyle(node).backgroundColor));
+    const choice = page.getByRole('radio', { name: new RegExp(level) });
+    await choice.check();
+    await choice.focus();
+    await expect(tiles).toHaveCount(size * size);
+    await page.setViewportSize(
+      hasTouch ? { width: 390, height: 664 } : { width: 1280, height: 720 },
+    );
+    const target = await colors();
+    const start = page.getByRole('button', { name: 'Start game' });
+    const key = (name: string) => page.keyboard.press(name);
+    if (hasTouch) await start.tap();
+    else {
+      await key('Tab');
+      await key('Tab');
+      await expect(start).toBeFocused();
+      await key('Enter');
+    }
+    let current = 1;
+    async function select(position: number) {
+      if (hasTouch) return tiles.nth(position).tap();
+      while (Math.floor(current / size) !== Math.floor(position / size)) {
+        const down = current < position;
+        await key(down ? 'ArrowDown' : 'ArrowUp');
+        current += down ? size : -size;
+      }
+      while (current !== position) {
+        const right = current < position;
+        await key(right ? 'ArrowRight' : 'ArrowLeft');
+        current += right ? 1 : -1;
+      }
+      await key('Space');
+    }
+    let moves = 0;
+    for (const [position, color] of target.entries()) {
+      const match = (await colors()).indexOf(color);
+      if (match === position) continue;
+      expect(match).toBeGreaterThan(position);
+      await select(position);
+      await select(match);
+      moves++;
+    }
+    expect(moves).toBeGreaterThan(0);
+    await expect(page.getByRole('status')).toHaveText(`Solved in ${moves} moves!`);
+    await expect(page.getByRole('status')).toBeInViewport({ ratio: 1 });
+    expect(await colors()).toEqual(target);
+    const reset = page.getByRole('button', { name: 'Reset game' });
+    if (hasTouch) await reset.tap();
+    else {
+      await key('Tab');
+      await key('Tab');
+      await expect(reset).toBeFocused();
+      await key('Enter');
+    }
     await expect(start).toBeFocused();
-    await key('Enter');
-  }
-  let current = 1;
-  async function select(position: number) {
-    if (hasTouch) return tiles.nth(position).tap();
-    while (Math.floor(current / 6) !== Math.floor(position / 6)) {
-      const down = current < position;
-      await key(down ? 'ArrowDown' : 'ArrowUp');
-      current += down ? 6 : -6;
-    }
-    while (current !== position) {
-      const right = current < position;
-      await key(right ? 'ArrowRight' : 'ArrowLeft');
-      current += right ? 1 : -1;
-    }
-    await key('Space');
-  }
-  let moves = 0;
-  for (const [position, color] of target.entries()) {
-    const match = (await colors()).indexOf(color);
-    if (match === position) continue;
-    expect(match).toBeGreaterThan(position);
-    await select(position);
-    await select(match);
-    moves++;
-  }
-  expect(moves).toBeGreaterThan(0);
-  await expect(page.getByRole('status')).toHaveText(`Solved in ${moves} moves!`);
-  await expect(page.getByRole('status')).toBeInViewport({ ratio: 1 });
-  expect(await colors()).toEqual(target);
-  const reset = page.getByRole('button', { name: 'Reset game' });
-  if (hasTouch) await reset.tap();
-  else {
-    await key('Tab');
-    await key('Tab');
-    await expect(reset).toBeFocused();
-    await key('Enter');
-  }
-  await expect(start).toBeFocused();
-  expect(await colors()).toEqual(target);
-});
-
+    await expect(choice).toBeChecked();
+    expect(await colors()).toEqual(target);
+  });
+}
 test('production ignores the development flag', async ({ page }) => {
   await page.goto('./?dev=1');
   await page.getByRole('button', { name: 'Start game' }).click();

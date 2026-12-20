@@ -34,7 +34,10 @@ remain visible with the announcement until Reset or **Restart**.
 
 **Puzzle** combines a target gradient, its **locked positions** and an **opening**.
 
-**Seed** is a number that identifies a **puzzle** together with its generator version.
+**Difficulty** sets the board size in Afterglow. Easy is 4×4, Medium is 5×5 and Hard is 6×6.
+
+**Seed** is a number that identifies a **puzzle** together with its generator version
+and, for Afterglow, its board size.
 
 **Restart** begins a new **attempt** at the same **opening**.
 Reset returns to **preview** instead.

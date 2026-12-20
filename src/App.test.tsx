@@ -9,15 +9,15 @@ test('start, swap two movable tiles, and reset the original board', async () => 
   const { container } = render(<App />);
   const tiles = container.querySelectorAll<HTMLButtonElement>('[role=gridcell] button');
   const colors = () => Array.from(tiles, (tile) => tile.style.backgroundColor);
-  expect(tiles).toHaveLength(36);
+  expect(tiles).toHaveLength(16);
   const original = colors();
-  expect(original[0]).toBe('rgb(50, 50, 50)');
-  expect(original[8]).toBe('rgb(90, 80, 130)');
-  expect(original[35]).toBe('rgb(250, 150, 250)');
+  expect(original[0]).toBe('rgb(53, 35, 111)');
+  expect(original[3]).toBe('rgb(218, 52, 102)');
+  expect(original[15]).toBe('rgb(255, 213, 114)');
   await user.click(screen.getByText('Start game'));
   const shuffled = colors();
   expect([...shuffled].sort()).toEqual([...original].sort());
-  for (const i of [0, 5, 30, 35]) expect(shuffled[i]).toBe(original[i]);
+  for (const i of [0, 3, 12, 15]) expect(shuffled[i]).toBe(original[i]);
   await user.click(tiles.item(0));
   await user.click(tiles.item(1));
   await user.click(tiles.item(2));
@@ -98,7 +98,7 @@ test('locked corners ignore clicks and a repeated click cancels selection', () =
   const tiles = container.querySelectorAll<HTMLButtonElement>('[role=gridcell] button');
   fireEvent.click(screen.getByText('Start game'));
   fireEvent.click(tiles.item(1));
-  for (const i of [0, 5, 30, 35]) {
+  for (const i of [0, 3, 12, 15]) {
     expect(tiles.item(i)).toHaveAccessibleName(/locked/);
     expect(tiles.item(i)).toHaveAttribute('aria-disabled', 'true');
     fireEvent.click(tiles.item(i));
@@ -114,7 +114,7 @@ test('preview hides shuffle and ignores tile input', () => {
   expect(screen.queryByText('Shuffle Tiles')).not.toBeInTheDocument();
   fireEvent.click(tiles.item(1));
   fireEvent.click(tiles.item(2));
-  expect(tiles.item(1).style.backgroundColor).toBe('rgb(50, 60, 90)');
+  expect(tiles.item(1).style.backgroundColor).toBe('rgb(105, 50, 111)');
 });
 
 test('Undo is consumed once and Restart restores the latest opening', async () => {
@@ -139,7 +139,7 @@ test('Undo is consumed once and Restart restores the latest opening', async () =
   await click('Restart');
   expect(screen.getByRole('status')).toHaveTextContent('Restarted');
   await user.click(tiles[2]!);
-  await user.click(tiles[3]!);
+  await user.click(tiles[5]!);
   await user.click(tiles[4]!);
   const swapped = colors();
   await click('Restart');
@@ -162,6 +162,7 @@ test('development numbers follow tiles through swaps and Undo', () => {
   const random = vi.spyOn(Math, 'random').mockReturnValue(0);
   try {
     render(<App />);
+    fireEvent.click(screen.getByLabelText(/Hard/));
     const row = () =>
       screen
         .getAllByRole('gridcell')
@@ -170,17 +171,17 @@ test('development numbers follow tiles through swaps and Undo', () => {
     expect(row()).toEqual([1, 2, 3, 4, 5, 6]);
     fireEvent.click(screen.getByText('Start game'));
     expect(row()).toEqual([1, 32, 24, 26, 28, 6]);
-    expect(screen.getByText('Seed: v1-0')).toBeVisible();
+    expect(screen.getByText('Seed: v2-6-0')).toBeVisible();
     fireEvent.click(screen.getByText('32'));
     fireEvent.click(screen.getByText('24'));
     expect(row()).toEqual([1, 24, 32, 26, 28, 6]);
     fireEvent.click(screen.getByText('Undo'));
     expect(row()).toEqual([1, 32, 24, 26, 28, 6]);
     fireEvent.click(screen.getByText('Restart'));
-    expect(screen.getByText('Seed: v1-0')).toBeVisible();
+    expect(screen.getByText('Seed: v2-6-0')).toBeVisible();
     random.mockReturnValue(0.5);
     fireEvent.click(screen.getByText('Shuffle Tiles'));
-    expect(screen.getByText('Seed: v1-2147483648')).toBeVisible();
+    expect(screen.getByText('Seed: v2-6-2147483648')).toBeVisible();
     fireEvent.click(screen.getByText('Reset game'));
     expect(screen.queryByText(/^Seed:/)).toBeNull();
   } finally {

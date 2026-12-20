@@ -62,11 +62,72 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
+.difficulty {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border: 0;
+  min-width: 0;
+  padding: 4px;
+  gap: 4px;
+  margin: auto;
+  max-width: 28rem;
+  background: var(--panel);
+  border-radius: 16px;
+}
+
+.difficulty legend {
+  font-weight: 600;
+  padding: 0 8px;
+}
+
+.difficulty label {
+  position: relative;
+  cursor: pointer;
+}
+
+.difficulty input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.difficulty span {
+  display: grid;
+  place-content: center;
+  min-height: 48px;
+  border-radius: 12px;
+  line-height: 1.25;
+  font-weight: 600;
+}
+
+.difficulty small {
+  font-weight: 400;
+}
+
+.difficulty input:checked + span {
+  background: var(--accent);
+  color: var(--on-accent);
+  outline: 1px solid var(--accent);
+}
+
+.difficulty input:focus-visible + span {
+  outline: 3px solid var(--ink);
+  outline-offset: 1px;
+}
+
+.difficulty input:checked + span small::before {
+  content: '✓ ';
+}
+
 .grid {
   --gap: clamp(4px, 1.2vw, 9px);
   display: grid;
   aspect-ratio: 1;
-  grid-template-rows: repeat(6, minmax(0, 1fr));
+  grid-auto-rows: minmax(0, 1fr);
   gap: var(--gap);
   margin: 1.25rem 0;
   border-radius: 12px;
@@ -79,7 +140,8 @@ body {
 
 .grid [role='row'] {
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
   gap: var(--gap);
 }
 

@@ -1,4 +1,11 @@
-export const home: readonly number[] = Array.from({ length: 36 }, (_, id) => id);
+import type { Size } from './afterglow';
+
+export function solution(size: Size): readonly number[] {
+  return Array.from({ length: size * size }, (_, i) => i);
+}
+
+// Version 1 keeps the original 6×6 board and RGB formula.
+export const home: readonly number[] = solution(6);
 
 export function tileColor(id: number) {
   const row = Math.floor(id / 6);
@@ -6,8 +13,13 @@ export function tileColor(id: number) {
   return `rgb(${50 + row * 40}, ${50 + (row + col) * 10}, ${50 + col * 40})`;
 }
 
-export function isLocked(position: number) {
-  return position === 0 || position === 5 || position === 30 || position === 35;
+export function isLocked(position: number, size: Size) {
+  return (
+    position === 0 ||
+    position === size - 1 ||
+    position === size * (size - 1) ||
+    position === size * size - 1
+  );
 }
 
 export function swap(board: readonly number[], a: number, b: number) {
@@ -27,12 +39,12 @@ function exchange(board: number[], a: number, b: number) {
 }
 
 export function isSolved(board: readonly number[]) {
-  return board.length === home.length && home.every((id) => board[id] === id);
+  return [16, 25, 36].includes(board.length) && board.every((id, i) => id === i);
 }
 
-const movable = home.filter((id) => !isLocked(id));
-
-export function shuffleOpening(draw: () => number) {
+export function shuffleOpening(draw: () => number, size: Size = 6) {
+  const home = solution(size);
+  const movable = home.filter((id) => !isLocked(id, size));
   for (let attempt = 0; attempt < 2; attempt++) {
     const board = home.slice();
     for (let i = movable.length - 1; i > 0; i--) {
@@ -48,16 +60,16 @@ export function shuffleOpening(draw: () => number) {
   return swap(home, 1, 2);
 }
 
-export function createPuzzle(seed: number) {
+export function createPuzzle(seed: number, size?: Size) {
   if (!Number.isInteger(seed) || seed < 0 || seed > 0xffffffff)
     throw new RangeError('Expected an unsigned 32-bit seed');
-  // Mulberry32 and the draw order are part of the v1 replay format.
+  // Mulberry32 and the draw order are shared by v1 and v2.
   let state = seed;
   const opening = shuffleOpening(() => {
     state = (state + 0x6d2b79f5) >>> 0;
     let t = Math.imul(state ^ (state >>> 15), state | 1);
     t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
     return ((t ^ (t >>> 14)) >>> 0) / 2 ** 32;
-  });
-  return { id: 'v1-' + seed, opening } as const;
+  }, size);
+  return { id: size ? `v2-${size}-${seed}` : 'v1-' + seed, opening } as const;
 }

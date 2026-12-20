@@ -3,11 +3,17 @@ import { gameReducer, initialState } from './engine/game';
 import styles from './Game.module.css';
 import Board from './Board';
 
+const levels = [
+  [4, 'Easy'],
+  [5, 'Medium'],
+  [6, 'Hard'],
+] as const;
+
 type DiscardAction = 'restart' | 'shuffle' | 'reset';
 
 export default function Game() {
   const devMode = import.meta.env.DEV && new URLSearchParams(location.search).get('dev') === '1';
-  const [{ puzzle, board, selected, moves, lastSwap, phase }, dispatch] = useReducer(
+  const [{ size, puzzle, board, selected, moves, lastSwap, phase }, dispatch] = useReducer(
     gameReducer,
     initialState,
   );
@@ -61,7 +67,7 @@ export default function Game() {
   }
 
   function select(position: number) {
-    const location = `row ${Math.floor(position / 6) + 1}, column ${(position % 6) + 1}`;
+    const location = `row ${Math.floor(position / size) + 1}, column ${(position % size) + 1}`;
     if (selected === null) setMessage(`Selected ${location}.`);
     else if (selected === position) setMessage('Selection cancelled.');
     else setMessage(`Swapped with ${location}. ${moves + 1} ${moves === 0 ? 'move' : 'moves'}.`);
@@ -75,7 +81,33 @@ export default function Game() {
         Select two tiles to swap them and restore the gradient. Corners stay locked.
       </p>
       <div inert={pending !== null}>
+        {phase === 'preview' && (
+          <fieldset className={styles.difficulty}>
+            <legend>Difficulty</legend>
+            {levels.map(([n, label]) => (
+              <label key={n}>
+                <input
+                  type="radio"
+                  name="difficulty"
+                  checked={size === n}
+                  onChange={() => {
+                    dispatch({ type: 'difficulty', size: n });
+                    setMessage('');
+                  }}
+                />
+                <span>
+                  {label}
+                  <small>
+                    {n}×{n}
+                  </small>
+                </span>
+              </label>
+            ))}
+          </fieldset>
+        )}
         <Board
+          key={size}
+          size={size}
           showNumbers={devMode}
           board={board}
           selected={selected}
