@@ -11,7 +11,7 @@ See the [game glossary](GLOSSARY.md) and [puzzle state decision](docs/adr/0001-p
 
 Study the gradient, then choose **Start game**. Select two tiles to swap
 them. The four corners stay locked. Select the same tile twice to cancel.
-Restore the gradient to see your final move count.
+When you finish, the gaps close and a banner shows your final move count.
 
 - **Keyboard** — Tab enters and leaves the board. Arrow keys move focus.
   Home and End go to the ends of the current row. Enter or Space selects

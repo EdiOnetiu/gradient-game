@@ -187,6 +187,7 @@ test('solve the puzzle and return to preview', async ({ page, hasTouch }) => {
   const colors = () =>
     tiles.evaluateAll((nodes) => nodes.map((node) => getComputedStyle(node).backgroundColor));
   await expect(tiles).toHaveCount(36);
+  await page.setViewportSize(hasTouch ? { width: 390, height: 664 } : { width: 1280, height: 720 });
   const target = await colors();
   const start = page.getByRole('button', { name: 'Start game' });
   const key = (name: string) => page.keyboard.press(name);
@@ -223,6 +224,7 @@ test('solve the puzzle and return to preview', async ({ page, hasTouch }) => {
   }
   expect(moves).toBeGreaterThan(0);
   await expect(page.getByRole('status')).toHaveText(`Solved in ${moves} moves!`);
+  await expect(page.getByRole('status')).toBeInViewport({ ratio: 1 });
   expect(await colors()).toEqual(target);
   const reset = page.getByRole('button', { name: 'Reset game' });
   if (hasTouch) await reset.tap();

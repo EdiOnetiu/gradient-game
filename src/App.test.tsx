@@ -59,7 +59,7 @@ test('solving announces the final count once and leaves an inspectable solution'
     expect(screen.getByRole('status')).toBe(status);
     expect(status).toHaveTextContent(`Solved in ${moves} moves!`);
     expect(screen.getAllByText(/Solved in/)).toHaveLength(1);
-    expect(screen.getByText(`Total moves: ${moves}`)).toBeInTheDocument();
+    expect(screen.queryByText(/Total moves:/)).not.toBeInTheDocument();
     for (const tile of tiles) expect(tile).toHaveAttribute('aria-disabled', 'true');
     fireEvent.click(tiles[1]!);
     fireEvent.click(tiles[2]!);

@@ -11,6 +11,11 @@ export default function Game() {
     initialState,
   );
 
+  const status = useRef<HTMLParagraphElement>(null);
+  useLayoutEffect(() => {
+    if (phase === 'won') status.current?.scrollIntoView?.({ block: 'nearest' });
+  }, [phase]);
+
   const firstMovable = useRef<HTMLButtonElement>(null);
   const [message, setMessage] = useState('');
   const [pending, setPending] = useState<DiscardAction | null>(null);
@@ -100,6 +105,15 @@ export default function Game() {
           </button>
         </div>
       </div>
+      {phase === 'playing' && <p className={styles.count}>Total moves: {moves}</p>}
+      <p
+        ref={status}
+        role="status"
+        aria-atomic="true"
+        className={phase === 'won' ? styles.victory : styles.description}
+      >
+        {phase === 'won' ? `Solved in ${moves} ${moves === 1 ? 'move' : 'moves'}!` : message}
+      </p>
       {pending && (
         <div
           role="group"
@@ -123,10 +137,6 @@ export default function Game() {
           Reset returns to preview.
         </p>
       )}
-      {phase !== 'preview' && <p className={styles.count}>Total moves: {moves}</p>}
-      <p role="status" aria-atomic="true" className={styles.description}>
-        {phase === 'won' ? `Solved in ${moves} moves!` : message}
-      </p>
       <p className={styles.description}>
         Arrows move focus. Home and End reach row edges. Enter or Space selects. Escape cancels.
       </p>
