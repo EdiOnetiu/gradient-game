@@ -1,5 +1,5 @@
 import { beforeEach, expect, test, vi } from 'vitest';
-import { loadAttempt, recordBest, records } from './progress';
+import { challengeFromUrl, loadAttempt, recordBest, records } from './progress';
 
 beforeEach(() => localStorage.clear());
 
@@ -59,4 +59,22 @@ test('rejects broken, incompatible and illegal attempts', () => {
     localStorage.setItem('gradient-game.attempt.v2', raw);
     expect(loadAttempt()).toBeNull();
   }
+});
+
+test('challenge links validate version, mode, size, seed and UTC date together', () => {
+  const parse = (value: string) =>
+    challengeFromUrl(new URL('https://example.org/?challenge=' + value), '2026-12-20');
+  expect(parse('Daily/v2-5-20261219/2026-12-19')?.puzzle?.day).toBe('2026-12-19');
+  expect(parse('Zen/v2-6-4294967295')?.mode).toBe('Zen');
+  for (const bad of [
+    'Classic/v1-0',
+    'Zen/v2-6-4294967296',
+    'Other/v2-4-1',
+    'Daily/v2-5-20261221/2026-12-21',
+    'Daily/v2-5-20260230/2026-02-30',
+    'Daily/v2-5-1/2026-12-19',
+    'Daily/v2-4-20261219/2026-12-19',
+    'Classic/v2-4-1/extra',
+  ])
+    expect(parse(bad)).toBeNull();
 });

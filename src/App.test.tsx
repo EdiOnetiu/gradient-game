@@ -335,3 +335,34 @@ test('Classic replays improve the best only for their difficulty', () => {
   click('Medium');
   expect(screen.queryByText(/Personal best/)).toBeNull();
 });
+
+test('native sharing respects cancellation and falls back to copying an unscored Zen result', async () => {
+  const share = vi
+    .fn()
+    .mockRejectedValueOnce(new DOMException('cancel', 'AbortError'))
+    .mockRejectedValueOnce(Error('unavailable'));
+  const writeText = vi.fn().mockResolvedValue(undefined);
+  const previous = navigator;
+  const mock = Object.create(previous);
+  Object.defineProperties(mock, { share: { value: share }, clipboard: { value: { writeText } } });
+  vi.stubGlobal('navigator', mock);
+  try {
+    const { container } = render(<App />);
+    fireEvent.click(screen.getByText('Zen'));
+    const tiles = Array.from(
+      container.querySelectorAll<HTMLButtonElement>('[role=gridcell] button'),
+    );
+    const target = tiles.map((t) => t.style.backgroundColor);
+    fireEvent.click(screen.getByText('Start game'));
+    fireEvent.click(screen.getByText('Share puzzle'));
+    await Promise.resolve();
+    expect(writeText).not.toHaveBeenCalled();
+    solve(tiles, target);
+    fireEvent.click(screen.getByText('Share result'));
+    await screen.findByText('Result copied.');
+    expect(writeText.mock.calls[0]?.[0]).toMatch(/Zen .*Solved!.*\n.*challenge=Zen%2Fv2-4-/);
+    expect(writeText.mock.calls[0]?.[0]).not.toMatch(/moves|hints|undos|score/i);
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});

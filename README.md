@@ -35,6 +35,17 @@ In Classic and Zen, choose **Easy** (4×4), **Medium** (5×5) or **Hard** (6×6)
 [Afterglow gradient](docs/adr/0003-afterglow.md). Reset keeps the size and
 lets you change difficulty.
 
+**Share puzzle** sends a link to the same opening, mode and difficulty.
+Daily links keep the original UTC date. Choose **Play** to start a challenge.
+Opening a link leaves your saved game intact. Invalid or future Daily links
+return to regular play.
+
+After a win, **Share result** includes the link, score, moves, hints and
+undos. Zen shares only the win and link. Neither includes the board or
+move history. If native sharing is unavailable, the game tries the clipboard
+and then offers text to copy manually. **Download PNG** saves the solved
+gradient at 2400 × 2400 pixels without controls or scores.
+
 Study the gradient, then choose **Start game**. Select two tiles to swap
 them. The four corners stay locked. Select the same tile twice to cancel.
 When you finish, the gaps close and a banner announces the solution.
