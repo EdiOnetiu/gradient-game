@@ -137,3 +137,26 @@ test('a hint is charged once until the board changes and clears on undo or resta
   expect(gameReducer(undone, { type: 'restart' })).toEqual(start);
   expect(gameReducer(undone, { type: 'shuffle', seed: 0 })).toEqual(start);
 });
+
+test('Daily fixes Medium and its opening until reset', () => {
+  const daily = gameReducer(initialState, { type: 'mode', mode: 'Daily' });
+  expect(daily.size).toBe(5);
+  expect(gameReducer(daily, { type: 'difficulty', size: 6 })).toBe(daily);
+  const action = { type: 'daily', day: '2026-12-20' } as const;
+  expect(gameReducer(initialState, action)).toBe(initialState);
+  const game = gameReducer(daily, action);
+  expect(gameReducer(game, action)).toBe(game);
+  expect(game.puzzle).toEqual({ ...createPuzzle(20261220, 5), day: '2026-12-20' });
+  expect(gameReducer(game, { type: 'mode', mode: 'Zen' })).toBe(game);
+  expect(gameReducer(game, { type: 'shuffle', seed: 1 })).toBe(game);
+  expect(gameReducer(game, { type: 'restart' })).toEqual(game);
+  expect(gameReducer(game, { type: 'reset' })).toEqual(daily);
+});
+test('Zen retains difficulty and mode on shuffle and reset', () => {
+  const hard = gameReducer(initialState, { type: 'difficulty', size: 6 });
+  const zen = gameReducer(hard, { type: 'mode', mode: 'Zen' });
+  const start = gameReducer(zen, { type: 'start', seed: 42 });
+  const shuffled = gameReducer(start, { type: 'shuffle', seed: 1 });
+  expect(shuffled).toMatchObject({ mode: 'Zen', size: 6, puzzle: createPuzzle(1, 6) });
+  expect(gameReducer(shuffled, { type: 'reset' })).toEqual(zen);
+});

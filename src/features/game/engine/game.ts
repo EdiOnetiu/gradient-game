@@ -2,19 +2,22 @@ import { hintFor } from './classic';
 import type { Size } from './afterglow';
 import { createPuzzle, solution, swap, isLocked, isSolved } from './puzzle';
 
+export const modes = ['Classic', 'Zen', 'Daily'] as const;
 interface GameState {
+  mode: (typeof modes)[number];
   size: Size;
   history: readonly (readonly [number, number])[];
   hint: readonly [number, number] | null;
   hints: number;
   undos: number;
-  puzzle: ReturnType<typeof createPuzzle> | null;
+  puzzle: (ReturnType<typeof createPuzzle> & { day?: string }) | null;
   board: readonly number[];
   selected: number | null;
   phase: 'preview' | 'playing' | 'won';
 }
 
 export const initialState: GameState = {
+  mode: 'Classic',
   history: [],
   hint: null,
   hints: 0,
@@ -27,31 +30,46 @@ export const initialState: GameState = {
 };
 
 type Action =
+  | { type: 'mode'; mode: GameState['mode'] }
   | { type: 'difficulty'; size: Size }
   | { type: 'undo' }
   | { type: 'hint' }
   | { type: 'restart' }
   | { type: 'reset' }
   | { type: 'start'; seed: number }
+  | { type: 'daily'; day: string }
   | { type: 'shuffle'; seed: number }
   | { type: 'select'; position: number };
 
-function beginAttempt(size: Size, puzzle: ReturnType<typeof createPuzzle>): GameState {
-  return { ...initialState, size, puzzle, board: puzzle.opening, phase: 'playing' };
+function beginAttempt(
+  { size, mode }: GameState,
+  puzzle: NonNullable<GameState['puzzle']>,
+): GameState {
+  return { ...initialState, mode, size, puzzle, board: puzzle.opening, phase: 'playing' };
 }
 
 export function gameReducer(state: GameState, action: Action): GameState {
-  if (action.type === 'difficulty' || action.type === 'reset') {
-    if (action.type === 'difficulty' && state.phase !== 'preview') return state;
-    const size = action.type === 'difficulty' ? action.size : state.size;
-    return { ...initialState, size, board: solution(size) };
+  if (action.type === 'mode') {
+    if (state.phase !== 'preview') return state;
+    const size = action.mode === 'Daily' ? 5 : state.size;
+    return { ...initialState, mode: action.mode, size, board: solution(size) };
   }
-  if (action.type === 'restart')
-    return state.puzzle ? beginAttempt(state.size, state.puzzle) : state;
+  if (action.type === 'difficulty' || action.type === 'reset') {
+    if (action.type === 'difficulty' && (state.phase !== 'preview' || state.mode === 'Daily'))
+      return state;
+    const size = action.type === 'difficulty' ? action.size : state.size;
+    return { ...initialState, mode: state.mode, size, board: solution(size) };
+  }
+  if (action.type === 'restart') return state.puzzle ? beginAttempt(state, state.puzzle) : state;
+  if (action.type === 'daily') {
+    if (state.mode !== 'Daily' || state.phase !== 'preview') return state;
+    const seed = Number(action.day.replaceAll('-', ''));
+    return beginAttempt(state, { ...createPuzzle(seed, state.size), day: action.day });
+  }
   if (action.type === 'start' || action.type === 'shuffle') {
     const requiredPhase = action.type === 'start' ? 'preview' : 'playing';
-    if (state.phase !== requiredPhase) return state;
-    return beginAttempt(state.size, createPuzzle(action.seed, state.size));
+    if (state.phase !== requiredPhase || state.mode === 'Daily') return state;
+    return beginAttempt(state, createPuzzle(action.seed, state.size));
   }
   if (state.phase !== 'playing') return state;
   if (action.type === 'hint') {

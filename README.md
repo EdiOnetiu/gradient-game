@@ -7,15 +7,27 @@ change or prepare a pull request.
 
 See the [game glossary](GLOSSARY.md) and [puzzle state decision](docs/adr/0001-puzzle-state-and-identity.md).
 
-## How to play Classic
+## How to play
 
-Choose **Easy** (4×4), **Medium** (5×5) or **Hard** (6×6). All three use the
+Choose a mode before starting. Reset returns to the preview so you can switch.
+
+- **Classic** scores your solution against the fewest possible swaps.
+- **Zen** hides scores and counters. Hint, Undo and Shuffle remain available.
+- **Daily** gives everyone the same Medium puzzle for each UTC date with
+  Classic scoring. Restart retries the same puzzle, even after midnight.
+  Reset and start again for the current day. Daily has no Shuffle.
+
+Daily uses your device clock at Start. When browser storage is available,
+the game remembers only the most recent Daily puzzle date you solved
+on this site. Blocking storage does not prevent play.
+
+In Classic and Zen, choose **Easy** (4×4), **Medium** (5×5) or **Hard** (6×6). All three use the
 [Afterglow gradient](docs/adr/0003-afterglow.md). Reset keeps the size and
 lets you change difficulty.
 
 Study the gradient, then choose **Start game**. Select two tiles to swap
 them. The four corners stay locked. Select the same tile twice to cancel.
-When you finish, the gaps close and a banner shows your final move count.
+When you finish, the gaps close and a banner announces the solution.
 
 - **Keyboard** — Tab enters and leaves the board. Arrow keys move focus.
   Home and End go to the ends of the current row. Enter or Space selects
@@ -25,7 +37,7 @@ When you finish, the gaps close and a banner shows your final move count.
   any other swap. The hint clears when the board changes.
 - **Undo** reverses one swap at a time, back to the opening, until you win.
 - **Restart** restores this puzzle’s starting layout, even after a win.
-- **Shuffle Tiles** starts a new shuffle. **Reset game** returns to preview.
+- **Shuffle Tiles** starts a new shuffle in Classic or Zen. **Reset game** returns to preview.
 
 During play, Restart, Shuffle Tiles and Reset game ask for confirmation
 when the move count is above zero. Cancel keeps your progress and selection.

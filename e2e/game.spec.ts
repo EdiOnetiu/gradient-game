@@ -113,6 +113,8 @@ test('one board tab stop, positional keyboard play and reset focus', async ({ pa
   await expect(grid.getByRole('row')).toHaveCount(4);
   const key = (value: string) => page.keyboard.press(value);
   await key('Tab');
+  await expect(page.getByRole('radio', { name: 'Classic' })).toBeFocused();
+  await key('Tab');
   await expect(page.getByRole('radio', { name: /Easy/ })).toBeFocused();
   await key('ArrowRight');
   await key('ArrowRight');
@@ -191,16 +193,21 @@ test('resizing and theme changes preserve the attempt', async ({ page }) => {
   }
 });
 
-for (const [level, size] of [
-  ['Easy', 4],
-  ['Medium', 5],
-  ['Hard', 6],
+for (const [mode, level, size] of [
+  ['Classic', 'Easy', 4],
+  ['Classic', 'Medium', 5],
+  ['Classic', 'Hard', 6],
+  ['Zen', 'Easy', 4],
+  ['Daily', 'Daily', 5],
 ] as const) {
-  test('solve ' + level + ' and return to preview', async ({ page, hasTouch }) => {
+  const title = mode === 'Daily' ? mode : mode + ' ' + level;
+  test('solve ' + title + ' and return to preview', async ({ page, hasTouch }) => {
+    if (mode === 'Daily') await page.clock.setFixedTime(new Date('2026-12-20T23:59:59Z'));
     await page.goto('./');
     const tiles = page.getByRole('grid').getByRole('button');
     const colors = () =>
       tiles.evaluateAll((nodes) => nodes.map((node) => getComputedStyle(node).backgroundColor));
+    await page.getByRole('radio', { name: mode }).check();
     const choice = page.getByRole('radio', { name: new RegExp(level) });
     await choice.check();
     await choice.focus();
@@ -244,7 +251,7 @@ for (const [level, size] of [
     }
     expect(moves).toBeGreaterThan(0);
     await expect(page.getByRole('status')).toContainText(
-      `Solved in ${moves} moves! Score: 1000/1000`,
+      mode === 'Zen' ? 'Solved!' : `Solved in ${moves} moves! Score: 1000/1000`,
     );
     await expect(page.getByRole('status')).toBeInViewport({ ratio: 1 });
     expect(await colors()).toEqual(target);
@@ -258,6 +265,12 @@ for (const [level, size] of [
     }
     await expect(start).toBeFocused();
     await expect(choice).toBeChecked();
+    await expect(page.getByRole('radio', { name: mode })).toBeChecked();
+    if (mode === 'Daily') {
+      await page.reload();
+      await page.getByRole('radio', { name: 'Daily' }).check();
+      await expect(page.getByText(/Last solved: 2026-12-20/)).toBeVisible();
+    }
     expect(await colors()).toEqual(target);
   });
 }
