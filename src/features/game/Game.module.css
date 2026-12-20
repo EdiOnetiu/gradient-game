@@ -51,6 +51,17 @@ body {
   font-weight: 700;
 }
 
+.container .victory[role='status'] {
+  margin: var(--space) auto;
+  scroll-margin-block: var(--space);
+  padding: var(--space);
+  background: var(--accent);
+  color: var(--on-accent);
+  border-radius: 12px;
+  font-size: 1.375rem;
+  font-variant-numeric: tabular-nums;
+}
+
 .grid {
   --gap: clamp(4px, 1.2vw, 9px);
   display: grid;
