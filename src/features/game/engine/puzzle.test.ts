@@ -1,8 +1,8 @@
 import { expect, test } from 'vitest';
-import { createPuzzle, shuffleOpening, home, isLocked, isSolved, swap } from './puzzle';
+import { tileColor, createPuzzle, shuffleOpening, home, isLocked, isSolved, swap } from './puzzle';
 
 test('only the four corners are locked', () => {
-  expect(home.filter(isLocked)).toEqual([0, 5, 30, 35]);
+  expect(home.filter((i) => isLocked(i, 6))).toEqual([0, 5, 30, 35]);
 });
 test('swapping twice restores the solution without mutating the input', () => {
   const changed = swap(home, 1, 2);
@@ -45,6 +45,8 @@ test.each([-1, 1.5, NaN, Infinity, 2 ** 32])('rejects seed %s', (seed) => {
 });
 
 test('version 1 reproduces the unsigned seed extremes', () => {
+  expect(tileColor(0)).toBe('rgb(50, 50, 50)');
+  expect(tileColor(35)).toBe('rgb(250, 150, 250)');
   expect(createPuzzle(0)).toEqual({
     id: 'v1-0',
     opening: [
@@ -68,5 +70,19 @@ test('seeded openings are reproducible unsolved permutations with fixed corners'
     expect([...opening].sort((a, b) => a - b)).toEqual(home);
     expect(isSolved(opening)).toBe(false);
     for (const i of [0, 5, 30, 35]) expect(opening[i]).toBe(i);
+  }
+});
+
+test.each([4, 5, 6] as const)('v2 reproduces %i-wide openings and locks only corners', (size) => {
+  const corners = [0, size - 1, size * (size - 1), size * size - 1];
+  const solved = Array.from({ length: size * size }, (_, i) => i);
+  expect(solved.filter((i) => isLocked(i, size))).toEqual(corners);
+  for (const seed of [0, 42, 0xffffffff]) {
+    const puzzle = createPuzzle(seed, size);
+    expect(puzzle.id).toBe(`v2-${size}-${seed}`);
+    expect(createPuzzle(seed, size)).toEqual(puzzle);
+    expect([...puzzle.opening].sort((a, b) => a - b)).toEqual(solved);
+    expect(isSolved(puzzle.opening)).toBe(false);
+    for (const i of corners) expect(puzzle.opening[i]).toBe(i);
   }
 });

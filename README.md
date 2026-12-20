@@ -9,6 +9,10 @@ See the [game glossary](GLOSSARY.md) and [puzzle state decision](docs/adr/0001-p
 
 ## How to play
 
+Choose **Easy** (4×4), **Medium** (5×5) or **Hard** (6×6). All three use the
+[Afterglow gradient](docs/adr/0003-afterglow.md). Reset keeps the size and
+lets you change difficulty.
+
 Study the gradient, then choose **Start game**. Select two tiles to swap
 them. The four corners stay locked. Select the same tile twice to cancel.
 When you finish, the gaps close and a banner shows your final move count.
@@ -39,7 +43,7 @@ Open the URL Vite prints, normally http://127.0.0.1:3000/gradient-game/.
 The existing `npm start` command also starts Vite.
 
 Run `npm run dev:inspect` to start Vite and open the game with `?dev=1`.
-This shows each tile's home position (1–36 in reading order) and the
+This shows each tile's home position (starting at 1 in reading order) and the
 versioned seed during play and victory.
 Production builds ignore this flag.
 
