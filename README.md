@@ -186,8 +186,10 @@ not publish a release.
 React renders the board and controls. The [TypeScript engine](src/features/game/engine)
 owns deterministic puzzles, scoring and moves. [Local progress](src/features/game/progress.ts)
 validates saved attempts and challenges. The production build bundles
-[Oxygen](https://github.com/fontsource/fontsource) locally and includes
-its license in `oxygen-license.txt`. The [offline worker](scripts/worker.js)
+[DM Sans and Space Grotesk](https://github.com/fontsource/fontsource) locally
+with their licenses in `dm-sans-license.txt` and `space-grotesk-license.txt`.
+The lock and check icons are from [Lucide](public/lucide-license.txt).
+The [offline worker](scripts/worker.js)
 is generated with a list of build assets. See the [cache update decision](docs/adr/0004-offline-play.md).
 Use the production preview to test offline play. Development skips registration.
 

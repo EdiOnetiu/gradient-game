@@ -296,7 +296,8 @@ export default function Game() {
       </div>
       {!zen && phase === 'playing' && (
         <p className={styles.count}>
-          <span>Total moves: {moves}</span> · Minimum: {target} · Hints: {hints} · Undos: {undos}
+          <span>Total moves: {moves}</span> · <span>Minimum: {target}</span> ·{' '}
+          <span>Hints: {hints}</span> · <span>Undos: {undos}</span>
         </p>
       )}
       {devMode && puzzle && <p className={styles.description}>Seed: {puzzle.id}</p>}

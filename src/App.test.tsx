@@ -309,7 +309,8 @@ test('Continue keeps the Daily opening, date and assistance after undo to zero',
     click('Start game');
     click('Cancel');
     click(/Continue Daily 2026-12-31/);
-    expect(screen.getByText(/Hints: 2 .* Undos: 1/)).toBeVisible();
+    expect(screen.getByText('Hints: 2')).toBeVisible();
+    expect(screen.getByText('Undos: 1')).toBeVisible();
     expect(screen.getByText('Hint')).toBeDisabled();
     expect(screen.getByText('Undo')).toBeDisabled();
     expect(screen.getByText(/2026-12-31 UTC/)).toBeVisible();

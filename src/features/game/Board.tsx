@@ -225,17 +225,22 @@ export default function Board({
                   )}
                   {(locked || selected === position) && (
                     <svg
+                      className={locked && !patterns ? styles.lock : undefined}
                       aria-hidden="true"
-                      viewBox="0 0 16 16"
+                      viewBox="0 0 24 24"
                       fill="none"
                       stroke="currentColor"
                       strokeWidth="2"
+                      strokeLinecap="round"
                       strokeLinejoin="round"
                     >
                       {locked ? (
-                        <path d="M5 7V5a3 3 0 0 1 6 0v2M3 7h10v7H3z" />
+                        <>
+                          <rect width="18" height="11" x="3" y="11" rx="2" />
+                          <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                        </>
                       ) : (
-                        <path d="m2 8 4 4 8-8" />
+                        <path d="M20 6 9 17l-5-5" />
                       )}
                     </svg>
                   )}
