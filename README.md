@@ -43,7 +43,9 @@ Choose a mode before starting. Reset returns to the preview so you can switch.
   Classic scoring. Restart retries the same puzzle, even after midnight.
   Reset and start again for the current day. Daily has no Shuffle.
 
-Daily uses your device clock at Start. A streak counts consecutive solved UTC
+The date above the Daily board changes at midnight UTC in preview. Starting
+uses your device clock. Continuing or replaying keeps the original puzzle date.
+A streak counts consecutive solved UTC
 puzzle dates through today or yesterday. A previous Daily completion counts
 as one date. Finishing an older game credits its original day.
 
@@ -182,6 +184,14 @@ To redeploy, open Actions → Gradient Game → Run workflow and select main.
 The repository Pages source must be GitHub Actions.
 
 ### Release drafts
+
+Before preparing a release, check the deployed game on a phone and desktop.
+
+- Install on iPhone, make a swap, then reopen offline and undo it. Repeat
+  after an update with all old tabs closed.
+- Try touch dragging on Hard and share a solved PNG to a native app.
+- With VoiceOver and NVDA, check the Daily date, row and column announcements,
+  hint pair, confirmation focus and final score. Try 200% text and reduced motion.
 
 After verifying the deployed revision, run **Actions → Prepare release draft**
 on main. Enter a new stable version such as `1.0.0`. The workflow prepares a
