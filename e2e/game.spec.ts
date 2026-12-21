@@ -381,6 +381,9 @@ test('download solved colors as a square PNG and copy a scored result', async ({
   await page.goto('./');
   await page.getByText('Start game').click();
   await expect(page.getByText('Download PNG')).toHaveCount(0);
+  const grid = page.getByRole('grid');
+  const tile = grid.getByRole('button').first();
+  await expect(tile).toHaveCSS('border-radius', '5px');
   for (let i = 0; i < 12 && (await page.getByText('Hint', { exact: true }).count()); i++) {
     await page.getByText('Hint', { exact: true }).click();
     const pair = page.getByRole('button', { name: /hinted/ });
@@ -388,6 +391,8 @@ test('download solved colors as a square PNG and copy a scored result', async ({
     await pair.last().click();
   }
   await page.getByText('Share result').click();
+  await expect(grid).toHaveCSS('gap', '0px');
+  await expect(tile).toHaveCSS('border-radius', '0px');
   await expect(page.getByText('Result copied.')).toBeVisible();
   expect(await page.evaluate(() => sessionStorage.getItem('copy'))).toMatch(
     /Classic .*333\/1000 .*Moves: .*Hints: .*Undos: 0/,
@@ -443,6 +448,8 @@ test('drag cancels safely and exchanges exactly two tiles', async ({
   const before = await lifted.boundingBox();
   const box = await target.boundingBox();
   if (!before || !box) throw Error('Missing drag preview');
+  expect(Math.abs(before.width - box.width)).toBeLessThan(1);
+  await expect(target).toHaveCSS('outline-style', 'dashed');
   await page.mouse.move(box.x + box.width / 2 + 12, box.y + box.height / 2);
   await expect.poll(async () => Math.round((await lifted.boundingBox())!.x - before.x)).toBe(12);
   await expect(target).toHaveAttribute('data-drag', 'target');
