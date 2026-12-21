@@ -12,6 +12,7 @@ import {
 } from './progress';
 import styles from './Game.module.css';
 import Share from './Share';
+import { afterglow } from './engine/afterglow';
 import Board from './Board';
 
 const levels = [
@@ -142,75 +143,63 @@ export default function Game() {
   return (
     <main className={styles.container}>
       <h1 className={styles.title}>Gradient Game</h1>
-      <p className={styles.description}>
-        {zen ? 'Zen · Take your time' : mode} · Tap two tiles or drag one onto another to restore
-        the gradient. Corners stay locked.
-      </p>
-      <div inert={pending !== null}>
-        {phase === 'preview' && (
-          <fieldset className={styles.difficulty}>
-            <legend>Mode</legend>
-            {modes.map((name) => (
-              <label key={name}>
-                <input
-                  type="radio"
-                  name="mode"
-                  checked={mode === name}
-                  onChange={() => {
-                    setSummary(records(today()));
-                    dispatch({ type: 'mode', mode: name });
-                    if (name !== 'Daily') dispatch({ type: 'difficulty', size: freeSize });
-                    setMessage('');
-                  }}
-                />
-                <span>{name}</span>
-              </label>
-            ))}
-          </fieldset>
-        )}
-        {phase === 'preview' && !daily && (
-          <fieldset className={styles.difficulty}>
-            <legend>Difficulty</legend>
-            {levels.map(([n, label]) => (
-              <label key={n}>
-                <input
-                  type="radio"
-                  name="difficulty"
-                  checked={size === n}
-                  onChange={() => {
-                    saveSize(n);
-                    setFreeSize(n);
-                    dispatch({ type: 'difficulty', size: n });
-                    setMessage('');
-                  }}
-                />
-                <span>
-                  {label}
-                  <small>
-                    {n}×{n}
-                  </small>
-                </span>
-              </label>
-            ))}
-          </fieldset>
-        )}
-        {daily && (
-          <p className={styles.description}>
-            {phase === 'preview' ? (
-              <>
-                One shared 5×5 puzzle per day. Changes at midnight UTC.
-                {summary.last && ` Last solved: ${summary.last}. Streak: ${summary.streak}.`}
-              </>
-            ) : (
-              `${day} UTC · Medium 5×5`
-            )}
-          </p>
-        )}
-        {phase === 'preview' && !zen && best !== undefined && (
-          <p className={styles.description}>
-            {daily ? "Today's best" : 'Personal best'}: {best}/1000
-          </p>
-        )}
+      {phase === 'preview' && (saved || challenge) && (
+        <div inert={pending !== null} className={styles.controls}>
+          {challenge && (
+            <button className={styles.start} onClick={(e) => request('challenge', e.currentTarget)}>
+              Play {challenge.mode} challenge{' '}
+              {challenge.puzzle?.day ?? levels.find(([n]) => n === challenge.size)?.[1]}
+            </button>
+          )}
+          {saved && (
+            <button
+              className={styles.resume}
+              onClick={() => {
+                if (saved.mode !== 'Daily') {
+                  saveSize(saved.size);
+                  setFreeSize(saved.size);
+                }
+                clearChallenge();
+                dispatch({ type: 'continue', attempt: saved });
+                setSaved(null);
+                setMessage('Game continued.');
+                continued.current = !saved.hint;
+              }}
+            >
+              <span
+                aria-hidden="true"
+                className={styles.snapshot}
+                style={{ gridTemplateColumns: 'repeat(' + saved.size + ',1fr)' }}
+              >
+                {saved.board.map((id) => (
+                  <i
+                    key={id}
+                    style={{ backgroundColor: 'rgb(' + afterglow[saved.size][id]!.join(',') + ')' }}
+                  />
+                ))}
+              </span>
+              Continue {saved.mode}{' '}
+              {saved.puzzle?.day ?? levels.find(([n]) => n === saved.size)?.[1]}
+            </button>
+          )}
+        </div>
+      )}
+      {phase === 'preview' ? (
+        <p className={styles.goal}>Swap tiles to restore the gradient.</p>
+      ) : (
+        <p className={styles.goal}>
+          {zen ? 'Zen · Take your time' : mode} · {size}×{size}
+          {daily && ' · ' + day + ' UTC'}
+        </p>
+      )}
+      {!zen && phase === 'playing' && (
+        <p className={styles.count}>
+          <span>Total moves: {moves}</span> · <span>Minimum: {target}</span> ·{' '}
+          <span>Hints: {hints}</span> · <span>Undos: {undos}</span>
+        </p>
+      )}
+
+      <div inert={pending !== null} className={styles.layout}>
         <Board
           hint={hint}
           key={size}
@@ -224,82 +213,112 @@ export default function Game() {
           onSelect={select}
         />
 
-        <div className={styles.controls}>
-          {phase === 'playing' && (
-            <button disabled={!moves} onClick={() => perform('undo')}>
-              Undo
-            </button>
+        <div className={styles.panel}>
+          {phase === 'preview' && (
+            <fieldset className={styles.difficulty}>
+              <legend>Mode</legend>
+              {modes.map((name) => (
+                <label key={name}>
+                  <input
+                    type="radio"
+                    name="mode"
+                    checked={mode === name}
+                    onChange={() => {
+                      setSummary(records(today()));
+                      dispatch({ type: 'mode', mode: name });
+                      if (name !== 'Daily') dispatch({ type: 'difficulty', size: freeSize });
+                      setMessage('');
+                    }}
+                  />
+                  <span>{name}</span>
+                </label>
+              ))}
+            </fieldset>
           )}
-          {phase === 'playing' && (
+          {phase === 'preview' && !daily && (
+            <fieldset className={styles.difficulty}>
+              <legend>Difficulty</legend>
+              {levels.map(([n, label]) => (
+                <label key={n}>
+                  <input
+                    type="radio"
+                    name="difficulty"
+                    checked={size === n}
+                    onChange={() => {
+                      saveSize(n);
+                      setFreeSize(n);
+                      dispatch({ type: 'difficulty', size: n });
+                      setMessage('');
+                    }}
+                  />
+                  <span>
+                    {label}
+                    <small>
+                      {n}×{n}
+                    </small>
+                  </span>
+                </label>
+              ))}
+            </fieldset>
+          )}
+          <div className={styles.controls}>
+            {phase === 'playing' && (
+              <button disabled={!moves} onClick={() => perform('undo')}>
+                Undo
+              </button>
+            )}
+            {phase === 'playing' && (
+              <button
+                disabled={!!hint}
+                onClick={() => {
+                  dispatch({ type: 'hint' });
+                  setMessage('');
+                }}
+              >
+                Hint
+              </button>
+            )}
+            {phase !== 'preview' && (
+              <button onClick={(e) => request('restart', e.currentTarget)}>Restart</button>
+            )}
+            {!daily && phase === 'playing' && (
+              <button onClick={(e) => request('shuffle', e.currentTarget)}>Shuffle Tiles</button>
+            )}
             <button
-              disabled={!!hint}
-              onClick={() => {
-                dispatch({ type: 'hint' });
-                setMessage('');
-              }}
+              ref={startButton}
+              className={phase === 'preview' && !saved && !challenge ? styles.start : undefined}
+              onClick={(e) => request(phase === 'preview' ? 'start' : 'reset', e.currentTarget)}
             >
-              Hint
+              {phase === 'preview' ? (saved ? 'Start a new game' : 'Start game') : 'Reset game'}
             </button>
+          </div>
+          {daily && phase === 'preview' && (
+            <p className={styles.description}>
+              One shared 5×5 puzzle per day. Changes at midnight UTC.
+              {summary.last && ` Last solved: ${summary.last}. Streak: ${summary.streak}.`}
+            </p>
           )}
-          {phase !== 'preview' && (
-            <button onClick={(e) => request('restart', e.currentTarget)}>Restart</button>
+          {phase === 'preview' && !zen && best !== undefined && (
+            <p className={styles.description}>
+              {daily ? "Today's best" : 'Personal best'}: {best}/1000
+            </p>
           )}
-          {!daily && phase === 'playing' && (
-            <button onClick={(e) => request('shuffle', e.currentTarget)}>Shuffle Tiles</button>
+          <label className={styles.patterns}>
+            <input
+              type="checkbox"
+              name="patterns"
+              checked={patterns}
+              onChange={(event) => setPatterns(event.target.checked)}
+            />
+            Show tile patterns
+          </label>
+          {patterns && (
+            <p className={styles.legend}>
+              Dots increase from left to right. Bars increase from top to bottom.
+            </p>
           )}
-          {phase === 'preview' && challenge && (
-            <button onClick={(e) => request('challenge', e.currentTarget)}>
-              Play {challenge.mode} challenge{' '}
-              {challenge.puzzle?.day ?? levels.find(([n]) => n === challenge.size)?.[1]}
-            </button>
-          )}
-          {phase === 'preview' && saved && (
-            <button
-              onClick={() => {
-                if (saved.mode !== 'Daily') {
-                  saveSize(saved.size);
-                  setFreeSize(saved.size);
-                }
-                clearChallenge();
-                dispatch({ type: 'continue', attempt: saved });
-                setSaved(null);
-                setMessage('Game continued.');
-                continued.current = !saved.hint;
-              }}
-            >
-              Continue {saved.mode}{' '}
-              {saved.puzzle?.day ?? levels.find(([n]) => n === saved.size)?.[1]}
-            </button>
-          )}
-          <button
-            ref={startButton}
-            className={phase === 'preview' ? styles.start : undefined}
-            onClick={(e) => request(phase === 'preview' ? 'start' : 'reset', e.currentTarget)}
-          >
-            {phase === 'preview' ? 'Start game' : 'Reset game'}
-          </button>
         </div>
-        <label className={styles.patterns}>
-          <input
-            type="checkbox"
-            name="patterns"
-            checked={patterns}
-            onChange={(event) => setPatterns(event.target.checked)}
-          />
-          Show tile patterns
-        </label>
-        {patterns && (
-          <p className={styles.legend}>
-            Dots increase from left to right. Bars increase from top to bottom.
-          </p>
-        )}
       </div>
-      {!zen && phase === 'playing' && (
-        <p className={styles.count}>
-          <span>Total moves: {moves}</span> · <span>Minimum: {target}</span> ·{' '}
-          <span>Hints: {hints}</span> · <span>Undos: {undos}</span>
-        </p>
-      )}
       {devMode && puzzle && <p className={styles.description}>Seed: {puzzle.id}</p>}
       <p
         ref={status}
@@ -340,22 +359,28 @@ export default function Game() {
           </div>
         </div>
       )}
-      {!zen && (
+      <details className={styles.help}>
+        <summary>How to play</summary>
         <p className={styles.description}>
-          Earn 1000 points for a minimum-move solve. Each Hint adds two moves to scoring. Undone
-          swaps still count toward your score.
+          Tap two tiles or drag one onto another to restore the gradient. Corners stay locked.
         </p>
-      )}
-      {phase !== 'preview' && (
+        {!zen && (
+          <p className={styles.description}>
+            Earn 1000 points for a minimum-move solve. Each Hint adds two moves to scoring. Undone
+            swaps still count toward your score.
+          </p>
+        )}
+        {phase !== 'preview' && (
+          <p className={styles.description}>
+            Restart restores the starting layout.{' '}
+            {!daily && phase === 'playing' && 'Shuffle draws a new one. '}
+            Reset returns to preview.
+          </p>
+        )}
         <p className={styles.description}>
-          Restart restores the starting layout.{' '}
-          {!daily && phase === 'playing' && 'Shuffle draws a new one. '}
-          Reset returns to preview.
+          Arrows move focus. Home and End reach row edges. Enter or Space selects. Escape cancels.
         </p>
-      )}
-      <p className={styles.description}>
-        Arrows move focus. Home and End reach row edges. Enter or Space selects. Escape cancels.
-      </p>
+      </details>
     </main>
   );
 }
