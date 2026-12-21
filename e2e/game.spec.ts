@@ -70,6 +70,15 @@ test('board and controls fit without horizontal scrolling', async ({ page }) => 
   const tiles = page.getByRole('grid').getByRole('button');
   await page.getByRole('radio', { name: /Hard/ }).check();
   await expect(tiles).toHaveCount(36);
+  for (const viewport of [
+    { width: 320, height: 568 },
+    { width: 1366, height: 768 },
+  ]) {
+    await page.setViewportSize(viewport);
+    await page.evaluate(() => document.fonts.ready);
+    await expect(page.getByRole('grid')).toBeInViewport({ ratio: 1 });
+    await expect(page.getByText('Start game')).toBeInViewport({ ratio: 1 });
+  }
   for (const width of [320, 360, 390, 412, 768, 1280]) {
     await page.setViewportSize({ width, height: 640 });
     const bounds = await page.getByRole('button').evaluateAll((nodes) =>
@@ -113,14 +122,14 @@ test('one board tab stop, positional keyboard play and reset focus', async ({ pa
   await expect(grid.getByRole('row')).toHaveCount(4);
   const key = (value: string) => page.keyboard.press(value);
   await key('Tab');
+  await expect(tiles.first()).toBeFocused();
+  await key('Tab');
   await expect(page.getByRole('radio', { name: 'Classic' })).toBeFocused();
   await key('Tab');
   await expect(page.getByRole('radio', { name: /Easy/ })).toBeFocused();
   await key('ArrowRight');
   await key('ArrowRight');
   await expect(grid.getByRole('row')).toHaveCount(6);
-  await key('Tab');
-  await expect(tiles.first()).toBeFocused();
   await key('Tab');
   const start = page.getByRole('button', { name: 'Start game' });
   await expect(start).toBeFocused();
@@ -220,7 +229,6 @@ for (const [mode, level, size] of [
     const key = (name: string) => page.keyboard.press(name);
     if (hasTouch) await start.tap();
     else {
-      await key('Tab');
       await key('Tab');
       await expect(start).toBeFocused();
       await key('Enter');
@@ -329,7 +337,12 @@ test('Continue restores swaps and Undo after reload', async ({ page, hasTouch })
   const changed = await colors();
   await page.reload();
   const resume = page.getByRole('button', { name: 'Continue Classic Hard' });
-  await expect(resume).toBeVisible();
+  await expect(resume).toBeInViewport({ ratio: 1 });
+  expect(
+    await resume
+      .locator('i')
+      .evaluateAll((nodes) => nodes.map((node) => node.style.backgroundColor)),
+  ).toEqual(changed);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   if (hasTouch) await resume.tap();
   else await resume.press('Enter');

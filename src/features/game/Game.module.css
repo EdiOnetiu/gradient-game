@@ -18,7 +18,7 @@ body {
 .container {
   max-width: 700px;
   margin: auto;
-  padding: clamp(16px, 3vh, 36px) 12px;
+  padding: clamp(8px, 1.6svh, 24px) 12px;
   text-align: center;
   overflow-wrap: anywhere;
   line-height: 1.45;
@@ -40,6 +40,46 @@ body {
   vertical-align: -0.18em;
   margin-right: 0.35em;
   background: url('../../mark.svg') center / contain no-repeat;
+}
+
+.goal {
+  margin: 4px auto 12px;
+  color: var(--muted);
+}
+
+.layout {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+}
+
+.panel {
+  width: min(100%, 28rem);
+  min-width: 0;
+}
+
+.controls .resume {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 8px 0;
+  padding: 8px 16px 8px 8px;
+}
+
+.snapshot {
+  display: grid;
+  flex: none;
+  width: 44px;
+  aspect-ratio: 1;
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.help summary {
+  cursor: pointer;
+  padding-block: 12px;
+  color: var(--muted);
+  font-weight: 600;
 }
 
 .description,
@@ -90,7 +130,11 @@ body {
 }
 
 .difficulty + .difficulty {
-  margin-top: var(--space);
+  margin-top: 6px;
+}
+
+.difficulty + .controls {
+  margin-top: 10px;
 }
 .difficulty input[name='mode'] + span {
   display: flex;
@@ -98,8 +142,11 @@ body {
   gap: 4px;
 }
 .difficulty legend {
-  font-weight: 600;
-  padding: 0 8px;
+  position: absolute;
+  clip-path: inset(50%);
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
 }
 
 .difficulty label {
@@ -120,7 +167,7 @@ body {
 .difficulty span {
   display: grid;
   place-content: center;
-  min-height: 48px;
+  min-height: 44px;
   border-radius: 12px;
   line-height: 1.25;
   font-weight: 600;
@@ -153,7 +200,9 @@ body {
   aspect-ratio: 1;
   grid-auto-rows: minmax(0, 1fr);
   gap: var(--gap);
-  margin: 1.25rem 0;
+  /* Six 44px targets plus five 4px gaps on Hard. */
+  width: min(100%, max(284px, 100svh - 18rem));
+  margin: 0;
   border-radius: 9px;
   overflow: clip;
 }
@@ -267,6 +316,7 @@ body {
 }
 
 .controls .start,
+.controls .resume,
 .controls button:enabled:hover {
   background: var(--accent);
   color: var(--on-accent);
@@ -274,7 +324,7 @@ body {
 }
 
 .controls .start {
-  min-width: min(100%, 14rem);
+  width: 100%;
 }
 
 .controls button:enabled:hover {

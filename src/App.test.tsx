@@ -306,7 +306,7 @@ test('Continue keeps the Daily opening, date and assistance after undo to zero',
     vi.setSystemTime(new Date('2027-01-01T00:00:00Z'));
     render(<App />);
     expect(screen.getByLabelText(/Hard/)).toBeChecked();
-    click('Start game');
+    click('Start a new game');
     click('Cancel');
     click(/Continue Daily 2026-12-31/);
     expect(screen.getByText('Hints: 2')).toBeVisible();

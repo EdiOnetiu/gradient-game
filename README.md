@@ -47,9 +47,9 @@ Daily uses your device clock at Start. A streak counts consecutive solved UTC
 puzzle dates through today or yesterday. A previous Daily completion counts
 as one date. Finishing an older game credits its original day.
 
-**Continue** restores one unfinished game on this browser, including its
-moves, Undo history and hint costs. Starting another game asks before
-replacing the save. Reset and victory clear it. Classic and Zen share a
+The **Continue** button above the board shows a snapshot of your unfinished
+game. It restores your moves, Undo history and hint costs on this browser.
+**Start a new game** asks before replacing the save. Reset and victory clear it. Classic and Zen share a
 remembered difficulty. Daily always uses Medium.
 
 Preview shows the best Classic score for the selected difficulty or today's
@@ -72,7 +72,8 @@ move history. If native sharing is unavailable, the game tries the clipboard
 and then offers text to copy manually. **Download PNG** saves the solved
 gradient at 2400 × 2400 pixels without controls or scores.
 
-Study the gradient, then choose **Start game**. Select two tiles to swap
+Choose a mode and difficulty below the board, then select **Start game**.
+Open **How to play** for scoring and keyboard controls. Select two tiles to swap
 them. The four corners stay locked. Select the same tile twice to cancel.
 When you finish, the gaps close and a banner announces the solution.
 The board and banner animate briefly unless your device requests reduced motion.
