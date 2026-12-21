@@ -69,7 +69,7 @@ test('solving announces the final count once and leaves an inspectable solution'
     expect(colors()).toEqual(target);
     expect(screen.queryByText('Shuffle Tiles')).not.toBeInTheDocument();
     if (attempt === 0) {
-      fireEvent.click(screen.getByText('Restart'));
+      fireEvent.click(screen.getByText('Play again'));
       continue;
     }
     fireEvent.click(screen.getByText('Reset game'));
@@ -145,6 +145,7 @@ test('Undo returns to the opening and Restart restores the latest opening', asyn
   await user.click(tiles[5]!);
   await user.click(tiles[4]!);
   const swapped = colors();
+  await click('More');
   await click('Restart');
   expect(screen.getByText('Cancel')).toHaveFocus();
   await user.keyboard('{Escape}');
@@ -278,8 +279,10 @@ test('Daily remains playable when browser storage is blocked', () => {
     );
     const target = tiles.map((t) => t.style.backgroundColor);
     fireEvent.click(screen.getByText('Start game'));
+    expect(screen.getByRole('alert')).toHaveTextContent('save your progress');
     solve(tiles, target);
     expect(screen.getByRole('status')).toHaveTextContent('Score: 1000/1000');
+    expect(screen.queryByText('Daily best')).toBeNull();
   } finally {
     storage.mockRestore();
   }
@@ -329,7 +332,7 @@ test('Classic replays improve the best only for their difficulty', () => {
   click('Start game');
   click('Hint');
   solve(tiles, target);
-  click('Restart');
+  click('Play again');
   solve(tiles, target);
   click('Reset game');
   expect(screen.getByText('Personal best: 1000/1000')).toBeVisible();

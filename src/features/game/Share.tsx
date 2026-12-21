@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { afterglow, type Size } from './engine/afterglow';
 import type { initialState } from './engine/game';
+import Icon from './Icon';
 import styles from './Game.module.css';
 
-function download(size: Size, id: string) {
+function artwork(size: Size) {
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = 2400;
   const ctx = canvas.getContext('2d');
@@ -13,6 +14,10 @@ function download(size: Size, id: string) {
     ctx.fillStyle = 'rgb(' + color.join(',') + ')';
     ctx.fillRect((i % size) * side, Math.floor(i / size) * side, side, side);
   });
+  return canvas;
+}
+function download(size: Size, id: string) {
+  const canvas = artwork(size);
   const a = document.createElement('a');
   a.download = 'afterglow-' + id + '.png';
   a.href = canvas.toDataURL('image/png');
@@ -36,6 +41,7 @@ export default function Share({
   url.searchParams.set('challenge', day ? mode + '/' + id + '/' + day : mode + '/' + id);
   const title = 'Gradient Game · ' + mode + ' ' + (day ?? size + '×' + size);
   const result =
+    'Can you restore this gradient? ' +
     title +
     (score === null
       ? ' · Solved!'
@@ -62,13 +68,44 @@ export default function Share({
     }
   }
 
+  async function shareArt() {
+    setManual('');
+    setNotice('');
+    try {
+      const blob = await new Promise<Blob | null>((resolve) =>
+        artwork(size).toBlob(resolve, 'image/png'),
+      );
+      if (!blob) throw Error('PNG unavailable');
+      const files = [new File([blob], 'afterglow-' + id + '.png', { type: 'image/png' })];
+      if (navigator.canShare({ files })) {
+        await navigator.share({ files, title });
+        return;
+      }
+    } catch (error) {
+      if (error instanceof DOMException && error.name === 'AbortError') return;
+    }
+    setNotice('Image sharing unavailable. Use Download PNG instead.');
+  }
+
   return (
     <>
       <div className={styles.controls}>
-        <button onClick={() => share()}>Share puzzle</button>
+        <button onClick={() => share()}>
+          <Icon name="share" />
+          {notice === 'Link copied.' ? 'Link copied.' : 'Share puzzle'}
+        </button>
         {phase === 'won' && (
           <>
-            <button onClick={() => share(result)}>Share result</button>
+            <button onClick={() => share(result)}>
+              <Icon name="share" />
+              {notice === 'Result copied.' ? 'Result copied.' : 'Share result'}
+            </button>
+            {typeof navigator.canShare === 'function' && (
+              <button onClick={shareArt}>
+                <Icon name="share" />
+                Share artwork
+              </button>
+            )}
             <button
               onClick={() => {
                 try {
@@ -79,13 +116,14 @@ export default function Share({
                 }
               }}
             >
+              <Icon name="download" />
               Download PNG
             </button>
           </>
         )}
       </div>
       <p aria-live="polite" className={styles.description}>
-        {notice}
+        {notice.endsWith('copied.') ? '' : notice}
       </p>
       {manual && (
         <textarea

@@ -14,7 +14,7 @@ settle into Zen or try the same Daily puzzle as a friend.
 
 ## Install and play offline
 
-Open the game online and look for **Ready for offline play** at the bottom.
+Open the game online and open **Settings** to check for **Ready for offline play**.
 In Safari on iPhone, use **Share → Add to Home Screen**, enable **Open as
 Web App** when offered, then tap **Add**. [Apple’s installation guide](https://support.apple.com/guide/iphone/open-as-web-app-iphea86e5236/ios)
 shows the menu. In other browsers, use the install option when available.
@@ -70,18 +70,24 @@ After a win, **Share result** includes the link, score, moves, hints and
 undos. Zen shares only the win and link. Neither includes the board or
 move history. If native sharing is unavailable, the game tries the clipboard
 and then offers text to copy manually. **Download PNG** saves the solved
-gradient at 2400 × 2400 pixels without controls or scores.
+gradient at 2400 × 2400 pixels without controls or scores. On supported devices,
+**Share artwork** sends the same PNG through the system share sheet.
 
 Choose a mode and difficulty below the board, then select **Start game**.
-Open **How to play** for scoring and keyboard controls. Select two tiles to swap
+Open **Help** for scoring and keyboard controls. Select two tiles to swap
 them. The four corners stay locked. Select the same tile twice to cancel.
-When you finish, the gaps close and a banner announces the solution.
-The board and banner animate briefly unless your device requests reduced motion.
+When you finish, the tiles join and the locks disappear. **Play again** repeats
+the same opening. Classic and Daily show a score breakdown. Zen leaves the
+artwork unscored.
+
+The theme button cycles through System, Light and Dark. **Settings** stores
+your theme, pattern and motion preferences in this browser. Reduced motion
+in either Settings or your operating system turns off panel and win animations.
 
 - **Drag** a movable tile onto another to swap them in one move. Release
   outside the board, over a gap or on a locked corner to cancel. On touch
   screens, start scrolling outside the movable tiles.
-- **Show tile patterns** adds marks and spoken counts to the tiles. Arrange
+- **Settings → Show tile patterns** adds marks and spoken counts to the tiles. Arrange
   dots in increasing order from left to right and bars from top to bottom.
   Toggle patterns at any time without changing your attempt or score.
 
@@ -92,7 +98,8 @@ The board and banner animate briefly unless your device requests reduced motion.
   Swap them to get one move closer to the solution. You can also choose
   any other swap. The hint clears when the board changes.
 - **Undo** reverses one swap at a time, back to the opening, until you win.
-- **Restart** restores this puzzle’s starting layout, even after a win.
+- **More** opens Restart, Reset game, Share puzzle and, outside Daily, Shuffle Tiles.
+  **Restart** restores this puzzle’s starting layout.
 - **Shuffle Tiles** starts a new shuffle in Classic or Zen. **Reset game** returns to preview.
 
 During play, Restart, Shuffle Tiles and Reset game ask for confirmation
@@ -189,7 +196,7 @@ owns deterministic puzzles, scoring and moves. [Local progress](src/features/gam
 validates saved attempts and challenges. The production build bundles
 [DM Sans and Space Grotesk](https://github.com/fontsource/fontsource) locally
 with their licenses in `dm-sans-license.txt` and `space-grotesk-license.txt`.
-The lock and check icons are from [Lucide](public/lucide-license.txt).
+The interface icons are from [Lucide](public/lucide-license.txt).
 The [offline worker](scripts/worker.js)
 is generated with a list of build assets. See the [cache update decision](docs/adr/0004-offline-play.md).
 Use the production preview to test offline play. Development skips registration.

@@ -19,9 +19,22 @@ function write(key: string, value: unknown) {
   try {
     if (value === null) localStorage.removeItem(key);
     else localStorage.setItem(key, JSON.stringify(value));
+    return true;
   } catch {
-    // Storage may be blocked or full. Keep the current game playable.
+    return false;
   }
+}
+
+const settingsKey = 'gradient-game.preferences';
+export function preferences() {
+  const saved = read(settingsKey);
+  const theme: 'light' | 'dark' | 'system' =
+    saved?.theme === 'light' || saved?.theme === 'dark' ? saved.theme : 'system';
+  return { theme, patterns: saved?.patterns === true, reduced: saved?.reduced === true };
+}
+
+export function savePreferences(options: ReturnType<typeof preferences>) {
+  return write(settingsKey, options);
 }
 
 function validSize(size: unknown) {
@@ -63,7 +76,7 @@ function scores(): Record<string, number> {
 
 export function recordBest(key: string, score: number) {
   const best = scores();
-  if (score > (best[key] ?? -1)) write(scoresKey, { ...best, [key]: score });
+  return score <= (best[key] ?? -1) || write(scoresKey, { ...best, [key]: score });
 }
 
 export function records(today: string) {
@@ -91,7 +104,7 @@ export function records(today: string) {
 
 export function saveAttempt(game: Game) {
   const { mode, puzzle, history, hints, undos, hint } = game;
-  write(
+  return write(
     attemptKey,
     game.phase === 'playing' && puzzle
       ? { mode, id: puzzle.id, day: puzzle.day, history, hints, undos, activeHint: !!hint }
@@ -165,8 +178,9 @@ export function loadAttempt(): Game | null {
   return { ...game, board, history, hints, undos, hint: activeHint ? hintFor(board) : null };
 }
 
-export function syncProgress(game: Game, score: number | null) {
+export function syncProgress(game: Game, score: number | null, report: (failed: boolean) => void) {
   if (game.phase === 'preview') return;
-  saveAttempt(game);
-  if (score !== null) recordBest(game.puzzle?.day ?? String(game.size), score);
+  const saved = saveAttempt(game);
+  const recorded = score === null || recordBest(game.puzzle?.day ?? String(game.size), score);
+  report(!saved || !recorded);
 }

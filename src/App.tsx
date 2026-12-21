@@ -27,9 +27,13 @@ export default function App() {
     if (import.meta.env.PROD && 'serviceWorker' in navigator) void watchOfflineSetup(setOffline);
   }, []);
   return (
-    <>
-      <Game />
-      {offline && <footer aria-live="polite">{offline}</footer>}
-    </>
+    <Game
+      offline={
+        offline ||
+        (!import.meta.env.PROD || !('serviceWorker' in navigator)
+          ? 'Offline play unavailable here.'
+          : '')
+      }
+    />
   );
 }

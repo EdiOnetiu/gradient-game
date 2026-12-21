@@ -5,12 +5,16 @@ import {
   challengeFromUrl,
   loadAttempt,
   saveAttempt,
+  preferences,
+  savePreferences,
   preferredSize,
   saveSize,
   records,
   syncProgress,
 } from './progress';
 import styles from './Game.module.css';
+import Tools, { Sheet } from './Tools';
+import Icon from './Icon';
 import Share from './Share';
 import { afterglow } from './engine/afterglow';
 import Board from './Board';
@@ -21,15 +25,25 @@ const levels = [
   [6, 'Hard'],
 ] as const;
 
-type DiscardAction = 'challenge' | 'start' | 'restart' | 'shuffle' | 'reset';
+const warning = {
+  restart: 'Restart this puzzle?',
+  shuffle: 'Shuffle a new puzzle?',
+  reset: 'Return to the start screen?',
+};
+type DiscardAction = 'challenge' | 'start' | keyof typeof warning;
 
 function today() {
   return new Date().toISOString().slice(0, 10);
 }
 
-export default function Game() {
+export default function Game({ offline }: { offline: string }) {
   const devMode = import.meta.env.DEV && new URLSearchParams(location.search).get('dev') === '1';
-  const [patterns, setPatterns] = useState(false);
+  const [options, setOptions] = useState(preferences);
+  const [saveFailed, setSaveFailed] = useState(false);
+  const [settingsFailed, setSettingsFailed] = useState(false);
+  const more = useRef<HTMLDialogElement>(null);
+  const confirm = useRef<HTMLDialogElement>(null);
+  const { patterns } = options;
   const [freeSize, setFreeSize] = useState(preferredSize);
   const [challenge, setChallenge] = useState(() =>
     challengeFromUrl(new URL(location.href), today()),
@@ -42,12 +56,12 @@ export default function Game() {
   const daily = mode === 'Daily';
   const day = puzzle?.day;
   const [summary, setSummary] = useState(() => records(today()));
-  const best = summary.best[daily ? summary.today : size];
+  const best = summary.best[day ?? (daily ? summary.today : size)];
   const zen = mode === 'Zen';
   const moves = history.length;
   const target = puzzle && !zen ? minimumMoves(puzzle.opening) : 0;
   const score = phase === 'won' && !zen ? classicScore(target, moves, undos, hints) : null;
-  useEffect(() => syncProgress(game, score), [game, score]);
+  useEffect(() => syncProgress(game, score, setSaveFailed), [game, score]);
   const status = useRef<HTMLParagraphElement>(null);
   useLayoutEffect(() => {
     if (phase === 'won') status.current?.scrollIntoView?.({ block: 'nearest' });
@@ -59,14 +73,15 @@ export default function Game() {
   const trigger = useRef<HTMLButtonElement | null>(null);
   const cancelButton = useRef<HTMLButtonElement>(null);
   const startButton = useRef<HTMLButtonElement>(null);
-  const continued = useRef(false);
-  const focusAfter = useRef<HTMLButtonElement | null>(null);
+  const focusAfter = useRef<HTMLButtonElement | 'board' | 'start' | null>(null);
 
   useLayoutEffect(() => {
-    if (pending) cancelButton.current?.focus();
-    else if (continued.current) firstMovable.current?.focus();
+    if (pending) {
+      if (!confirm.current?.open) confirm.current?.showModal();
+      cancelButton.current?.focus();
+    } else if (focusAfter.current === 'board') firstMovable.current?.focus();
+    else if (focusAfter.current === 'start') startButton.current?.focus();
     else focusAfter.current?.focus();
-    continued.current = false;
     focusAfter.current = null;
   });
 
@@ -81,6 +96,7 @@ export default function Game() {
   }
 
   function cancel() {
+    confirm.current?.close();
     focusAfter.current = trigger.current;
     setPending(null);
   }
@@ -94,11 +110,11 @@ export default function Game() {
   }
 
   function perform(action: DiscardAction | 'undo') {
+    confirm.current?.close();
+    more.current?.close();
     setPending(null);
-    if (action === 'reset') {
-      saveAttempt(initialState);
-      setSummary(records(today()));
-    }
+    if (action === 'reset') setSaveFailed(!saveAttempt(initialState));
+    if (action === 'reset' || phase === 'won') setSummary(records(today()));
     if (action === 'start' || action === 'challenge') {
       setSaved(null);
       clearChallenge();
@@ -106,7 +122,7 @@ export default function Game() {
     if (action === 'challenge') {
       if (challenge) {
         dispatch({ type: 'continue', attempt: challenge });
-        continued.current = true;
+        focusAfter.current = 'board';
         setMessage('Challenge started.');
       }
       return;
@@ -125,7 +141,7 @@ export default function Game() {
         undo: zen ? 'Undone.' : `Undone. Total moves: ${moves - 1}.`,
       }[action],
     );
-    focusAfter.current = action === 'reset' ? startButton.current : firstMovable.current;
+    focusAfter.current = action === 'reset' ? 'start' : 'board';
   }
 
   function coordinates(position: number) {
@@ -133,7 +149,8 @@ export default function Game() {
   }
   function select(position: number, from?: number) {
     const location = coordinates(position);
-    if (from === undefined && selected === null) setMessage(`Selected ${location}.`);
+    if (from === undefined && selected === null)
+      setMessage(`Selected ${location}. Choose another tile.`);
     else if (from === undefined && selected === position) setMessage('Selection cancelled.');
     else if (zen) setMessage(`Swapped with ${location}.`);
     else setMessage(`Swapped with ${location}. ${moves + 1} ${moves === 0 ? 'move' : 'moves'}.`);
@@ -141,8 +158,23 @@ export default function Game() {
   }
 
   return (
-    <main className={styles.container}>
-      <h1 className={styles.title}>Gradient Game</h1>
+    <main
+      className={styles.container}
+      data-theme={options.theme}
+      data-reduced={options.reduced}
+      data-phase={phase}
+      data-mode={mode}
+    >
+      <Tools
+        offline={offline}
+        options={options}
+        zen={zen}
+        change={(patch) => {
+          const next = { ...options, ...patch };
+          setOptions(next);
+          setSettingsFailed(!savePreferences(next));
+        }}
+      />
       {phase === 'preview' && (saved || challenge) && (
         <div inert={pending !== null} className={styles.controls}>
           {challenge && (
@@ -163,7 +195,7 @@ export default function Game() {
                 dispatch({ type: 'continue', attempt: saved });
                 setSaved(null);
                 setMessage('Game continued.');
-                continued.current = !saved.hint;
+                if (!saved.hint) focusAfter.current = 'board';
               }}
             >
               <span
@@ -194,8 +226,8 @@ export default function Game() {
       )}
       {!zen && phase === 'playing' && (
         <p className={styles.count}>
-          <span>Total moves: {moves}</span> · <span>Minimum: {target}</span> ·{' '}
-          <span>Hints: {hints}</span> · <span>Undos: {undos}</span>
+          <span>Total moves: {moves}</span> <span>Minimum: {target}</span>
+          <span>Hints: {hints}</span> <span>Undos: {undos}</span>
         </p>
       )}
 
@@ -261,37 +293,62 @@ export default function Game() {
               ))}
             </fieldset>
           )}
-          <div className={styles.controls}>
-            {phase === 'playing' && (
-              <button disabled={!moves} onClick={() => perform('undo')}>
-                Undo
-              </button>
-            )}
-            {phase === 'playing' && (
+
+          {phase === 'preview' && (
+            <div className={styles.controls}>
               <button
-                disabled={!!hint}
-                onClick={() => {
-                  dispatch({ type: 'hint' });
-                  setMessage('');
-                }}
+                ref={startButton}
+                className={!saved && !challenge ? styles.start : undefined}
+                onClick={(e) => request('start', e.currentTarget)}
               >
-                Hint
+                {saved ? 'Start a new game' : 'Start game'}
               </button>
-            )}
-            {phase !== 'preview' && (
-              <button onClick={(e) => request('restart', e.currentTarget)}>Restart</button>
-            )}
-            {!daily && phase === 'playing' && (
-              <button onClick={(e) => request('shuffle', e.currentTarget)}>Shuffle Tiles</button>
-            )}
-            <button
-              ref={startButton}
-              className={phase === 'preview' && !saved && !challenge ? styles.start : undefined}
-              onClick={(e) => request(phase === 'preview' ? 'start' : 'reset', e.currentTarget)}
-            >
-              {phase === 'preview' ? (saved ? 'Start a new game' : 'Start game') : 'Reset game'}
-            </button>
-          </div>
+            </div>
+          )}
+          {phase === 'playing' && (
+            <>
+              <div className={styles.controls}>
+                <button disabled={!moves} onClick={() => perform('undo')}>
+                  <Icon name="undo" />
+                  Undo
+                </button>
+                <button
+                  disabled={!!hint}
+                  onClick={() => {
+                    dispatch({ type: 'hint' });
+                    setMessage('');
+                  }}
+                >
+                  <Icon name="hint" />
+                  Hint
+                </button>
+                <button onClick={() => more.current?.showModal()}>
+                  <Icon name="more" />
+                  More
+                </button>
+              </div>
+              {!zen && <p className={styles.cost}>Each hint counts as two extra swaps.</p>}
+              <Sheet dialog={more} title="More actions">
+                <div className={styles.controls}>
+                  <button onClick={(e) => request('restart', e.currentTarget)}>
+                    <Icon name="restart" />
+                    Restart
+                  </button>
+                  {!daily && (
+                    <button onClick={(e) => request('shuffle', e.currentTarget)}>
+                      <Icon name="shuffle" />
+                      Shuffle Tiles
+                    </button>
+                  )}
+                  <button onClick={(e) => request('reset', e.currentTarget)}>
+                    <Icon name="home" />
+                    Reset game
+                  </button>
+                </div>
+                <Share game={game} score={score} />
+              </Sheet>
+            </>
+          )}
           {daily && phase === 'preview' && (
             <p className={styles.description}>
               One shared 5×5 puzzle per day. Changes at midnight UTC.
@@ -303,22 +360,14 @@ export default function Game() {
               {daily ? "Today's best" : 'Personal best'}: {best}/1000
             </p>
           )}
-          <label className={styles.patterns}>
-            <input
-              type="checkbox"
-              name="patterns"
-              checked={patterns}
-              onChange={(event) => setPatterns(event.target.checked)}
-            />
-            Show tile patterns
-          </label>
-          {patterns && (
-            <p className={styles.legend}>
-              Dots increase from left to right. Bars increase from top to bottom.
-            </p>
-          )}
         </div>
       </div>
+      {(saveFailed || settingsFailed) && (
+        <p role="alert">
+          This browser couldn’t save {saveFailed ? 'your progress' : 'your settings'}. Keep this tab
+          open to continue.
+        </p>
+      )}
       {devMode && puzzle && <p className={styles.description}>Seed: {puzzle.id}</p>}
       <p
         ref={status}
@@ -326,30 +375,80 @@ export default function Game() {
         aria-atomic="true"
         className={phase === 'won' ? styles.victory : styles.description}
       >
-        {phase === 'won'
-          ? zen
-            ? 'Solved!'
-            : `Solved in ${moves} ${moves === 1 ? 'move' : 'moves'}! Score: ${score}/1000. Minimum: ${target} · Hints: ${hints} · Undos: ${undos}`
-          : message}
+        {phase === 'won' ? (
+          zen ? (
+            'Solved!'
+          ) : (
+            <>
+              <strong>{score === 1000 ? 'Perfect gradient!' : 'Gradient restored!'}</strong>
+              <span>
+                Solved in {moves} {moves === 1 ? 'move' : 'moves'}! Score: {score}/1000
+              </span>
+              {score !== null && score > (best ?? 0) && !saveFailed && (
+                <small>{daily ? 'Daily best' : 'Personal best'}</small>
+              )}
+            </>
+          )
+        ) : (
+          message
+        )}
         {hint && ` Swap ${coordinates(hint[0])} with ${coordinates(hint[1])}.`}
       </p>
-      {puzzle && (
-        <div inert={pending !== null}>
-          <Share key={puzzle.id + phase} game={game} score={score} />
-        </div>
+
+      {phase === 'won' && (
+        <section aria-label="Completed puzzle" className={styles.finish}>
+          <div className={styles.controls}>
+            <button className={styles.start} onClick={() => perform('restart')}>
+              <Icon name="play" />
+              Play again
+            </button>
+            <button onClick={() => perform('reset')}>
+              <Icon name="home" />
+              Reset game
+            </button>
+          </div>
+          {zen ? (
+            <p>
+              Afterglow · {size} × {size}
+            </p>
+          ) : (
+            <details>
+              <summary>Score breakdown</summary>
+              <p>
+                Minimum: {target} · Moves: {moves} · Hints: {hints} · Undos: {undos}
+              </p>
+              <p>
+                {moves} moves + {hints * 2} hint cost + {undos} undone = {moves + hints * 2 + undos}{' '}
+                counted swaps.
+              </p>
+              <p>
+                {target} ÷ {moves + hints * 2 + undos} × 1000 = {score} points, rounded.
+              </p>
+            </details>
+          )}
+          <Share game={game} score={score} />
+        </section>
       )}
       {pending && (
-        <div
-          role="group"
+        <dialog
+          ref={confirm}
+          className={styles.confirm}
+          onCancel={(e) => {
+            e.preventDefault();
+            cancel();
+          }}
           aria-labelledby="question"
           onKeyDown={(e) => {
-            if (e.key === 'Escape') cancel();
+            if (e.key === 'Escape') {
+              e.preventDefault();
+              cancel();
+            }
           }}
         >
           <p id="question">
             {pending === 'start' || pending === 'challenge'
               ? 'Replace your saved game and start a new one?'
-              : `Discard your progress and ${pending}?`}
+              : `You’ll lose ${moves} ${moves === 1 ? 'move' : 'moves'}. ${warning[pending]}`}
           </p>
           <div className={styles.controls}>
             <button ref={cancelButton} onClick={cancel}>
@@ -357,30 +456,8 @@ export default function Game() {
             </button>
             <button onClick={() => perform(pending)}>Confirm {pending}</button>
           </div>
-        </div>
+        </dialog>
       )}
-      <details className={styles.help}>
-        <summary>How to play</summary>
-        <p className={styles.description}>
-          Tap two tiles or drag one onto another to restore the gradient. Corners stay locked.
-        </p>
-        {!zen && (
-          <p className={styles.description}>
-            Earn 1000 points for a minimum-move solve. Each Hint adds two moves to scoring. Undone
-            swaps still count toward your score.
-          </p>
-        )}
-        {phase !== 'preview' && (
-          <p className={styles.description}>
-            Restart restores the starting layout.{' '}
-            {!daily && phase === 'playing' && 'Shuffle draws a new one. '}
-            Reset returns to preview.
-          </p>
-        )}
-        <p className={styles.description}>
-          Arrows move focus. Home and End reach row edges. Enter or Space selects. Escape cancels.
-        </p>
-      </details>
     </main>
   );
 }
