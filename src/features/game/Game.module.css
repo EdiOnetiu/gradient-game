@@ -133,18 +133,21 @@ body {
 }
 
 .grid {
-  --gap: clamp(4px, 1.2vw, 9px);
+  --gap: 4px;
+  --tile-radius: 5px;
   display: grid;
   aspect-ratio: 1;
   grid-auto-rows: minmax(0, 1fr);
   gap: var(--gap);
   margin: 1.25rem 0;
-  border-radius: 12px;
+  border-radius: 9px;
   overflow: clip;
 }
 
 .grid[data-solved='true'] {
   --gap: 0px;
+  --tile-radius: 0px;
+  border-radius: 10px;
 }
 
 .grid [role='row'] {
@@ -161,7 +164,7 @@ body {
   height: 100%;
   padding: 0;
   border: none;
-  border-radius: 0;
+  border-radius: var(--tile-radius);
   forced-color-adjust: none;
 }
 
@@ -316,14 +319,13 @@ body {
   position: absolute;
   inset: 0;
   background: color-mix(in srgb, var(--paper) 78%, transparent);
-  outline: 2px dashed var(--muted);
-  outline-offset: -5px;
+  border-radius: inherit;
 }
 
 .grid button[data-drag='target'] {
-  outline: 3px solid #111;
-  outline-offset: -6px;
-  box-shadow: inset 0 0 0 7px white;
+  outline: 3px dashed #111;
+  outline-offset: -4px;
+  box-shadow: inset 0 0 0 5px white;
 }
 
 .lifted {
@@ -334,12 +336,11 @@ body {
   display: grid;
   place-items: center;
   background: inherit;
-  border-radius: 8px;
+  border-radius: inherit;
   box-shadow:
-    0 0 0 2px white,
-    0 0 0 3px #1119,
-    0 10px 24px #0006;
-  transform: translate3d(var(--lift-x), var(--lift-y), 0) scale(0.84);
+    0 0 0 1px white,
+    0 3px 8px #0004;
+  transform: translate3d(var(--lift-x), var(--lift-y), 0);
   width: var(--tile-width);
   aspect-ratio: 1;
 }
