@@ -1,6 +1,6 @@
 import { StrictMode } from 'react';
 import { beforeEach, expect, test, vi } from 'vitest';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import App from './App';
 
@@ -235,6 +235,22 @@ test('Zen leaves counters out of actions and victory', () => {
   expect(container.textContent).not.toMatch(/\d+ moves?|total moves|score|minimum|points/i);
 });
 
+test('Daily preview rolls over at midnight UTC without a reload', () => {
+  vi.useFakeTimers();
+  try {
+    vi.setSystemTime(new Date('2026-12-31T23:59:59Z'));
+    render(<App />);
+    fireEvent.click(screen.getByLabelText('Daily'));
+    expect(screen.getByText('31 December 2026 UTC')).toHaveAttribute('datetime', '2026-12-31');
+    act(() => {
+      vi.advanceTimersByTime(1000);
+    });
+    expect(screen.getByText('1 January 2027 UTC')).toHaveAttribute('datetime', '2027-01-01');
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
 test('Daily starts by UTC date and keeps its date through a midnight restart', () => {
   vi.useFakeTimers();
   try {
@@ -253,14 +269,14 @@ test('Daily starts by UTC date and keeps its date through a midnight restart', (
     vi.setSystemTime(new Date('2027-01-01T00:00:00Z'));
     click('Restart');
     expect(colors()).toEqual(opening);
-    expect(screen.getByText(/2026-12-31/)).toBeVisible();
+    expect(screen.getByText('31 December 2026 UTC')).toBeVisible();
     solve(tiles, target);
     expect(screen.getByRole('status')).toHaveTextContent('Score: 1000/1000');
     click('Reset game');
     expect(screen.getByText(/Last solved: 2026-12-31/)).toBeVisible();
     click('Start game');
     expect(colors()).not.toEqual(opening);
-    expect(screen.getByText(/2027-01-01/)).toBeVisible();
+    expect(screen.getByText('1 January 2027 UTC')).toBeVisible();
   } finally {
     vi.useRealTimers();
     localStorage.removeItem('gradient-game.daily');
@@ -316,7 +332,7 @@ test('Continue keeps the Daily opening, date and assistance after undo to zero',
     expect(screen.getByText('Undos: 1')).toBeVisible();
     expect(screen.getByText('Hint')).toBeDisabled();
     expect(screen.getByText('Undo')).toBeDisabled();
-    expect(screen.getByText(/2026-12-31 UTC/)).toBeVisible();
+    expect(screen.getByText('31 December 2026 UTC')).toBeVisible();
     click('Reset game');
     expect(localStorage.getItem('gradient-game.attempt.v2')).toBeNull();
   } finally {

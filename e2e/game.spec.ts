@@ -81,29 +81,46 @@ test('board and controls fit without horizontal scrolling', async ({ page }) => 
     await page.evaluate(() => document.fonts.ready);
     await expect(page.getByRole('grid')).toBeInViewport({ ratio: 1 });
     await expect(page.getByText('Start game')).toBeInViewport({ ratio: 1 });
+    const board = await page.getByRole('grid').boundingBox();
+    const start = await page.getByText('Start game').boundingBox();
+    expect(start?.width).toBe(board?.width);
+    expect(start?.height).toBeGreaterThanOrEqual(50);
+    for (const radio of await page.getByRole('radio').all()) {
+      expect((await radio.boundingBox())?.height).toBeGreaterThanOrEqual(48);
+    }
   }
   for (const width of [320, 360, 390, 412, 768, 1280]) {
     await page.setViewportSize({ width, height: 640 });
     const bounds = await page.getByRole('button').evaluateAll((nodes) =>
       nodes.map((node) => {
         const { left, right, width, height } = node.getBoundingClientRect();
-        return { left, right, width, height };
+        return { left, right, width, height, tile: !!node.closest('[role=gridcell]') };
       }),
     );
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
       width,
     );
-    for (const [i, box] of bounds.entries()) {
+    for (const box of bounds) {
       expect(box.left).toBeGreaterThanOrEqual(0);
       expect(box.right).toBeLessThanOrEqual(width);
       expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
-      if (i < 36) expect(Math.abs(box.width - box.height)).toBeLessThan(1);
+      if (box.tile) expect(Math.abs(box.width - box.height)).toBeLessThan(1);
     }
   }
   await page.setViewportSize({ width: 320, height: 640 });
-  await page.getByText('Start game').click();
   await page.addStyleTag({ content: 'html {font-size: 200%}' });
   await page.evaluate(() => document.fonts.ready);
+  const start = page.getByText('Start game');
+  const stackedWidth = (await start.boundingBox())!.width;
+  for (const radio of await page.getByRole('radio').all()) {
+    expect((await radio.boundingBox())!.width).toBeGreaterThan(stackedWidth * 0.9);
+  }
+  await start.click();
+  for (const name of ['Undo', 'Hint', 'More']) {
+    expect((await page.getByRole('button', { name, exact: true }).boundingBox())!.width).toBe(
+      stackedWidth,
+    );
+  }
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   const tile = tiles.nth(1);
   await tile.scrollIntoViewIfNeeded();
@@ -229,6 +246,7 @@ for (const [mode, level, size] of [
     const colors = () =>
       tiles.evaluateAll((nodes) => nodes.map((node) => getComputedStyle(node).backgroundColor));
     await page.getByRole('radio', { name: mode }).check();
+    if (mode === 'Daily') await expect(page.getByText('20 December 2026 UTC')).toBeVisible();
     const choice = page.getByRole('radio', { name: new RegExp(level) });
     await choice.check();
     await choice.focus();
@@ -274,10 +292,17 @@ for (const [mode, level, size] of [
       mode === 'Zen' ? 'Solved!' : `Solved in ${moves} moves! Score: 1000/1000`,
     );
     await expect(page.getByRole('status')).toBeInViewport({ ratio: 1 });
+    if (mode === 'Daily') await expect(page.getByText('20 December 2026 UTC')).toBeVisible();
     expect(await colors()).toEqual(target);
     await expect(page.getByRole('grid').locator('svg')).toHaveCount(0);
     await expect(page.getByText('Score breakdown')).toHaveCount(mode === 'Zen' ? 0 : 1);
     const reset = page.getByRole('button', { name: 'Reset game' });
+    const widths = await page
+      .getByRole('region', { name: 'Completed puzzle' })
+      .getByRole('button')
+      .evaluateAll((nodes) => nodes.map((node) => node.getBoundingClientRect().width));
+    expect(Math.abs(widths[0]! - widths[1]!)).toBeLessThan(1);
+    expect(Math.abs(widths[2]! - widths[3]!)).toBeLessThan(1);
     if (hasTouch) await reset.tap();
     else {
       await key('Tab');

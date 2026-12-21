@@ -36,6 +36,8 @@ function today() {
   return new Date().toISOString().slice(0, 10);
 }
 
+const dailyDate = new Intl.DateTimeFormat('en-GB', { dateStyle: 'long', timeZone: 'UTC' });
+
 export default function Game({ offline }: { offline: string }) {
   const devMode = import.meta.env.DEV && new URLSearchParams(location.search).get('dev') === '1';
   const [options, setOptions] = useState(preferences);
@@ -56,6 +58,12 @@ export default function Game({ offline }: { offline: string }) {
   const daily = mode === 'Daily';
   const day = puzzle?.day;
   const [summary, setSummary] = useState(() => records(today()));
+  useEffect(() => {
+    if (!daily || phase !== 'preview') return;
+    const midnight = Date.parse(summary.today) + 86_400_000;
+    const timer = window.setTimeout(() => setSummary(records(today())), midnight - Date.now());
+    return () => window.clearTimeout(timer);
+  }, [daily, phase, summary.today]);
   const best = summary.best[day ?? (daily ? summary.today : size)];
   const zen = mode === 'Zen';
   const moves = history.length;
@@ -216,12 +224,19 @@ export default function Game({ offline }: { offline: string }) {
           )}
         </div>
       )}
-      {phase === 'preview' ? (
+      {daily ? (
+        <p className={styles.goal}>
+          Daily ·{' '}
+          <time dateTime={day ?? summary.today}>
+            {dailyDate.format(Date.parse(day ?? summary.today))} UTC
+          </time>{' '}
+          · 5×5
+        </p>
+      ) : phase === 'preview' ? (
         <p className={styles.goal}>Swap tiles to restore the gradient.</p>
       ) : (
         <p className={styles.goal}>
           {zen ? 'Zen · Take your time' : mode} · {size}×{size}
-          {daily && ' · ' + day + ' UTC'}
         </p>
       )}
       {!zen && phase === 'playing' && (
