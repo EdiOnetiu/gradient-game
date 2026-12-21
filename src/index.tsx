@@ -1,5 +1,3 @@
-import '@fontsource/oxygen/latin-400.css';
-import '@fontsource/oxygen/latin-700.css';
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import './index.css';

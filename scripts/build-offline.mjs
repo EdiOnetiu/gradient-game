@@ -1,7 +1,9 @@
 import { createHash } from 'node:crypto';
 import { copyFileSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 
-copyFileSync('node_modules/@fontsource/oxygen/LICENSE', 'build/oxygen-license.txt');
+for (const font of ['dm-sans', 'space-grotesk']) {
+  copyFileSync(`node_modules/@fontsource-variable/${font}/LICENSE`, `build/${font}-license.txt`);
+}
 const files = [
   'index.html',
   'manifest.json',

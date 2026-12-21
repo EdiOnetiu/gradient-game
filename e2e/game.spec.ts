@@ -566,7 +566,9 @@ test('cached game reopens saved progress, Daily and challenge links offline', as
   expect(
     await page.evaluate(async () => {
       await document.fonts.ready;
-      return document.fonts.check('16px Oxygen');
+      return ['DM Sans', 'Space Grotesk'].every((name) =>
+        [...document.fonts].some((face) => face.family.includes(name) && face.status === 'loaded'),
+      );
     }),
   ).toBe(true);
 });

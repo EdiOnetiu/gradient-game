@@ -4,7 +4,8 @@
   "homepage": "https://edionetiu.github.io/gradient-game/",
   "private": true,
   "dependencies": {
-    "@fontsource/oxygen": "^5.3.1",
+    "@fontsource-variable/dm-sans": "^5.3.1",
+    "@fontsource-variable/space-grotesk": "^5.3.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },

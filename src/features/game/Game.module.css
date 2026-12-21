@@ -1,12 +1,12 @@
 :root {
   color-scheme: light dark;
-  --paper: light-dark(#f8f8fc, #14141c);
-  --ink: light-dark(#20202e, #f5f5fc);
-  --muted: light-dark(#535365, #bdbdd0);
-  --panel: light-dark(#fff, #252532);
-  --edge: light-dark(#767689, #9595a9);
-  --accent: light-dark(#5136ba, #c4b5ff);
-  --on-accent: light-dark(white, #20163b);
+  --paper: light-dark(#fff, #211e35);
+  --ink: light-dark(#222432, #faf9ff);
+  --muted: light-dark(#545c6c, #c6c3d6);
+  --panel: light-dark(#f1f3f6, #312e47);
+  --edge: light-dark(#767b87, #9894ad);
+  --accent: light-dark(#272636, #eeedf5);
+  --on-accent: light-dark(white, #272636);
   --space: 0.75rem;
 }
 
@@ -21,16 +21,25 @@ body {
   padding: clamp(16px, 3vh, 36px) 12px;
   text-align: center;
   overflow-wrap: anywhere;
-  font:
-    1rem/1.45 Oxygen,
-    system-ui,
-    sans-serif;
+  line-height: 1.45;
 }
 
 .title {
+  font-family: 'Space Grotesk', system-ui, sans-serif;
+  font-weight: 600;
   font-size: clamp(1.65rem, 4vw, 2.1rem);
   letter-spacing: -0.035em;
   margin: 0;
+}
+
+.title::before {
+  content: '';
+  display: inline-block;
+  width: 1.1em;
+  height: 1.1em;
+  vertical-align: -0.18em;
+  margin-right: 0.35em;
+  background: url('../../mark.svg') center / contain no-repeat;
 }
 
 .description,
@@ -38,12 +47,17 @@ body {
   margin: var(--space) auto;
   color: var(--muted);
   max-width: 56ch;
+  text-wrap: balance;
 }
 
 .count {
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   color: var(--ink);
+}
+
+.count span {
+  display: inline-block;
 }
 
 .container [role='status'] {
@@ -199,6 +213,18 @@ body {
   border-radius: 50%;
   padding: 2px;
   box-sizing: border-box;
+}
+
+.grid .lock {
+  color: #fff;
+  background: none;
+  border: none;
+  border-radius: 0;
+  padding: 0;
+}
+
+.grid [role='row']:last-child .lock {
+  color: #171625;
 }
 
 .grid button[data-hinted='true'] {
