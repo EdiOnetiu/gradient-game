@@ -223,7 +223,7 @@ export default function Board({
                   ) : (
                     face
                   )}
-                  {(locked || selected === position) && (
+                  {phase !== 'won' && (locked || selected === position) && (
                     <svg
                       className={locked && !patterns ? styles.lock : undefined}
                       aria-hidden="true"

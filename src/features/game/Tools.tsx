@@ -1,0 +1,170 @@
+import { useRef, type ReactNode, type RefObject } from 'react';
+import Icon from './Icon';
+import styles from './Game.module.css';
+import type { preferences } from './progress';
+
+export function Sheet({
+  title,
+  dialog,
+  children,
+}: {
+  title: string;
+  dialog: RefObject<HTMLDialogElement | null>;
+  children: ReactNode;
+}) {
+  return (
+    <dialog ref={dialog} aria-label={title} className={styles.sheet}>
+      <div className={styles.bar}>
+        <h2>{title}</h2>
+        <button aria-label={'Close ' + title} onClick={() => dialog.current?.close()}>
+          <Icon name="close" />
+        </button>
+      </div>
+      {children}
+    </dialog>
+  );
+}
+
+type Options = ReturnType<typeof preferences>;
+export default function Tools({
+  options,
+  change,
+  offline,
+  zen,
+}: {
+  options: Options;
+  change: (value: Partial<Options>) => void;
+  offline: string;
+  zen: boolean;
+}) {
+  const settings = useRef<HTMLDialogElement>(null);
+  const help = useRef<HTMLDialogElement>(null);
+  const { theme, patterns, reduced } = options;
+  const next = theme === 'system' ? 'light' : theme === 'light' ? 'dark' : 'system';
+  const label = 'Theme: ' + theme + '. Switch to ' + next;
+  return (
+    <>
+      <header className={styles.bar}>
+        <h1 className={styles.title}>Gradient Game</h1>
+        <button aria-label={label} title={label} onClick={() => change({ theme: next })}>
+          <Icon name={theme === 'system' ? 'device' : theme === 'light' ? 'sun' : 'moon'} />
+        </button>
+        <button
+          aria-label="Settings"
+          title="Settings"
+          onClick={() => settings.current?.showModal()}
+        >
+          <Icon name="settings" />
+        </button>
+        <button aria-label="Help" title="Help" onClick={() => help.current?.showModal()}>
+          <Icon name="help" />
+        </button>
+      </header>
+      <Sheet title="Settings" dialog={settings}>
+        <h3>Appearance</h3>
+        <label>
+          Theme{' '}
+          <select
+            value={theme}
+            onChange={(e) => change({ theme: e.target.value as Options['theme'] })}
+          >
+            <option value="system">System</option>
+            <option value="light">Light</option>
+            <option value="dark">Dark</option>
+          </select>
+        </label>
+        <label>
+          Reduce motion
+          <input
+            type="checkbox"
+            checked={reduced}
+            onChange={(e) => change({ reduced: e.target.checked })}
+          />
+        </label>
+        <h3>Board</h3>
+        <label>
+          Show tile patterns
+          <input
+            type="checkbox"
+            checked={patterns}
+            onChange={(e) => change({ patterns: e.target.checked })}
+          />
+        </label>
+        <p>Dots count columns from the left. Bars count rows from the top.</p>
+        <details>
+          <summary>How to read a tile</summary>
+          <p>Two dots and three bars belong in column 2, row 3. Count from the top left.</p>
+        </details>
+        <h3>On this device</h3>
+        <p aria-live="polite">{offline || 'Checking offline availability…'}</p>
+        <details>
+          <summary>Local saves</summary>
+          <p>
+            This browser keeps one unfinished puzzle, best results and preferences. Clearing site
+            data removes them. Resetting or solving clears the current attempt.
+          </p>
+        </details>
+      </Sheet>
+      <Sheet title="How to play" dialog={help}>
+        <p>
+          Restore a smooth gradient. Tap two tiles or drag one onto another to swap them. The four
+          corners stay locked.
+        </p>
+        <div
+          className={styles.example}
+          aria-label="Swap the middle two tiles to put the colors in order"
+          role="img"
+        >
+          {[
+            [0, 2, 1, 3],
+            [0, 1, 2, 3],
+          ].map((row, i) => (
+            <div key={i}>
+              {i ? 'After' : 'Before'}
+              <div>
+                {row.map((n) => (
+                  <span
+                    key={n}
+                    style={{ background: ['#35236f', '#69326f', '#a0386d', '#da3466'][n] }}
+                  >
+                    {n + 1}
+                  </span>
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
+        <p>Swap 3 and 2 to put the middle colors in order.</p>
+        {!zen && (
+          <details>
+            <summary>How scoring works</summary>
+            <p>
+              Use the minimum number of swaps for 1000 points. Each hint costs two extra swaps.
+              Undone moves still count.
+            </p>
+          </details>
+        )}
+        <details>
+          <summary>Keyboard shortcuts</summary>
+          <dl>
+            <dt>Arrow keys</dt>
+            <dd>Move between tiles</dd>
+            <dt>Home / End</dt>
+            <dd>Reach row edges</dd>
+            <dt>Enter / Space</dt>
+            <dd>Select a tile</dd>
+            <dt>Escape</dt>
+            <dd>Cancel or close</dd>
+          </dl>
+        </details>
+        <details>
+          <summary>Restart, shuffle or reset?</summary>
+          <p>
+            Restart repeats the opening. Shuffle draws another puzzle outside Daily. Reset returns
+            to the start screen.
+          </p>
+        </details>
+      </Sheet>
+    </>
+  );
+}

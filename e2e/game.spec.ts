@@ -15,7 +15,7 @@ test('start, swap two tiles and reset the gradient', async ({ page, hasTouch }) 
   const shuffle = page.getByRole('button', { name: 'Shuffle Tiles' });
   await expect(shuffle).toHaveCount(0);
   await start[action]();
-  await expect(shuffle).toBeEnabled();
+  await expect(shuffle).toHaveCount(0);
   await expect(page.getByText('Total moves: 0', { exact: true })).toBeVisible();
   const shuffled = await colors();
   expect([...shuffled].sort()).toEqual([...original].sort());
@@ -54,11 +54,14 @@ test('start, swap two tiles and reset the gradient', async ({ page, hasTouch }) 
   expect((await colors()).slice(2, 4)).toEqual([shuffled[3], shuffled[2]]);
 
   await tiles.nth(2)[action]();
+  await page.getByText('More', { exact: true })[action]();
+  await expect(shuffle).toBeEnabled();
   await shuffle[action]();
   await page.getByText('Confirm shuffle')[action]();
   await expect(page.getByText('Total moves: 0', { exact: true })).toBeVisible();
   await tiles.nth(3)[action]();
   await expect(page.getByText('Total moves: 0', { exact: true })).toBeVisible();
+  await page.getByText('More', { exact: true })[action]();
   await page.getByRole('button', { name: 'Reset game' })[action]();
   await expect(start).toBeVisible();
   await expect(shuffle).toHaveCount(0);
@@ -108,6 +111,7 @@ test('board and controls fit without horizontal scrolling', async ({ page }) => 
   await tile.click();
   expect(await tile.boundingBox()).toEqual(before);
   await tiles.nth(2).click();
+  await page.getByText('More', { exact: true }).click();
   await page.getByRole('button', { name: 'Restart' }).click();
   await expect(page.getByRole('button', { name: 'Cancel' })).toBeFocused();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
@@ -121,6 +125,10 @@ test('one board tab stop, positional keyboard play and reset focus', async ({ pa
   const tiles = grid.getByRole('button');
   await expect(grid.getByRole('row')).toHaveCount(4);
   const key = (value: string) => page.keyboard.press(value);
+  for (const name of [/Theme:/, 'Settings', 'Help']) {
+    await key('Tab');
+    await expect(page.getByRole('button', { name })).toBeFocused();
+  }
   await key('Tab');
   await expect(tiles.first()).toBeFocused();
   await key('Tab');
@@ -159,6 +167,10 @@ test('one board tab stop, positional keyboard play and reset focus', async ({ pa
   await expect(page.getByRole('button', { name: 'Undo' })).toBeFocused();
   await key('Tab');
   await expect(page.getByText('Hint', { exact: true })).toBeFocused();
+  await key('Tab');
+  await expect(page.getByText('More', { exact: true })).toBeFocused();
+  await key('Enter');
+  await expect(page.getByRole('button', { name: 'Close More actions' })).toBeFocused();
   await key('Tab');
   await key('Tab');
   await key('Tab');
@@ -263,10 +275,13 @@ for (const [mode, level, size] of [
     );
     await expect(page.getByRole('status')).toBeInViewport({ ratio: 1 });
     expect(await colors()).toEqual(target);
+    await expect(page.getByRole('grid').locator('svg')).toHaveCount(0);
+    await expect(page.getByText('Score breakdown')).toHaveCount(mode === 'Zen' ? 0 : 1);
     const reset = page.getByRole('button', { name: 'Reset game' });
     if (hasTouch) await reset.tap();
     else {
       await key('Tab');
+      await expect(page.getByText('Play again', { exact: true })).toBeFocused();
       await key('Tab');
       await expect(reset).toBeFocused();
       await key('Enter');
@@ -317,9 +332,12 @@ test('Classic suggests swaps and undoes back to the opening', async ({ page, has
   await undo[press]();
   await expect(undo).toBeDisabled();
   expect(await colors()).toEqual(opening);
-  await expect(page.getByText(/Hints: 2 · Undos: 2/)).toBeVisible();
+  await expect(page.getByText('Hints: 2', { exact: true })).toBeVisible();
+  await expect(page.getByText('Undos: 2', { exact: true })).toBeVisible();
+  await page.getByText('More', { exact: true })[press]();
   await page.getByText('Restart', { exact: true })[press]();
-  await expect(page.getByText(/Hints: 0 · Undos: 0/)).toBeVisible();
+  await expect(page.getByText('Hints: 0', { exact: true })).toBeVisible();
+  await expect(page.getByText('Undos: 0', { exact: true })).toBeVisible();
 });
 
 test('Continue restores swaps and Undo after reload', async ({ page, hasTouch }) => {
@@ -369,6 +387,7 @@ test('challenge links reproduce the opening and ask before replacing progress', 
   const opening = await colors();
   await tiles.nth(1)[press]();
   await tiles.nth(2)[press]();
+  await page.getByText('More', { exact: true })[press]();
   await page.getByText('Share puzzle')[press]();
   const link = await page.getByLabel('Share text').inputValue();
   expect(link).not.toContain('dev=');
@@ -386,7 +405,17 @@ test('challenge links reproduce the opening and ask before replacing progress', 
 
 test('download solved colors as a square PNG and copy a scored result', async ({ page }) => {
   await page.addInitScript(() => {
-    Object.defineProperty(navigator, 'share', { value: undefined });
+    Object.defineProperty(navigator, 'canShare', {
+      value: ({ files }: ShareData) =>
+        !sessionStorage.getItem('image') && files?.[0]?.type === 'image/png',
+    });
+    Object.defineProperty(navigator, 'share', {
+      value: async ({ files }: ShareData) => {
+        if (!files) throw Error('Use clipboard');
+        const file = files[0]!;
+        sessionStorage.setItem('image', file.name + ' ' + file.type + ' ' + file.size);
+      },
+    });
     Object.defineProperty(navigator, 'clipboard', {
       value: { writeText: (text: string) => sessionStorage.setItem('copy', text) },
     });
@@ -410,25 +439,31 @@ test('download solved colors as a square PNG and copy a scored result', async ({
   expect(await page.evaluate(() => sessionStorage.getItem('copy'))).toMatch(
     /Classic .*333\/1000 .*Moves: .*Hints: .*Undos: 0/,
   );
-  const image = await page.evaluate(async () => {
-    const img = new Image();
-    HTMLAnchorElement.prototype.click = function () {
-      img.src = this.href;
-      img.alt = this.download;
-    };
-    document.querySelectorAll('button').forEach((button) => {
-      if (button.textContent === 'Download PNG') button.click();
+  await page.getByRole('button', { name: 'Share artwork' }).click();
+  await expect
+    .poll(() => page.evaluate(() => sessionStorage.getItem('image')))
+    .toMatch(/^afterglow-v2-4-\d+\.png image\/png [1-9]\d*$/);
+  await page.getByRole('button', { name: 'Share artwork' }).click();
+  await expect(page.getByText(/Image sharing unavailable/)).toBeVisible();
+  const image = await page
+    .getByRole('button', { name: 'Download PNG' })
+    .evaluate(async (button: HTMLButtonElement) => {
+      const img = new Image();
+      HTMLAnchorElement.prototype.click = function () {
+        img.src = this.href;
+        img.alt = this.download;
+      };
+      button.click();
+      await img.decode();
+      const ctx = document.createElement('canvas').getContext('2d')!;
+      ctx.drawImage(img, 0, 0);
+      return {
+        name: img.alt,
+        png: img.src.startsWith('data:image/png;'),
+        size: [img.width, img.height],
+        corner: Array.from(ctx.getImageData(0, 0, 1, 1).data),
+      };
     });
-    await img.decode();
-    const ctx = document.createElement('canvas').getContext('2d')!;
-    ctx.drawImage(img, 0, 0);
-    return {
-      name: img.alt,
-      png: img.src.startsWith('data:image/png;'),
-      size: [img.width, img.height],
-      corner: Array.from(ctx.getImageData(0, 0, 1, 1).data),
-    };
-  });
   expect(image).toEqual({
     name: expect.stringMatching(/^afterglow-v2-4-\d+\.png$/),
     png: true,
@@ -499,9 +534,12 @@ test('solve with patterns alone and respect the motion preference', async ({ pag
   await page.goto('./');
   const grid = page.getByRole('grid');
   const tiles = grid.getByRole('button');
+  const settings = page.getByRole('button', { name: 'Settings', exact: true });
+  await settings.click();
   const toggle = page.getByRole('checkbox', { name: 'Show tile patterns' });
   await expect(toggle).not.toBeChecked();
   await toggle.check();
+  await page.keyboard.press('Escape');
   await page.addStyleTag({ content: '[role=grid] button {background:gray!important}' });
   await page.getByText('Start game').click();
   const press = hasTouch ? 'tap' : 'click';
@@ -518,7 +556,9 @@ test('solve with patterns alone and respect the motion preference', async ({ pag
     const animation = await element.evaluate((node) => getComputedStyle(node).animationName);
     expect(animation === 'none').toBe(hasTouch);
   }
+  await settings.click();
   await toggle.uncheck();
+  await page.keyboard.press('Escape');
   await expect(tiles.first()).not.toHaveAccessibleName(/dot/);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
@@ -528,7 +568,9 @@ test('cached game reopens saved progress, Daily and challenge links offline', as
   context,
 }) => {
   await page.goto('./');
+  await page.getByRole('button', { name: 'Settings', exact: true }).click();
   await expect(page.getByText('Ready for offline play.')).toBeVisible({ timeout: 15000 });
+  await page.getByRole('button', { name: 'Close Settings' }).click();
   const manifest = await page.evaluate(async () => {
     const link = document.querySelector<HTMLLinkElement>('link[rel=manifest]')!;
     return (await fetch(link.href)).json();
@@ -546,7 +588,9 @@ test('cached game reopens saved progress, Daily and challenge links offline', as
   const saved = await tiles.evaluateAll((nodes) => nodes.map((node) => node.style.backgroundColor));
   await context.setOffline(true);
   await page.reload();
+  await page.getByRole('button', { name: 'Settings', exact: true }).click();
   await expect(page.getByText('Ready for offline play.')).toBeVisible();
+  await page.getByRole('button', { name: 'Close Settings' }).click();
   expect(
     await page.evaluate(async () => {
       const app = await (await fetch('./manifest.json')).json();
@@ -568,10 +612,12 @@ test('cached game reopens saved progress, Daily and challenge links offline', as
     await tiles.evaluateAll((nodes) => nodes.map((node) => node.style.backgroundColor)),
   ).toEqual(saved);
   await page.getByText('Undo', { exact: true }).click();
+  await page.getByText('More', { exact: true }).click();
   await page.getByText('Reset game').click();
   await page.getByLabel('Daily').check();
   await page.getByText('Start game').click();
   await expect(tiles).toHaveCount(25);
+  await page.getByText('More', { exact: true }).click();
   await page.getByText('Reset game').click();
   await page.goto('./?challenge=Zen%2Fv2-6-0');
   await page.getByText('Play Zen challenge Hard').click();
@@ -597,7 +643,36 @@ test('failed offline registration leaves play available', async ({ page }) => {
     }),
   );
   await page.goto('./');
+  await page.getByRole('button', { name: 'Settings', exact: true }).click();
   await expect(page.getByText(/Offline setup unavailable/)).toBeVisible();
+  await page.getByRole('button', { name: 'Close Settings' }).click();
   await page.getByText('Start game').click();
   await expect(page.getByText('Total moves: 0')).toBeVisible();
+});
+
+test('theme, pattern and motion preferences survive reload and Help returns focus', async ({
+  page,
+}) => {
+  await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'no-preference' });
+  await page.goto('./');
+  const button = (name: string) => page.getByRole('button', { name, exact: true });
+  await button('Theme: system. Switch to light').click();
+  await button('Theme: light. Switch to dark').click();
+  await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(33, 30, 53)');
+  await button('Settings').click();
+  await page.getByLabel('Reduce motion').check();
+  await page.getByLabel('Show tile patterns').check();
+  await page.reload();
+  await expect(button('Theme: dark. Switch to system')).toBeVisible();
+  await expect(page.getByRole('grid').getByRole('button').first()).toHaveAccessibleName(
+    /1 dot, 1 bar/,
+  );
+  await button('Help').focus();
+  await page.keyboard.press('Enter');
+  const help = page.getByRole('dialog', { name: 'How to play' });
+  await expect(help).toHaveCSS('animation-name', 'none');
+  await help.getByText('Keyboard shortcuts').click();
+  await expect(help.getByText('Move between tiles')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(button('Help')).toBeFocused();
 });
