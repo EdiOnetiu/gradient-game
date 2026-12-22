@@ -14,6 +14,10 @@ jobs:
   build:
     name: Validate and run browser tests
     runs-on: ubuntu-24.04
+    container:
+      # Match @playwright/test in package.json so all three browsers are preinstalled.
+      image: mcr.microsoft.com/playwright:v1.66.1-noble@sha256:6e51ecafc37cbc4a35e851b5610767561f89e7f0de7d2e91032b74a24f854199
+      options: --user 1001
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
@@ -25,7 +29,6 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run validate
-      - run: npx playwright install --with-deps chromium firefox webkit
       - run: npm run test:e2e
       - uses: actions/upload-pages-artifact@v5
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
