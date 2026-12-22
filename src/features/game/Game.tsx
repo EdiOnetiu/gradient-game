@@ -64,6 +64,7 @@ export default function Game({ offline }: { offline: string }) {
     const timer = window.setTimeout(() => setSummary(records(today())), midnight - Date.now());
     return () => window.clearTimeout(timer);
   }, [daily, phase, summary.today]);
+  const solvedToday = summary.last === summary.today;
   const best = summary.best[day ?? (daily ? summary.today : size)];
   const zen = mode === 'Zen';
   const moves = history.length;
@@ -187,7 +188,7 @@ export default function Game({ offline }: { offline: string }) {
         <div inert={pending !== null} className={styles.controls}>
           {challenge && (
             <button className={styles.start} onClick={(e) => request('challenge', e.currentTarget)}>
-              Play {challenge.mode} challenge{' '}
+              Play shared {challenge.mode} ·{' '}
               {challenge.puzzle?.day ?? levels.find(([n]) => n === challenge.size)?.[1]}
             </button>
           )}
@@ -313,10 +314,15 @@ export default function Game({ offline }: { offline: string }) {
             <div className={styles.controls}>
               <button
                 ref={startButton}
+                aria-describedby="mode-description"
                 className={!saved && !challenge ? styles.start : undefined}
                 onClick={(e) => request('start', e.currentTarget)}
               >
-                {saved ? 'Start a new game' : 'Start game'}
+                {daily && solvedToday
+                  ? 'Replay Daily'
+                  : saved
+                    ? 'Start new ' + mode
+                    : 'Start ' + mode}
               </button>
             </div>
           )}
@@ -364,10 +370,21 @@ export default function Game({ offline }: { offline: string }) {
               </Sheet>
             </>
           )}
-          {daily && phase === 'preview' && (
-            <p className={styles.description}>
-              One shared 5×5 puzzle per day. Changes at midnight UTC.
-              {summary.last && ` Last solved: ${summary.last}. Streak: ${summary.streak}.`}
+
+          {phase === 'preview' && (
+            <p id="mode-description" className={styles.description}>
+              {mode === 'Classic' && 'Use fewer swaps to score up to 1,000 points.'}
+              {zen && 'Play at your own pace without a score or move counter.'}
+              {daily && (
+                <>
+                  Everyone gets the same puzzle at midnight UTC. Classic scoring applies.
+                  {saved?.puzzle?.day === summary.today &&
+                    ' Today’s puzzle is in progress. Use Continue to resume.'}
+                  {summary.last &&
+                    (solvedToday ? ' Solved today.' : ' Last solved: ' + summary.last + '.')}
+                  {summary.last && ' Streak: ' + summary.streak + '.'}
+                </>
+              )}
             </p>
           )}
           {phase === 'preview' && !zen && best !== undefined && (
@@ -461,9 +478,11 @@ export default function Game({ offline }: { offline: string }) {
           }}
         >
           <p id="question">
-            {pending === 'start' || pending === 'challenge'
-              ? 'Replace your saved game and start a new one?'
-              : `You’ll lose ${moves} ${moves === 1 ? 'move' : 'moves'}. ${warning[pending]}`}
+            {pending === 'challenge'
+              ? `Replace your saved game with the shared ${challenge?.mode} challenge?`
+              : pending === 'start'
+                ? `Replace your saved game with a new ${mode} game?`
+                : `You’ll lose ${moves} ${moves === 1 ? 'move' : 'moves'}. ${warning[pending]}`}
           </p>
           <div className={styles.controls}>
             <button ref={cancelButton} onClick={cancel}>

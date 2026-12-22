@@ -51,7 +51,8 @@ as one date. Finishing an older game credits its original day.
 
 The **Continue** button above the board shows a snapshot of your unfinished
 game. It restores your moves, Undo history and hint costs on this browser.
-**Start a new game** asks before replacing the save. Reset and victory clear it. Classic and Zen share a
+Starting another puzzle or a shared challenge asks before replacing the save.
+Reset and victory clear it. Classic and Zen share a
 remembered difficulty. Daily always uses Medium.
 
 Preview shows the best Classic score for the selected difficulty or today's
@@ -75,7 +76,9 @@ and then offers text to copy manually. **Download PNG** saves the solved
 gradient at 2400 × 2400 pixels without controls or scores. On supported devices,
 **Share artwork** sends the same PNG through the system share sheet.
 
-Choose a mode and difficulty below the board, then select **Start game**.
+Choose a mode and difficulty below the board, then select **Start Classic**,
+**Start Zen** or **Start Daily**. After solving today’s puzzle, choose
+**Replay Daily** to try again. A shared link has its own **Play shared** button above the board.
 Open **Help** for scoring and keyboard controls. Select two tiles to swap
 them. The four corners stay locked. Select the same tile twice to cancel.
 When you finish, the tiles join and the locks disappear. **Play again** repeats
