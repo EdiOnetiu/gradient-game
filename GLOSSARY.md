@@ -20,7 +20,7 @@ The four corners are locked.
 
 **Solution** is the arrangement with every **tile** in its home **position**.
 
-**Attempt** is one run at solving a shuffled board. Start, Shuffle Tiles and Restart
+**Attempt** is one run at solving a shuffled board. Start, Shuffle Tiles, New puzzle and Restart
 each begin an attempt with zero **moves** and no **selection**.
 
 **Preview** is the solved board before Start or after Reset. The player
@@ -28,7 +28,7 @@ can inspect the gradient but cannot move **tiles** or shuffle it.
 
 **Victory** ends an **attempt** when the board matches the **solution**.
 The final **move** counts. The solved board and final count
-remain visible with the announcement until Reset or **Restart**.
+remain visible with the announcement until Reset, **Restart** or New puzzle.
 
 **Opening** is the arrangement of **tiles** at the start of an **attempt**.
 
@@ -64,6 +64,6 @@ counts toward the score.
 
 **Streak** counts consecutive solved **Daily** puzzle dates ending today or yesterday in UTC.
 
-**Challenge** is a link to a puzzle opening in a specific mode. Starting it begins a fresh attempt.
+**Challenge** is a link to a puzzle opening in a specific mode. Its read-only view shows the shared opening. Starting it begins a fresh attempt.
 
 **Tile patterns** are optional marks that travel with a tile. Dot counts increase across each solved row and bar counts increase down each solved column.

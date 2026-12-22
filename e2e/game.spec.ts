@@ -297,17 +297,24 @@ for (const [mode, level, size] of [
     await expect(page.getByRole('grid').locator('svg')).toHaveCount(0);
     await expect(page.getByText('Score breakdown')).toHaveCount(mode === 'Zen' ? 0 : 1);
     const reset = page.getByRole('button', { name: 'Reset game' });
+    const fresh = page.getByRole('button', { name: 'New puzzle' });
+    await expect(fresh).toHaveCount(mode === 'Daily' ? 0 : 1);
     const widths = await page
       .getByRole('region', { name: 'Completed puzzle' })
       .getByRole('button')
       .evaluateAll((nodes) => nodes.map((node) => node.getBoundingClientRect().width));
     expect(Math.abs(widths[0]! - widths[1]!)).toBeLessThan(1);
-    expect(Math.abs(widths[2]! - widths[3]!)).toBeLessThan(1);
+    const shareIndex = mode === 'Daily' ? 2 : 3;
+    expect(Math.abs(widths[shareIndex]! - widths[shareIndex + 1]!)).toBeLessThan(1);
     if (hasTouch) await reset.tap();
     else {
       await key('Tab');
       await expect(page.getByText('Play again', { exact: true })).toBeFocused();
       await key('Tab');
+      if (mode !== 'Daily') {
+        await expect(fresh).toBeFocused();
+        await key('Tab');
+      }
       await expect(reset).toBeFocused();
       await key('Enter');
     }
@@ -419,6 +426,13 @@ test('challenge links reproduce the opening and ask before replacing progress', 
   const link = await page.getByLabel('Share text').inputValue();
   expect(link).not.toContain('dev=');
   await page.goto(link);
+  await expect(tiles.nth(1)).toBeDisabled();
+  expect(await colors()).toEqual(opening);
+  await expect(page.getByRole('radio')).toHaveCount(0);
+  await page.getByText(/Keep my game/)[press]();
+  await expect(page.getByText('Total moves: 1', { exact: true })).toBeVisible();
+  expect(page.url()).not.toContain('challenge=');
+  await page.goto(link);
   const play = page.getByText('Play shared Classic · Easy');
   await play[press]();
   await expect(page.getByRole('dialog')).toContainText('shared Classic');
@@ -522,6 +536,10 @@ test('glides leave hit targets fixed and allow the next swap immediately', async
   hasTouch,
 }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('./?challenge=Classic%2Fv2-6-42');
+  await expect(page.getByRole('gridcell')).toHaveCount(36);
+  await page.getByText('Back to start').click();
+  await expect(page.getByText('Start Classic')).toBeFocused();
   await page.goto('./?challenge=Classic%2Fv2-6-42');
   await page.getByText('Play shared Classic · Hard').click();
   await page.addStyleTag({ content: '[data-face] { animation-play-state: paused !important }' });

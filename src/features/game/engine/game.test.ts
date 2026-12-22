@@ -41,7 +41,9 @@ test('the winning swap counts once and freezes play until reset', () => {
   const won = gameReducer(selected, { type: 'select', position: 2 });
   expect(won).toMatchObject({ phase: 'won', history: [[1, 2]], board: home, selected: null });
   expect(gameReducer(won, { type: 'select', position: 5 })).toBe(won);
-  expect(gameReducer(won, { type: 'shuffle', seed: 0 })).toBe(won);
+  expect(gameReducer(won, { type: 'shuffle', seed: 0 })).toEqual(
+    gameReducer(initialState, { type: 'start', seed: 1 }),
+  );
   expect(gameReducer(won, { type: 'start', seed: 0 })).toBe(won);
   expect(gameReducer(won, { type: 'reset' })).toEqual(initialState);
 });
