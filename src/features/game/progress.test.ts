@@ -1,5 +1,12 @@
 import { beforeEach, expect, test, vi } from 'vitest';
-import { challengeFromUrl, loadAttempt, recordBest, records } from './progress';
+import {
+  favorites,
+  updateFavorite,
+  challengeFromUrl,
+  loadAttempt,
+  recordBest,
+  records,
+} from './progress';
 
 beforeEach(() => localStorage.clear());
 
@@ -77,4 +84,32 @@ test('challenge links validate version, mode, size, seed and UTC date together',
     'Classic/v2-4-1/extra',
   ])
     expect(parse(bad)).toBeNull();
+});
+
+test('favorites preserve other artwork and refuse to overwrite corrupt storage', () => {
+  const original = { id: 'v2-5-42', size: 5, history: [] } as const;
+  const key = 'gradient-game.favorites.v1';
+  expect(updateFavorite(original)).toBe(true);
+  expect(updateFavorite(original)).toBe(true);
+  expect(favorites()).toEqual([original]);
+  for (const raw of [
+    '{',
+    '{}',
+    JSON.stringify([{ ...original, history: [[0, 1]] }]),
+    JSON.stringify([{ ...original, history: [[1, 2]] }]),
+  ]) {
+    localStorage.setItem(key, raw);
+    expect(favorites()).toBeNull();
+    expect(updateFavorite(original)).toBe(false);
+    expect(localStorage.getItem(key)).toBe(raw);
+  }
+  localStorage.clear();
+  const full = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+    throw new Error('full');
+  });
+  try {
+    expect(updateFavorite(original)).toBe(false);
+  } finally {
+    full.mockRestore();
+  }
 });

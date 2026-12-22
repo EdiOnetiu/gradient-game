@@ -498,6 +498,23 @@ test('download solved colors as a square PNG and copy a scored result', async ({
     size: [2400, 2400],
     corner: [53, 35, 111, 255],
   });
+  const save = page.getByRole('button', { name: 'Save favorite' });
+  await save.click();
+  await page.getByLabel('Fingerprint').check();
+  await expect(page.getByRole('img', { name: /Move fingerprint/ })).toBeVisible();
+  await save.click();
+  await save.click();
+  await page.reload();
+  await page.getByText('Favorites', { exact: true }).click();
+  await expect(page.getByText(/1 of 2 · Fingerprint/)).toBeVisible();
+  await page.getByRole('button', { name: 'Next', exact: true }).click();
+  await expect(page.getByText(/2 of 2 · Original/)).toBeVisible();
+  page.once('dialog', (dialog) => dialog.accept());
+  await page.getByRole('button', { name: 'Remove favorite' }).click();
+  await expect(page.getByText(/1 of 1 · Fingerprint/)).toBeVisible();
+  const file = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Download PNG' }).click();
+  expect((await file).suggestedFilename()).toMatch(/-fingerprint\.png$/);
 });
 
 test('glides leave hit targets fixed and allow the next swap immediately', async ({

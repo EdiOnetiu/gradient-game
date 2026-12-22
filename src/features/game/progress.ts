@@ -163,8 +163,14 @@ export function loadAttempt(): Game | null {
     return null;
   const game = puzzleAttempt(mode, id, day);
   if (!game) return null;
+  const board = replay(game, history, false);
+  if (!board) return null;
+  return { ...game, board, history, hints, undos, hint: activeHint ? hintFor(board) : null };
+}
+
+function replay(game: Game, history: unknown[], complete: boolean) {
   let board = game.board;
-  for (const pair of history) {
+  for (const [index, pair] of history.entries()) {
     if (
       !Array.isArray(pair) ||
       pair.length !== 2 ||
@@ -173,9 +179,9 @@ export function loadAttempt(): Game | null {
     )
       return null;
     board = swap(board, pair[0], pair[1]);
-    if (isSolved(board)) return null;
+    if (isSolved(board) !== (complete && index === history.length - 1)) return null;
   }
-  return { ...game, board, history, hints, undos, hint: activeHint ? hintFor(board) : null };
+  return board;
 }
 
 export function syncProgress(game: Game, score: number | null, report: (failed: boolean) => void) {
@@ -183,4 +189,42 @@ export function syncProgress(game: Game, score: number | null, report: (failed: 
   const saved = saveAttempt(game);
   const recorded = score === null || recordBest(game.puzzle?.day ?? String(game.size), score);
   report(!saved || !recorded);
+}
+
+export type Artwork = { id: string; size: Game['size']; history: Game['history'] };
+const favoritesKey = 'gradient-game.favorites.v1';
+
+export function favorites(): Artwork[] | null {
+  try {
+    const saved: unknown = JSON.parse(localStorage.getItem(favoritesKey) ?? '[]');
+    if (!Array.isArray(saved)) return null;
+    const items: Artwork[] = [];
+    for (const entry of saved) {
+      const { id, history } = entry ?? {};
+      const game = puzzleAttempt('Classic', id);
+      if (!game || !Array.isArray(history) || (history.length && !replay(game, history, true)))
+        return null;
+      items.push({ id, size: game.size, history });
+    }
+    return items;
+  } catch {
+    return null;
+  }
+}
+
+export function updateFavorite(item: Artwork, remove = false) {
+  const items = favorites();
+  if (!items) return false;
+  const history = JSON.stringify(item.history);
+  const index = items.findIndex(
+    (other) => other.id === item.id && JSON.stringify(other.history) === history,
+  );
+  if (remove) {
+    if (index < 0) return true;
+    items.splice(index, 1);
+  } else {
+    if (index >= 0) return true;
+    items.unshift(item);
+  }
+  return write(favoritesKey, items.length ? items : null);
 }
