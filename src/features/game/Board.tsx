@@ -24,6 +24,18 @@ interface BoardProps {
   firstMovable: Ref<HTMLButtonElement>;
 }
 
+export function Marks({ dots, bars }: { dots: number; bars: number }) {
+  return (
+    <svg className={styles.marks} viewBox="0 0 32 20" aria-hidden="true">
+      {Array.from({ length: dots }, (_, i) => (
+        <circle key={i} cx={16 + (i - (dots - 1) / 2) * 5} cy="5" r="2" />
+      ))}
+      {Array.from({ length: bars }, (_, i) => (
+        <rect key={i} x={14.5 + (i - (bars - 1) / 2) * 5} y="10" width="3" height="7" rx="1" />
+      ))}
+    </svg>
+  );
+}
 export default function Board({
   hint,
   size,
@@ -185,23 +197,7 @@ export default function Board({
               : '';
             const face = (
               <>
-                {patterns && (
-                  <svg className={styles.marks} viewBox="0 0 32 20" aria-hidden="true">
-                    {Array.from({ length: dots }, (_, i) => (
-                      <circle key={i} cx={16 + (i - (dots - 1) / 2) * 5} cy="5" r="2" />
-                    ))}
-                    {Array.from({ length: bars }, (_, i) => (
-                      <rect
-                        key={i}
-                        x={14.5 + (i - (bars - 1) / 2) * 5}
-                        y="10"
-                        width="3"
-                        height="7"
-                        rx="1"
-                      />
-                    ))}
-                  </svg>
-                )}
+                {patterns && <Marks dots={dots} bars={bars} />}
                 {showNumbers && <span data-number="">{id + 1}</span>}
               </>
             );

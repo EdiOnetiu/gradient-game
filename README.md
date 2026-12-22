@@ -56,7 +56,9 @@ Reset and victory clear it. Classic and Zen share a
 remembered difficulty. Daily always uses Medium.
 
 Preview shows the best Classic score for the selected difficulty or today's
-Daily best. Replays count, and only higher scores replace a best. Zen keeps
+Daily best. After a solve, Daily shows the finished artwork and **Completed today**.
+**Restart Daily** asks before replacing an unfinished attempt at today's puzzle.
+Replays count, and only higher scores replace a best. Zen keeps
 no scores. Clearing site data removes these local records and progress.
 If browser storage is blocked or full, play can continue without saving.
 
@@ -104,9 +106,9 @@ panel and win animations.
 - **Drag** a movable tile onto another to swap them in one move. Release
   outside the board, over a gap or on a locked corner to cancel. On touch
   screens, start scrolling outside the movable tiles.
-- **Settings → Show tile patterns** adds marks and spoken counts to the tiles. Arrange
+- **Settings → Show tile patterns → On** adds marks and spoken counts to the tiles. Arrange
   dots in increasing order from left to right and bars from top to bottom.
-  Toggle patterns at any time without changing your attempt or score.
+  Open **How to read a tile** for a visual example. Toggle patterns at any time without changing your attempt or score.
 
 - **Keyboard** — Tab enters and leaves the board. Arrow keys move focus.
   Home and End go to the ends of the current row. Enter or Space selects

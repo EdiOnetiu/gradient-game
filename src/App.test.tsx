@@ -243,12 +243,16 @@ test('Daily preview rolls over at midnight UTC without a reload', () => {
   vi.useFakeTimers();
   try {
     vi.setSystemTime(new Date('2026-12-31T23:59:59Z'));
+    localStorage.setItem('gradient-game.daily', '2026-12-31');
     render(<App />);
     fireEvent.click(screen.getByLabelText('Daily'));
+    expect(screen.getByText('Completed today')).toBeVisible();
     expect(screen.getByText('31 December 2026 UTC')).toHaveAttribute('datetime', '2026-12-31');
     act(() => {
       vi.advanceTimersByTime(1000);
     });
+    expect(screen.queryByText('Completed today')).toBeNull();
+    expect(screen.getByText('Start Daily')).toBeVisible();
     expect(screen.getByText('1 January 2027 UTC')).toHaveAttribute('datetime', '2027-01-01');
   } finally {
     vi.useRealTimers();
@@ -329,6 +333,9 @@ test('Continue keeps the Daily opening, date and assistance after undo to zero',
     const resumed = render(<App />);
     click('Daily');
     expect(screen.getByText(/Today’s puzzle is in progress/)).toBeVisible();
+    click('Restart Daily');
+    expect(screen.getByRole('dialog')).toHaveTextContent('replace your saved progress');
+    click('Cancel');
     resumed.unmount();
     vi.setSystemTime(new Date('2027-01-01T00:00:00Z'));
     render(<App />);
