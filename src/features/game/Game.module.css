@@ -331,6 +331,21 @@ body {
   border-radius: 16px;
 }
 
+.finish .difficulty {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
+  margin-top: 12px;
+}
+.print canvas {
+  display: block;
+  width: 100%;
+  margin: 12px auto;
+  border-radius: 10px;
+}
+.panel details .controls {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
+  margin-top: 8px;
+}
+
 .difficulty + .difficulty {
   margin-top: 8px;
 }
@@ -338,7 +353,7 @@ body {
 .difficulty + .controls {
   margin-top: 12px;
 }
-.difficulty input[name='mode'] + span {
+.difficulty input:is([name='mode'], [name='artwork']) + span {
   display: flex;
   align-items: center;
   gap: 4px;
@@ -412,7 +427,7 @@ body {
   outline-offset: 1px;
 }
 
-.difficulty input[name='mode']:checked + span::before,
+.difficulty input:is([name='mode'], [name='artwork']):checked + span::before,
 .difficulty input:checked + span small::before {
   content: '✓ ';
 }

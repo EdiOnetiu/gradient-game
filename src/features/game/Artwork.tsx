@@ -1,0 +1,162 @@
+import { useEffect, useRef, useState } from 'react';
+import { afterglow } from './engine/afterglow';
+import { favorites, updateFavorite, type Artwork } from './progress';
+import styles from './Game.module.css';
+
+export function artwork({ size, history }: Artwork, pixels = 2400) {
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = pixels;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) throw Error('Canvas unavailable');
+  const side = canvas.width / size;
+  afterglow[size].forEach((color, i) => {
+    ctx.fillStyle = 'rgb(' + color.join(',') + ')';
+    ctx.fillRect((i % size) * side, Math.floor(i / size) * side, side, side);
+  });
+  if (!history.length) return canvas;
+  ctx.scale(side, side);
+  ctx.lineCap = 'round';
+  history.forEach(([a, b], i) => {
+    const x = (a % size) + 0.5,
+      y = Math.floor(a / size) + 0.5;
+    const u = (b % size) + 0.5,
+      v = Math.floor(b / size) + 0.5;
+    const dx = u - x,
+      dy = v - y,
+      len = Math.hypot(dx, dy);
+    const bend = (0.34 + (0.32 * i) / history.length) / len;
+    const midX = (x + u) / 2 - dy * bend,
+      midY = (y + v) / 2 + dx * bend;
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.quadraticCurveTo(midX, midY, u, v);
+    ctx.lineWidth = 0.043;
+    ctx.strokeStyle = 'rgba(36,20,71,.27)';
+    ctx.stroke();
+    ctx.lineWidth = 0.022;
+    ctx.strokeStyle = 'rgba(255,251,226,' + (0.72 + (0.28 * i) / history.length) + ')';
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(x, y, 0.044, 0, Math.PI * 2);
+    ctx.fillStyle = '#fffae5';
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(u, v, 0.082, 0, Math.PI * 2);
+    ctx.lineWidth = 0.021;
+    ctx.strokeStyle = '#fffae5';
+    ctx.stroke();
+  });
+  return canvas;
+}
+export function filename({ id, history }: Artwork) {
+  return 'afterglow-' + id + (history.length ? '-fingerprint' : '') + '.png';
+}
+export function download(item: Artwork) {
+  try {
+    const canvas = artwork(item);
+    const a = document.createElement('a');
+    a.download = filename(item);
+    a.href = canvas.toDataURL('image/png');
+    if (a.href === 'data:,') throw Error('PNG unavailable');
+    a.click();
+    return 'PNG requested.';
+  } catch {
+    return 'Could not create PNG.';
+  }
+}
+
+export function Preview({ item }: { item: Artwork }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const { id, size, history } = item;
+  useEffect(() => {
+    const node = ref.current!;
+    try {
+      node.replaceChildren(artwork({ id, size, history }, 720));
+    } catch {
+      node.textContent = 'Preview unavailable.';
+    }
+  }, [id, size, history]);
+  return (
+    <div
+      ref={ref}
+      className={styles.print}
+      role="img"
+      aria-label={
+        history.length ? 'Move fingerprint with ' + history.length + ' swaps' : 'Original gradient'
+      }
+    />
+  );
+}
+
+export function Favorites() {
+  const summary = useRef<HTMLElement>(null);
+  const [items, setItems] = useState<Artwork[] | null>([]);
+  const [index, setIndex] = useState(0);
+  const [notice, setNotice] = useState('');
+  const item = items?.[index];
+  return (
+    <details
+      onToggle={(e) => {
+        if (e.currentTarget.open) {
+          setItems(favorites());
+          setIndex(0);
+          setNotice('');
+        } else setItems([]);
+      }}
+    >
+      <summary ref={summary}>Favorites</summary>
+      {!items ? (
+        <p>Could not read favorites in this browser.</p>
+      ) : !item ? (
+        <p>Save artwork after solving a puzzle to see it here.</p>
+      ) : (
+        <>
+          <p aria-live="polite">
+            {index + 1} of {items.length} · {item.history.length ? 'Fingerprint' : 'Original'} ·{' '}
+            {item.size}×{item.size}
+          </p>
+          <Preview item={item} />
+          {items.length > 1 && (
+            <div className={styles.controls}>
+              <button
+                onClick={() => {
+                  setIndex((index + items.length - 1) % items.length);
+                  setNotice('');
+                }}
+              >
+                Previous
+              </button>
+              <button
+                onClick={() => {
+                  setIndex((index + 1) % items.length);
+                  setNotice('');
+                }}
+              >
+                Next
+              </button>
+            </div>
+          )}
+          <div className={styles.controls}>
+            <button onClick={() => setNotice(download(item))}>Download PNG</button>
+            <button
+              onClick={() => {
+                if (!window.confirm('Remove this favorite from this browser?')) return;
+                if (!updateFavorite(item, true)) {
+                  setNotice('Could not remove favorite.');
+                  return;
+                }
+                setItems(favorites());
+                setIndex(0);
+                summary.current?.focus();
+                setNotice('Favorite removed.');
+              }}
+            >
+              Remove favorite
+            </button>
+          </div>
+        </>
+      )}
+      <p aria-live="polite">{notice}</p>
+    </details>
+  );
+}

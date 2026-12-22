@@ -1,29 +1,9 @@
 import { useState } from 'react';
-import { afterglow, type Size } from './engine/afterglow';
+import { artwork, download, filename, Preview } from './Artwork';
+import { updateFavorite } from './progress';
 import type { initialState } from './engine/game';
 import Icon from './Icon';
 import styles from './Game.module.css';
-
-function artwork(size: Size) {
-  const canvas = document.createElement('canvas');
-  canvas.width = canvas.height = 2400;
-  const ctx = canvas.getContext('2d');
-  if (!ctx) throw Error('Canvas unavailable');
-  const side = canvas.width / size;
-  afterglow[size].forEach((color, i) => {
-    ctx.fillStyle = 'rgb(' + color.join(',') + ')';
-    ctx.fillRect((i % size) * side, Math.floor(i / size) * side, side, side);
-  });
-  return canvas;
-}
-function download(size: Size, id: string) {
-  const canvas = artwork(size);
-  const a = document.createElement('a');
-  a.download = 'afterglow-' + id + '.png';
-  a.href = canvas.toDataURL('image/png');
-  if (a.href === 'data:,') throw Error('PNG unavailable');
-  a.click();
-}
 
 export default function Share({
   game,
@@ -32,11 +12,13 @@ export default function Share({
   game: typeof initialState;
   score: number | null;
 }) {
+  const [fingerprint, setFingerprint] = useState(false);
   const [notice, setNotice] = useState('');
   const [manual, setManual] = useState('');
   const { puzzle, mode, size, phase, history, hints, undos } = game;
   if (!puzzle) return null;
   const { id, day } = puzzle;
+  const item = { id, size, history: fingerprint ? history : [] };
   const url = new URL(location.pathname, location.origin);
   url.searchParams.set('challenge', day ? mode + '/' + id + '/' + day : mode + '/' + id);
   const title = 'Gradient Game · ' + mode + ' ' + (day ?? size + '×' + size);
@@ -73,10 +55,10 @@ export default function Share({
     setNotice('');
     try {
       const blob = await new Promise<Blob | null>((resolve) =>
-        artwork(size).toBlob(resolve, 'image/png'),
+        artwork(item).toBlob(resolve, 'image/png'),
       );
       if (!blob) throw Error('PNG unavailable');
-      const files = [new File([blob], 'afterglow-' + id + '.png', { type: 'image/png' })];
+      const files = [new File([blob], filename(item), { type: 'image/png' })];
       if (navigator.canShare({ files })) {
         await navigator.share({ files, title });
         return;
@@ -89,6 +71,33 @@ export default function Share({
 
   return (
     <>
+      {phase === 'won' && (
+        <>
+          <fieldset className={styles.difficulty}>
+            <legend>Artwork style</legend>
+            {['Original', 'Fingerprint'].map((label, i) => (
+              <label key={label}>
+                <input
+                  type="radio"
+                  name="artwork"
+                  checked={fingerprint === (i === 1)}
+                  onChange={() => {
+                    setFingerprint(i === 1);
+                    setNotice('');
+                  }}
+                />
+                <span>{label}</span>
+              </label>
+            ))}
+          </fieldset>
+          {fingerprint && (
+            <>
+              <Preview item={item} />
+              <p>Each arc traces a swap from dot to ring. Undone swaps are left out.</p>
+            </>
+          )}
+        </>
+      )}
       <div className={styles.controls}>
         <button onClick={() => share()}>
           <Icon name="share" />
@@ -106,18 +115,20 @@ export default function Share({
                 Share artwork
               </button>
             )}
-            <button
-              onClick={() => {
-                try {
-                  download(size, id);
-                  setNotice('PNG requested.');
-                } catch {
-                  setNotice('Could not create PNG.');
-                }
-              }}
-            >
+            <button onClick={() => setNotice(download(item))}>
               <Icon name="download" />
               Download PNG
+            </button>
+            <button
+              onClick={() =>
+                setNotice(
+                  updateFavorite(item)
+                    ? 'Saved to Favorites on the start screen.'
+                    : 'Could not save this favorite. Download the PNG to keep it.',
+                )
+              }
+            >
+              Save favorite
             </button>
           </>
         )}

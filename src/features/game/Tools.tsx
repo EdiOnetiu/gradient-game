@@ -100,8 +100,8 @@ export default function Tools({
         <details>
           <summary>Local saves</summary>
           <p>
-            This browser keeps one unfinished puzzle, best results and preferences. Clearing site
-            data removes them. Resetting or solving clears the current attempt.
+            This browser keeps one unfinished puzzle, best results, favorites and preferences.
+            Clearing site data removes them. Resetting or solving clears the current attempt.
           </p>
         </details>
       </Sheet>

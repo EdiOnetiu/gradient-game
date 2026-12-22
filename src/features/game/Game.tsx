@@ -18,6 +18,7 @@ import Icon from './Icon';
 import Share from './Share';
 import { afterglow } from './engine/afterglow';
 import Board from './Board';
+import { Favorites } from './Artwork';
 
 const levels = [
   [4, 'Easy'],
@@ -392,6 +393,7 @@ export default function Game({ offline }: { offline: string }) {
               {daily ? "Today's best" : 'Personal best'}: {best}/1000
             </p>
           )}
+          {phase === 'preview' && <Favorites />}
         </div>
       </div>
       {(saveFailed || settingsFailed) && (

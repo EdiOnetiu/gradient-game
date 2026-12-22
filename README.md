@@ -76,6 +76,13 @@ and then offers text to copy manually. **Download PNG** saves the solved
 gradient at 2400 × 2400 pixels without controls or scores. On supported devices,
 **Share artwork** sends the same PNG through the system share sheet.
 
+Choose **Original** for the plain gradient or **Fingerprint** to draw an arc
+from the first tile of each swap to the second. Undo removes that swap from
+the drawing. **Save favorite** keeps the selected style in this browser or
+installed app. Fingerprints store the swaps locally. Open **Favorites** on
+the start screen to browse, download or remove saved artwork. Clearing site
+data removes favorites, so download a PNG to keep a separate copy.
+
 Choose a mode and difficulty below the board, then select **Start Classic**,
 **Start Zen** or **Start Daily**. After solving today’s puzzle, choose
 **Replay Daily** to try again. A shared link has its own **Play shared** button above the board.
