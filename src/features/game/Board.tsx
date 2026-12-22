@@ -41,6 +41,35 @@ export default function Board({
   const [drag, setDrag] = useState<{ from: number; to: number | null } | null>(null);
 
   const grid = useRef<HTMLDivElement>(null);
+  const previous = useRef(board);
+  const dropped = useRef<number | null>(null);
+  useLayoutEffect(() => {
+    const old = previous.current;
+    previous.current = board;
+    const skip = dropped.current;
+    dropped.current = null;
+    if (old === board || phase === 'preview') return;
+    const changed = board.flatMap((id, i) => (old[i] === id ? [] : [i]));
+    if (changed.length !== 2) return;
+
+    // Keep focus and hit testing on the stationary buttons.
+    const buttons = grid.current!.querySelectorAll('button');
+    const faces = changed
+      .filter((i) => i !== skip)
+      .map((i) => {
+        const face = buttons[i]!.querySelector<HTMLElement>('[data-face]')!;
+        const from = old.indexOf(board[i]!);
+        face.style.setProperty('--dx', String((from % size) - (i % size)));
+        face.style.setProperty('--dy', String(Math.floor(from / size) - Math.floor(i / size)));
+        face.dataset.glide = '';
+        const clear = () => delete face.dataset.glide;
+        const animation = face.getAnimations?.()[0];
+        if (animation) void animation.finished.then(clear, clear);
+        else clear();
+        return clear;
+      });
+    return () => faces.forEach((clear) => clear());
+  }, [board, phase, size, selected, drag]);
   useEffect(() => {
     const board = grid.current!;
     // A fast touch drag can start a browser fling that swallows the next tap.
@@ -87,7 +116,10 @@ export default function Board({
         Math.max(0, Math.min(top, window.innerHeight - rect.height)) + 'px',
       );
       if (drag?.to !== to) setDrag({ from, to });
-    } else if (to !== null) onSelect(to, from);
+    } else if (to !== null) {
+      dropped.current = to;
+      onSelect(to, from);
+    }
   }
 
   const suggested = useRef<HTMLButtonElement>(null);
@@ -170,7 +202,7 @@ export default function Board({
                     ))}
                   </svg>
                 )}
-                {showNumbers && <span>{id + 1}</span>}
+                {showNumbers && <span data-number="">{id + 1}</span>}
               </>
             );
             const locked = isLocked(position, size);
@@ -221,7 +253,9 @@ export default function Board({
                       {face}
                     </i>
                   ) : (
-                    face
+                    <span key={id} data-face="">
+                      {face}
+                    </span>
                   )}
                   {phase !== 'won' && (locked || selected === position) && (
                     <svg

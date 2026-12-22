@@ -86,8 +86,10 @@ the same opening. Classic and Daily show a score breakdown. Zen leaves the
 artwork unscored.
 
 The theme button cycles through System, Light and Dark. **Settings** stores
-your theme, pattern and motion preferences in this browser. Reduced motion
-in either Settings or your operating system turns off panel and win animations.
+your theme, pattern and motion preferences in this browser. Tiles glide for
+300 ms after a swap or Undo. You can make your next move immediately.
+Reduced motion in Settings or your operating system turns off the glide,
+panel and win animations.
 
 - **Drag** a movable tile onto another to swap them in one move. Release
   outside the board, over a gap or on a locked corner to cancel. On touch
