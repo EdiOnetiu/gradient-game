@@ -16,7 +16,7 @@ test('start, swap two movable tiles, and reset the original board', async () => 
   expect(original[0]).toBe('rgb(53, 35, 111)');
   expect(original[3]).toBe('rgb(218, 52, 102)');
   expect(original[15]).toBe('rgb(255, 213, 114)');
-  await user.click(screen.getByText('Start game'));
+  await user.click(screen.getByText('Start Classic'));
   const shuffled = colors();
   expect([...shuffled].sort()).toEqual([...original].sort());
   for (const i of [0, 3, 12, 15]) expect(shuffled[i]).toBe(original[i]);
@@ -28,7 +28,7 @@ test('start, swap two movable tiles, and reset the original board', async () => 
   await user.click(screen.getByText('Reset game'));
   await user.click(screen.getByText('Confirm reset'));
   expect(colors()).toEqual(original);
-  expect(screen.getByText('Start game')).toBeInTheDocument();
+  expect(screen.getByText('Start Classic')).toBeInTheDocument();
 });
 
 function solve(tiles: HTMLButtonElement[], target: string[]) {
@@ -55,7 +55,7 @@ test('solving announces the final count once and leaves an inspectable solution'
   const colors = () => tiles.map((tile) => tile.style.backgroundColor);
   const target = colors();
   const status = screen.getByRole('status');
-  fireEvent.click(screen.getByText('Start game'));
+  fireEvent.click(screen.getByText('Start Classic'));
   for (let attempt = 0; attempt < 2; attempt++) {
     const moves = solve(tiles, target);
     expect(screen.getByRole('status')).toBe(status);
@@ -80,7 +80,7 @@ test('solving announces the final count once and leaves an inspectable solution'
 test('one live region describes tile actions', () => {
   render(<App />);
   const status = screen.getByRole('status');
-  fireEvent.click(screen.getByText('Start game'));
+  fireEvent.click(screen.getByText('Start Classic'));
   const tile = screen.getByRole('button', {
     name: /Row 1, column 2, red \d+, green \d+, blue \d+/,
   });
@@ -99,7 +99,7 @@ test('one live region describes tile actions', () => {
 test('locked corners ignore clicks and a repeated click cancels selection', () => {
   const { container } = render(<App />);
   const tiles = container.querySelectorAll<HTMLButtonElement>('[role=gridcell] button');
-  fireEvent.click(screen.getByText('Start game'));
+  fireEvent.click(screen.getByText('Start Classic'));
   fireEvent.click(tiles.item(1));
   for (const i of [0, 3, 12, 15]) {
     expect(tiles.item(i)).toHaveAccessibleName(/locked/);
@@ -126,7 +126,7 @@ test('Undo returns to the opening and Restart restores the latest opening', asyn
   const tiles = screen.getAllByRole('gridcell').map((cell) => cell.querySelector('button')!);
   const colors = () => tiles.map((tile) => tile.style.backgroundColor);
   const click = (name: string) => user.click(screen.getByText(name));
-  await click('Start game');
+  await click('Start Classic');
   await user.click(tiles[1]!);
   await click('Shuffle Tiles');
   const opening = colors();
@@ -173,7 +173,7 @@ test('development numbers follow tiles through swaps and Undo', () => {
         .slice(0, 6)
         .map((cell) => Number(cell.textContent));
     expect(row()).toEqual([1, 2, 3, 4, 5, 6]);
-    fireEvent.click(screen.getByText('Start game'));
+    fireEvent.click(screen.getByText('Start Classic'));
     expect(row()).toEqual([1, 32, 24, 26, 28, 6]);
     expect(screen.getByText('Seed: v2-6-0')).toBeVisible();
     fireEvent.click(screen.getByText('32'));
@@ -202,7 +202,7 @@ test('Classic offers a suggested swap and charges two moves for it', () => {
       container.querySelectorAll<HTMLButtonElement>('[role=gridcell] button'),
     );
     const target = tiles.map((t) => t.style.backgroundColor);
-    fireEvent.click(screen.getByText('Start game'));
+    fireEvent.click(screen.getByText('Start Classic'));
     fireEvent.click(screen.getByText('Hint'));
     expect(tiles[1]).toHaveFocus();
     expect(screen.getAllByRole('button', { name: /hinted/ })).toHaveLength(2);
@@ -223,7 +223,7 @@ test('Zen leaves counters out of actions and victory', () => {
   const tiles = Array.from(container.querySelectorAll<HTMLButtonElement>('[role=gridcell] button'));
   const target = tiles.map((t) => t.style.backgroundColor);
   const click = (label: string) => fireEvent.click(screen.getByText(label));
-  click('Start game');
+  click('Start Zen');
   click('Hint');
   fireEvent.click(tiles[1]!);
   fireEvent.click(tiles[2]!);
@@ -263,7 +263,7 @@ test('Daily starts by UTC date and keeps its date through a midnight restart', (
     );
     const colors = () => tiles.map((t) => t.style.backgroundColor);
     const target = colors();
-    click('Start game');
+    click('Start Daily');
     expect(screen.queryByText('Shuffle Tiles')).toBeNull();
     const opening = colors();
     vi.setSystemTime(new Date('2027-01-01T00:00:00Z'));
@@ -274,7 +274,7 @@ test('Daily starts by UTC date and keeps its date through a midnight restart', (
     expect(screen.getByRole('status')).toHaveTextContent('Score: 1000/1000');
     click('Reset game');
     expect(screen.getByText(/Last solved: 2026-12-31/)).toBeVisible();
-    click('Start game');
+    click('Start Daily');
     expect(colors()).not.toEqual(opening);
     expect(screen.getByText('1 January 2027 UTC')).toBeVisible();
   } finally {
@@ -294,7 +294,7 @@ test('Daily remains playable when browser storage is blocked', () => {
       container.querySelectorAll<HTMLButtonElement>('[role=gridcell] button'),
     );
     const target = tiles.map((t) => t.style.backgroundColor);
-    fireEvent.click(screen.getByText('Start game'));
+    fireEvent.click(screen.getByText('Start Daily'));
     expect(screen.getByRole('alert')).toHaveTextContent('save your progress');
     solve(tiles, target);
     expect(screen.getByRole('status')).toHaveTextContent('Score: 1000/1000');
@@ -315,17 +315,21 @@ test('Continue keeps the Daily opening, date and assistance after undo to zero',
     click('Classic');
     expect(screen.getByLabelText(/Hard/)).toBeChecked();
     click('Daily');
-    click('Start game');
+    click('Start Daily');
     click('Hint');
     const pair = screen.getAllByRole('button', { name: /hinted/ });
     pair.forEach((button) => fireEvent.click(button));
     click('Undo');
     click('Hint');
     first.unmount();
+    const resumed = render(<App />);
+    click('Daily');
+    expect(screen.getByText(/Today’s puzzle is in progress/)).toBeVisible();
+    resumed.unmount();
     vi.setSystemTime(new Date('2027-01-01T00:00:00Z'));
     render(<App />);
     expect(screen.getByLabelText(/Hard/)).toBeChecked();
-    click('Start a new game');
+    click('Start new Classic');
     click('Cancel');
     click(/Continue Daily 2026-12-31/);
     expect(screen.getByText('Hints: 2')).toBeVisible();
@@ -345,7 +349,7 @@ test('Classic replays improve the best only for their difficulty', () => {
   const tiles = Array.from(container.querySelectorAll<HTMLButtonElement>('[role=gridcell] button'));
   const target = tiles.map((t) => t.style.backgroundColor);
   const click = (label: string) => fireEvent.click(screen.getByText(label));
-  click('Start game');
+  click('Start Classic');
   click('Hint');
   solve(tiles, target);
   click('Play again');
@@ -373,7 +377,7 @@ test('native sharing respects cancellation and falls back to copying an unscored
       container.querySelectorAll<HTMLButtonElement>('[role=gridcell] button'),
     );
     const target = tiles.map((t) => t.style.backgroundColor);
-    fireEvent.click(screen.getByText('Start game'));
+    fireEvent.click(screen.getByText('Start Zen'));
     fireEvent.click(screen.getByText('Share puzzle'));
     await Promise.resolve();
     expect(writeText).not.toHaveBeenCalled();
