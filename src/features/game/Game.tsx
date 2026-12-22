@@ -55,7 +55,9 @@ export default function Game({ offline }: { offline: string }) {
   const [game, dispatch] = useReducer(gameReducer, freeSize, (size) =>
     gameReducer(initialState, { type: 'difficulty', size }),
   );
-  const { mode, size, puzzle, board, selected, history, hint, hints, undos, phase } = game;
+  const { phase } = game;
+  const setup = phase === 'preview' && !challenge;
+  const { mode, size, puzzle, board, selected, history, hint, hints, undos } = challenge ?? game;
   const daily = mode === 'Daily';
   const day = puzzle?.day;
   const [summary, setSummary] = useState(() => records(today()));
@@ -185,12 +187,28 @@ export default function Game({ offline }: { offline: string }) {
           setSettingsFailed(!savePreferences(next));
         }}
       />
+      {challenge && (
+        <p className={styles.goal}>
+          Shared {mode} challenge · {size}×{size}
+          {day && ' · ' + day + ' UTC'}
+        </p>
+      )}
       {phase === 'preview' && (saved || challenge) && (
         <div inert={pending !== null} className={styles.controls}>
           {challenge && (
             <button className={styles.start} onClick={(e) => request('challenge', e.currentTarget)}>
               Play shared {challenge.mode} ·{' '}
               {challenge.puzzle?.day ?? levels.find(([n]) => n === challenge.size)?.[1]}
+            </button>
+          )}
+          {challenge && !saved && (
+            <button
+              onClick={() => {
+                clearChallenge();
+                focusAfter.current = 'start';
+              }}
+            >
+              Back to start
             </button>
           )}
           {saved && (
@@ -220,13 +238,13 @@ export default function Game({ offline }: { offline: string }) {
                   />
                 ))}
               </span>
-              Continue {saved.mode}{' '}
-              {saved.puzzle?.day ?? levels.find(([n]) => n === saved.size)?.[1]}
+              {challenge ? 'Keep my game · ' : 'Continue '}
+              {saved.mode} {saved.puzzle?.day ?? levels.find(([n]) => n === saved.size)?.[1]}
             </button>
           )}
         </div>
       )}
-      {daily ? (
+      {challenge ? null : daily ? (
         <p className={styles.goal}>
           Daily ·{' '}
           <time dateTime={day ?? summary.today}>
@@ -263,7 +281,7 @@ export default function Game({ offline }: { offline: string }) {
         />
 
         <div className={styles.panel}>
-          {phase === 'preview' && (
+          {setup && (
             <fieldset className={styles.difficulty}>
               <legend>Mode</legend>
               {modes.map((name) => (
@@ -284,7 +302,7 @@ export default function Game({ offline }: { offline: string }) {
               ))}
             </fieldset>
           )}
-          {phase === 'preview' && !daily && (
+          {setup && !daily && (
             <fieldset className={styles.difficulty}>
               <legend>Difficulty</legend>
               {levels.map(([n, label]) => (
@@ -311,12 +329,12 @@ export default function Game({ offline }: { offline: string }) {
             </fieldset>
           )}
 
-          {phase === 'preview' && (
+          {setup && (
             <div className={styles.controls}>
               <button
                 ref={startButton}
                 aria-describedby="mode-description"
-                className={!saved && !challenge ? styles.start : undefined}
+                className={!saved ? styles.start : undefined}
                 onClick={(e) => request('start', e.currentTarget)}
               >
                 {daily && solvedToday
@@ -372,7 +390,7 @@ export default function Game({ offline }: { offline: string }) {
             </>
           )}
 
-          {phase === 'preview' && (
+          {setup && (
             <p id="mode-description" className={styles.description}>
               {mode === 'Classic' && 'Use fewer swaps to score up to 1,000 points.'}
               {zen && 'Play at your own pace without a score or move counter.'}
@@ -388,12 +406,12 @@ export default function Game({ offline }: { offline: string }) {
               )}
             </p>
           )}
-          {phase === 'preview' && !zen && best !== undefined && (
+          {setup && !zen && best !== undefined && (
             <p className={styles.description}>
               {daily ? "Today's best" : 'Personal best'}: {best}/1000
             </p>
           )}
-          {phase === 'preview' && <Favorites />}
+          {setup && <Favorites />}
         </div>
       </div>
       {(saveFailed || settingsFailed) && (
@@ -436,6 +454,12 @@ export default function Game({ offline }: { offline: string }) {
               <Icon name="play" />
               Play again
             </button>
+            {!daily && (
+              <button onClick={() => perform('shuffle')}>
+                <Icon name="shuffle" />
+                New puzzle
+              </button>
+            )}
             <button onClick={() => perform('reset')}>
               <Icon name="home" />
               Reset game

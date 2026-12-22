@@ -224,6 +224,7 @@ test('Zen leaves counters out of actions and victory', () => {
   const target = tiles.map((t) => t.style.backgroundColor);
   const click = (label: string) => fireEvent.click(screen.getByText(label));
   click('Start Zen');
+  const opening = tiles.map((t) => t.style.backgroundColor);
   click('Hint');
   fireEvent.click(tiles[1]!);
   fireEvent.click(tiles[2]!);
@@ -232,6 +233,9 @@ test('Zen leaves counters out of actions and victory', () => {
   expect(screen.getByRole('status')).toHaveTextContent(/^Undone\.$/);
   solve(tiles, target);
   expect(screen.getByRole('status')).toHaveTextContent(/^Solved!$/);
+  click('New puzzle');
+  expect(tiles.map((t) => t.style.backgroundColor)).not.toEqual(opening);
+  expect(screen.getByText(/Zen · Take your time/)).toBeVisible();
   expect(container.textContent).not.toMatch(/\d+ moves?|total moves|score|minimum|points/i);
 });
 

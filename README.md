@@ -65,7 +65,9 @@ In Classic and Zen, choose **Easy** (4×4), **Medium** (5×5) or **Hard** (6×6)
 lets you change difficulty.
 
 **Share puzzle** sends a link to the same opening, mode and difficulty.
-Daily links keep the original UTC date. Choose **Play** to start a challenge.
+Daily links keep the original UTC date. Inspect the shared opening before choosing **Play shared**.
+**Keep my game** resumes your saved puzzle. If there is no save,
+**Back to start** returns to setup.
 Opening a link leaves your saved game intact. Invalid or future Daily links
 return to regular play.
 
@@ -85,11 +87,12 @@ data removes favorites, so download a PNG to keep a separate copy.
 
 Choose a mode and difficulty below the board, then select **Start Classic**,
 **Start Zen** or **Start Daily**. After solving today’s puzzle, choose
-**Replay Daily** to try again. A shared link has its own **Play shared** button above the board.
+**Replay Daily** to try again.
 Open **Help** for scoring and keyboard controls. Select two tiles to swap
 them. The four corners stay locked. Select the same tile twice to cancel.
 When you finish, the tiles join and the locks disappear. **Play again** repeats
-the same opening. Classic and Daily show a score breakdown. Zen leaves the
+the same opening. **New puzzle** starts a fresh shuffle in the same mode
+and size for Classic and Zen. Classic and Daily show a score breakdown. Zen leaves the
 artwork unscored.
 
 The theme button cycles through System, Light and Dark. **Settings** stores

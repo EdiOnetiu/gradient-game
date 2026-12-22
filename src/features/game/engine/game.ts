@@ -70,9 +70,13 @@ export function gameReducer(state: GameState, action: Action): GameState {
     return beginAttempt(state, { ...createPuzzle(seed, state.size), day: action.day });
   }
   if (action.type === 'start' || action.type === 'shuffle') {
-    const requiredPhase = action.type === 'start' ? 'preview' : 'playing';
-    if (state.phase !== requiredPhase || state.mode === 'Daily') return state;
-    return beginAttempt(state, createPuzzle(action.seed, state.size));
+    if (state.mode === 'Daily') return state;
+    if (action.type === 'start' ? state.phase !== 'preview' : state.phase === 'preview')
+      return state;
+    const puzzle = createPuzzle(action.seed, state.size);
+    if (state.phase === 'won' && puzzle.id === state.puzzle?.id)
+      return beginAttempt(state, createPuzzle((action.seed + 1) >>> 0, state.size));
+    return beginAttempt(state, puzzle);
   }
   if (state.phase !== 'playing') return state;
   if (action.type === 'hint') {
