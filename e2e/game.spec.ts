@@ -500,13 +500,45 @@ test('download solved colors as a square PNG and copy a scored result', async ({
   });
 });
 
+test('glides leave hit targets fixed and allow the next swap immediately', async ({
+  page,
+  hasTouch,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('./?challenge=Classic%2Fv2-6-42');
+  await page.getByText('Play shared Classic · Hard').click();
+  await page.addStyleTag({ content: '[data-face] { animation-play-state: paused !important }' });
+  const tiles = page.getByRole('grid').getByRole('button');
+  const first = tiles.nth(1);
+  const second = tiles.nth(28);
+  const start = await first.boundingBox();
+  const press = hasTouch ? 'tap' : 'click';
+  await first[press]();
+  await second[press]();
+  const moving = page.locator('[data-glide]');
+  await expect(moving).toHaveCount(2);
+  expect(
+    await moving.first().evaluate((node) => node.getAnimations()[0]?.effect?.getTiming().duration),
+  ).toBe(300);
+  expect(await first.boundingBox()).toEqual(start);
+  await first[press]();
+  await second[press]();
+  await expect(page.getByText('Total moves: 2')).toBeVisible();
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect(moving).toHaveCount(0);
+  await page.getByText('Undo', { exact: true }).click();
+  await expect(moving).toHaveCount(0);
+});
+
 test('drag cancels safely and exchanges exactly two tiles', async ({
   page,
   browserName,
   hasTouch,
 }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.goto('./');
   await page.getByText('Start Classic').click();
+  await page.addStyleTag({ content: '[data-face] { animation-play-state: paused !important }' });
   const tiles = page.getByRole('gridcell').getByRole('button');
   const source = tiles.nth(1);
   const target = tiles.nth(2);
@@ -549,10 +581,13 @@ test('drag cancels safely and exchanges exactly two tiles', async ({
     expect(held!.y + held!.height).toBeLessThan(end!.y);
     await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
   } else await source.dragTo(target);
+  await expect(source.locator('[data-glide]')).toHaveCount(1);
+  await expect(target.locator('[data-glide]')).toHaveCount(0);
   await expect(page.getByText('Total moves: 1')).toBeVisible();
   expect(await colors()).toEqual([opening[0], opening[2], opening[1], ...opening.slice(3)]);
   await expect(page.getByRole('button', { pressed: true })).toHaveCount(0);
   await page.getByText('Undo', { exact: true })[hasTouch ? 'tap' : 'click']();
+  await expect(page.locator('[data-glide]')).toHaveCount(2);
   expect(await colors()).toEqual(opening);
 });
 
@@ -569,10 +604,11 @@ test('solve with patterns alone and respect the motion preference', async ({ pag
   await toggle.check();
   await page.keyboard.press('Escape');
   await page.addStyleTag({ content: '[role=grid] button {background:gray!important}' });
+  await page.getByRole('radio', { name: /Hard/ }).check();
   await page.getByText('Start Classic').click();
   const press = hasTouch ? 'tap' : 'click';
-  for (let i = 0; i < 16; i++) {
-    const pattern = new RegExp(1 + (i % 4) + ' dots?, ' + (1 + Math.floor(i / 4)) + ' bars?');
+  for (let i = 0; i < 36; i++) {
+    const pattern = new RegExp(1 + (i % 6) + ' dots?, ' + (1 + Math.floor(i / 6)) + ' bars?');
     const match = grid.getByRole('button', { name: pattern });
     await expect(match).toHaveCount(1);
     if (pattern.test((await tiles.nth(i).getAttribute('aria-label'))!)) continue;
@@ -703,4 +739,9 @@ test('theme, pattern and motion preferences survive reload and Help returns focu
   await expect(help.getByText('Move between tiles')).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(button('Help')).toBeFocused();
+  await button('Start Classic').click();
+  const tiles = page.getByRole('grid').getByRole('button');
+  await tiles.nth(1).click();
+  await tiles.nth(2).click();
+  await expect(page.locator('[data-glide]')).toHaveCount(0);
 });
