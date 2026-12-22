@@ -326,7 +326,9 @@ for (const [mode, level, size] of [
       await page.reload();
       await page.getByRole('radio', { name: 'Daily' }).check();
       await expect(replay).toBeVisible();
-      await expect(replay).toHaveAccessibleDescription(/Solved today\. Streak: 1\./);
+      await expect(page.getByRole('grid')).toHaveCSS('gap', '0px');
+      await expect(page.getByText("Today's best: 1000/1000")).toBeVisible();
+      await expect(replay).toHaveAccessibleDescription(/Completed today.*Streak: 1/);
     }
     expect(await colors()).toEqual(target);
   });
@@ -634,7 +636,8 @@ test('solve with patterns alone and respect the motion preference', async ({ pag
   const tiles = grid.getByRole('button');
   const settings = page.getByRole('button', { name: 'Settings', exact: true });
   await settings.click();
-  const toggle = page.getByRole('checkbox', { name: 'Show tile patterns' });
+  const group = page.getByRole('group', { name: 'Show tile patterns' });
+  const toggle = group.getByRole('radio', { name: 'On', exact: true });
   await expect(toggle).not.toBeChecked();
   await toggle.check();
   await page.keyboard.press('Escape');
@@ -656,7 +659,7 @@ test('solve with patterns alone and respect the motion preference', async ({ pag
     expect(animation === 'none').toBe(hasTouch);
   }
   await settings.click();
-  await toggle.uncheck();
+  await group.getByRole('radio', { name: 'Off', exact: true }).check();
   await page.keyboard.press('Escape');
   await expect(tiles.first()).not.toHaveAccessibleName(/dot/);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
@@ -760,7 +763,13 @@ test('theme, pattern and motion preferences survive reload and Help returns focu
   await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(33, 30, 53)');
   await button('Settings').click();
   await page.getByLabel('Reduce motion').check();
-  await page.getByLabel('Show tile patterns').check();
+  await page.getByText('How to read a tile').click();
+  const lesson = page.locator('details[open]');
+  await expect(lesson.locator('span').nth(9).locator('circle')).toHaveCount(2);
+  await expect(lesson.locator('span').nth(9).locator('rect')).toHaveCount(3);
+  await page.getByRole('radio', { name: 'Off', exact: true }).focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(page.getByRole('radio', { name: 'On', exact: true })).toBeChecked();
   await page.reload();
   await expect(button('Theme: dark. Switch to system')).toBeVisible();
   await expect(page.getByRole('grid').getByRole('button').first()).toHaveAccessibleName(

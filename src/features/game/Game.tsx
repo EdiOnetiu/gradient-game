@@ -68,6 +68,17 @@ export default function Game({ offline }: { offline: string }) {
     return () => window.clearTimeout(timer);
   }, [daily, phase, summary.today]);
   const solvedToday = summary.last === summary.today;
+  const completedDaily = setup && daily && solvedToday;
+  const savedToday = daily && saved?.puzzle?.day === summary.today;
+  const dailyAction = savedToday
+    ? 'Restart Daily'
+    : completedDaily
+      ? 'Replay Daily'
+      : 'Start Daily';
+  const startLabel = daily ? dailyAction : (saved ? 'Start new ' : 'Start ') + mode;
+  const replaceQuestion = savedToday
+    ? 'Restart today’s Daily and replace your saved progress?'
+    : `Replace your saved game with a new ${mode} game?`;
   const best = summary.best[day ?? (daily ? summary.today : size)];
   const zen = mode === 'Zen';
   const moves = history.length;
@@ -272,15 +283,20 @@ export default function Game({ offline }: { offline: string }) {
           key={size}
           size={size}
           showNumbers={devMode}
-          patterns={patterns}
+          patterns={patterns && !completedDaily}
           board={board}
           selected={selected}
-          phase={phase}
+          phase={completedDaily ? 'won' : phase}
           firstMovable={firstMovable}
           onSelect={select}
         />
 
         <div className={styles.panel}>
+          {completedDaily && (
+            <p id="completion" className={styles.completion}>
+              Completed today <small>Streak: {summary.streak}</small>
+            </p>
+          )}
           {setup && (
             <fieldset className={styles.difficulty}>
               <legend>Mode</legend>
@@ -333,15 +349,13 @@ export default function Game({ offline }: { offline: string }) {
             <div className={styles.controls}>
               <button
                 ref={startButton}
-                aria-describedby="mode-description"
+                aria-describedby={
+                  completedDaily ? 'completion mode-description' : 'mode-description'
+                }
                 className={!saved ? styles.start : undefined}
                 onClick={(e) => request('start', e.currentTarget)}
               >
-                {daily && solvedToday
-                  ? 'Replay Daily'
-                  : saved
-                    ? 'Start new ' + mode
-                    : 'Start ' + mode}
+                {startLabel}
               </button>
             </div>
           )}
@@ -396,12 +410,11 @@ export default function Game({ offline }: { offline: string }) {
               {zen && 'Play at your own pace without a score or move counter.'}
               {daily && (
                 <>
-                  Everyone gets the same puzzle at midnight UTC. Classic scoring applies.
-                  {saved?.puzzle?.day === summary.today &&
-                    ' Today’s puzzle is in progress. Use Continue to resume.'}
+                  A new puzzle for everyone each day at midnight UTC. Classic scoring applies.
+                  {savedToday && ' Today’s puzzle is in progress. Use Continue to resume.'}
                   {summary.last &&
-                    (solvedToday ? ' Solved today.' : ' Last solved: ' + summary.last + '.')}
-                  {summary.last && ' Streak: ' + summary.streak + '.'}
+                    !solvedToday &&
+                    ' Last solved: ' + summary.last + '. Streak: ' + summary.streak + '.'}
                 </>
               )}
             </p>
@@ -507,7 +520,7 @@ export default function Game({ offline }: { offline: string }) {
             {pending === 'challenge'
               ? `Replace your saved game with the shared ${challenge?.mode} challenge?`
               : pending === 'start'
-                ? `Replace your saved game with a new ${mode} game?`
+                ? replaceQuestion
                 : `You’ll lose ${moves} ${moves === 1 ? 'move' : 'moves'}. ${warning[pending]}`}
           </p>
           <div className={styles.controls}>

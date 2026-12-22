@@ -1,5 +1,6 @@
 import { useRef, type ReactNode, type RefObject } from 'react';
 import Icon from './Icon';
+import { Marks } from './Board';
 import styles from './Game.module.css';
 import type { preferences } from './progress';
 
@@ -82,17 +83,31 @@ export default function Tools({
           />
         </label>
         <h3>Board</h3>
-        <label>
-          Show tile patterns
-          <input
-            type="checkbox"
-            checked={patterns}
-            onChange={(e) => change({ patterns: e.target.checked })}
-          />
-        </label>
+        <fieldset className={styles.patternChoice}>
+          <legend>Show tile patterns</legend>
+          {[false, true].map((on) => (
+            <label key={String(on)}>
+              <input
+                type="radio"
+                name="patterns"
+                checked={patterns === on}
+                onChange={() => change({ patterns: on })}
+              />
+              {on ? 'On' : 'Off'}
+            </label>
+          ))}
+        </fieldset>
         <p>Dots count columns from the left. Bars count rows from the top.</p>
         <details>
           <summary>How to read a tile</summary>
+          <div className={styles.lesson} aria-hidden="true">
+            <Marks dots={2} bars={3} />
+            <div>
+              {Array.from({ length: 16 }, (_, i) => (
+                <span key={i}>{i === 9 && <Marks dots={2} bars={3} />}</span>
+              ))}
+            </div>
+          </div>
           <p>Two dots and three bars belong in column 2, row 3. Count from the top left.</p>
         </details>
         <h3>On this device</h3>
