@@ -81,14 +81,6 @@ const icons = {
       <path d="M22 18h-6.041a4 4 0 0 1-3.3-1.8l-.359-.45" />
     </>
   ),
-  gallery: (
-    <>
-      <rect width="7" height="7" x="3" y="3" rx="1" />{' '}
-      <rect width="7" height="7" x="14" y="3" rx="1" />
-      <rect width="7" height="7" x="14" y="14" rx="1" />{' '}
-      <rect width="7" height="7" x="3" y="14" rx="1" />
-    </>
-  ),
   me: (
     <>
       <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" /> <circle cx="12" cy="7" r="4" />

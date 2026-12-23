@@ -2,8 +2,8 @@ import { useLayoutEffect, useRef } from 'react';
 import Board from './Board';
 import Confirm from './Confirm';
 import styles from './Game.module.css';
+import Me, { useMe } from './Me';
 import Playing, { Counts } from './Playing';
-import { Placeholder, useScreen } from './Screens';
 import Start, { Resume } from './Start';
 import Tools from './Tools';
 import { dimensions, useGame } from './useGame';
@@ -23,16 +23,16 @@ export default function Game({ offline }: { offline: string }) {
     if (phase === 'won') status.current?.scrollIntoView?.({ block: 'nearest' });
   }, [phase]);
 
-  const screen = useScreen();
+  const onMe = useMe();
   // Leaving answers an open question with no.
-  if (screen && pending) play.dismiss();
+  if (onMe && pending) play.dismiss();
   const heading = useRef<HTMLHeadingElement>(null);
-  const shown = useRef(screen);
+  const shown = useRef(onMe);
   useLayoutEffect(() => {
-    if (shown.current === screen) return;
-    shown.current = screen;
-    (!screen && phase === 'playing' ? firstMovable : heading).current?.focus();
-  }, [screen, phase, firstMovable]);
+    if (shown.current === onMe) return;
+    shown.current = onMe;
+    (!onMe && phase === 'playing' ? firstMovable : heading).current?.focus();
+  }, [onMe, phase, firstMovable]);
 
   const alert = (saveFailed || settingsFailed) && (
     <p role="alert">
@@ -54,12 +54,12 @@ export default function Game({ offline }: { offline: string }) {
         options={options}
         zen={zen}
         change={play.change}
-        screen={screen}
+        onMe={onMe}
         heading={heading}
       />
-      {screen ? (
+      {onMe ? (
         <>
-          <Placeholder screen={screen} heading={heading} />
+          <Me heading={heading} />
           {alert}
         </>
       ) : (

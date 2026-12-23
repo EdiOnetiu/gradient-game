@@ -179,7 +179,7 @@ test('Undo returns to the opening and Restart restores the latest opening', asyn
   expect(screen.getByText('Total moves: 0')).toBeInTheDocument();
 });
 
-test('other screens keep the game and move the focus, also with Back', async () => {
+test('the Me screen keeps the game and move the focus, with Back and the title', async () => {
   const user = userEvent.setup();
   const { container } = render(<App />);
   const tiles = () =>
@@ -197,21 +197,18 @@ test('other screens keep the game and move the focus, also with Back', async () 
   expect(container.querySelectorAll('[data-hinted=true]')).toHaveLength(2);
   expect(tiles()[5]).toHaveAttribute('aria-pressed', 'true');
 
-  await user.click(screen.getByRole('link', { name: 'Gallery' }));
-  expect(await screen.findByRole('heading', { name: 'Gallery' })).toHaveFocus();
-  expect(screen.getByRole('link', { name: 'Gallery' })).toHaveAttribute('aria-current', 'page');
-  expect(tiles()).toHaveLength(0);
   await user.click(screen.getByRole('link', { name: 'Me' }));
   expect(await screen.findByRole('heading', { name: 'Me' })).toHaveFocus();
-  act(() => history.back());
-  expect(await screen.findByRole('heading', { name: 'Gallery' })).toHaveFocus();
+  expect(screen.getByRole('heading', { name: 'Gallery' })).toBeInTheDocument();
+  expect(screen.getByRole('link', { name: 'Me' })).toHaveAttribute('aria-current', 'page');
+  expect(tiles()).toHaveLength(0);
   act(() => history.back());
   await screen.findByText('Total moves: 1');
   // Leaving answers an open question with no.
   await user.click(screen.getByText('Restart'));
   expect(screen.getByText('Confirm restart')).toBeInTheDocument();
   act(() => history.forward());
-  await screen.findByRole('heading', { name: 'Gallery' });
+  await screen.findByRole('heading', { name: 'Me' });
   act(() => history.back());
   await screen.findByText('Total moves: 1');
   expect(screen.queryByText('Confirm restart')).toBeNull();
@@ -224,7 +221,7 @@ test('other screens keep the game and move the focus, also with Back', async () 
   solve(tiles(), target);
   await user.click(screen.getByRole('link', { name: 'Me' }));
   await screen.findByRole('heading', { name: 'Me' });
-  await user.click(screen.getByRole('link', { name: 'Play' }));
+  await user.click(screen.getByRole('link', { name: 'Gradient Game' }));
   expect(await screen.findByText(/^Solved in/)).toBeInTheDocument();
   expect(screen.getByRole('heading', { name: 'Gradient Game' })).toHaveFocus();
   expect(solves()).toHaveLength(1);
@@ -443,7 +440,7 @@ function recordDaily(day: string, today = day) {
   syncProgress(game, false, () => {});
 }
 
-// The screen links are links too.
+// The Me icon is a link too.
 const repairLink = { name: /^Solve .* to keep your/ };
 
 test('a solved Daily shows the week and offers the one day that saves the streak', () => {

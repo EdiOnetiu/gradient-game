@@ -1,8 +1,8 @@
-import { useRef, type ComponentProps, type ReactNode, type RefObject } from 'react';
+import { useRef, type ReactNode, type RefObject } from 'react';
 import Icon from './Icon';
 import { Marks } from './Board';
 import styles from './Game.module.css';
-import { ScreenLinks } from './Screens';
+import { hasMe } from './Me';
 import type { preferences } from './progress';
 
 export function Sheet({
@@ -33,14 +33,14 @@ export default function Tools({
   change,
   offline,
   zen,
-  screen,
+  onMe,
   heading,
 }: {
   options: Options;
   change: (value: Partial<Options>) => void;
   offline: string;
   zen: boolean;
-  screen: ComponentProps<typeof ScreenLinks>['screen'];
+  onMe: boolean;
   heading: RefObject<HTMLHeadingElement | null>;
 }) {
   const settings = useRef<HTMLDialogElement>(null);
@@ -51,11 +51,21 @@ export default function Tools({
   return (
     <>
       <header className={styles.bar}>
-        {/* Another screen has its own heading for the focus. */}
-        <h1 ref={screen ? undefined : heading} tabIndex={-1} className={styles.title}>
-          <span>Gradient Game</span>
+        {/* Me has its own heading for the focus. */}
+        <h1 ref={onMe ? undefined : heading} tabIndex={-1} className={styles.title}>
+          {onMe ? (
+            <a href="#" title="Back to the game">
+              Gradient Game
+            </a>
+          ) : (
+            'Gradient Game'
+          )}
         </h1>
-        <ScreenLinks screen={screen} />
+        {hasMe && (
+          <a href="#me" aria-label="Me" title="Me" aria-current={onMe ? 'page' : undefined}>
+            <Icon name="me" />
+          </a>
+        )}
         <button aria-label={label} title={label} onClick={() => change({ theme: next })}>
           <Icon name={theme === 'system' ? 'device' : theme === 'light' ? 'sun' : 'moon'} />
         </button>

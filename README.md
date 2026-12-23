@@ -246,8 +246,8 @@ is generated with a list of build assets. See the [cache update decision](docs/a
 Use the production preview to test offline play. Development skips registration.
 
 [One hook](src/features/game/useGame.ts) holds the game and its actions. The start, playing
-and victory views only show it. `#gallery` and `#me` open screens that are still empty, so
-the published build leaves them out. `npm run dev` shows them. For a production preview with them, run
+and victory views only show it. `#me` opens a personal screen with a gallery. It is still
+empty, so the published build leaves it out. `npm run dev` shows it. For a production preview with it, run
 `npx vite build --mode review && node scripts/build-offline.mjs`.
 
 ## Roadmap
