@@ -179,7 +179,7 @@ test('Undo returns to the opening and Restart restores the latest opening', asyn
   expect(screen.getByText('Total moves: 0')).toBeInTheDocument();
 });
 
-test('the Me screen keeps the game and move the focus, with Back and the title', async () => {
+test('the Me screen keeps the game and moves the focus, with Back and the title', async () => {
   const user = userEvent.setup();
   const { container } = render(<App />);
   const tiles = () =>
