@@ -64,7 +64,13 @@ counts toward the score.
 
 **Continue** restores an unfinished **attempt** with its original puzzle and scoring costs.
 
-**Streak** counts consecutive solved **Daily** puzzle dates ending today or yesterday in UTC.
+**Solve** is the stored record of one victory. Best scores and the **streak** are calculated from all solves.
+
+**Late** marks an **attempt** at a **Daily** that began after its UTC day had ended.
+
+**Streak** counts consecutive **Daily** puzzle dates ending today or yesterday in UTC. A date counts when solved in an attempt that was not **late**, or as the week's **repair**.
+
+**Repair** is the one missed **Daily** per Monday to Sunday week that still counts because it was solved within seven days.
 
 **Challenge** is a link to a **Daily** date or a **puzzle ID**. Its read-only view shows the opening. Starting it begins a fresh attempt.
 

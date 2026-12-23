@@ -1,0 +1,55 @@
+export interface DailySolve {
+  day: string;
+  // Completion time in milliseconds.
+  at: number;
+  // The attempt began after its UTC day had ended.
+  late: boolean;
+}
+
+const length = 86_400_000;
+const dayNumber = (day: string) => Date.parse(day) / length;
+const dayName = (number: number) => new Date(number * length).toISOString().slice(0, 10);
+// Monday to Sunday. Day 0 was a Thursday.
+const weekOf = (number: number) => Math.floor((number + 3) / 7);
+
+// Days solved on time count, plus one repaired day per week. See ADR 0006.
+export function streakOf(solves: readonly DailySolve[], today: string) {
+  const now = dayNumber(today);
+  const past = solves
+    .map(({ day, at, late }) => ({ day: dayNumber(day), at, late }))
+    .filter(({ day }) => day <= now);
+  const solved = new Set(past.map(({ day }) => day));
+  const counted = new Set(past.filter(({ late }) => !late).map(({ day }) => day));
+  const repairs = new Map<number, number>();
+  for (const { day, at } of past.filter(({ late }) => late).sort((a, b) => a.at - b.at)) {
+    if (counted.has(day) || repairs.has(weekOf(day))) continue;
+    if (Math.floor(at / length) - day <= 7) repairs.set(weekOf(day), day);
+  }
+  for (const day of repairs.values()) counted.add(day);
+
+  // The streak that ends today, or yesterday while today is unsolved.
+  const currentOf = (days: ReadonlySet<number>) => {
+    const end = days.has(now) ? now : now - 1;
+    let day = end;
+    while (days.has(day)) day--;
+    return end - day;
+  };
+  const current = currentOf(counted);
+
+  let best = 0;
+  let run = 0;
+  for (const day of [...counted].sort((a, b) => a - b)) {
+    run = counted.has(day - 1) ? run + 1 : 1;
+    best = Math.max(best, run);
+  }
+
+  let repair: { day: string; restores: number } | null = null;
+  for (let day = now - 1; day >= now - 7; day--) {
+    // Reconnecting nothing older is not a repair.
+    if (solved.has(day) || repairs.has(weekOf(day)) || !counted.has(day - 1)) continue;
+    const restores = currentOf(new Set([...counted, day]));
+    if (restores > Math.max(current, repair?.restores ?? 0))
+      repair = { day: dayName(day), restores };
+  }
+  return { current, best, repair };
+}

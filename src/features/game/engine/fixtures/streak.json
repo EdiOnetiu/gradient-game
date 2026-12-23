@@ -1,0 +1,134 @@
+[
+  {
+    "title": "nothing yet",
+    "today": "2026-12-10",
+    "solves": [],
+    "expected": { "current": 0, "best": 0, "repair": null }
+  },
+  {
+    "title": "today only",
+    "today": "2026-12-10",
+    "solves": [{ "day": "2026-12-10", "at": 1796904000000, "late": false }],
+    "expected": { "current": 1, "best": 1, "repair": null }
+  },
+  {
+    "title": "yesterday still counts",
+    "today": "2026-12-10",
+    "solves": [
+      { "day": "2026-12-08", "at": 1796731200000, "late": false },
+      { "day": "2026-12-09", "at": 1796817600000, "late": false }
+    ],
+    "expected": { "current": 2, "best": 2, "repair": null }
+  },
+  {
+    "title": "a missed day can be repaired before today is solved",
+    "today": "2026-12-10",
+    "solves": [
+      { "day": "2026-12-06", "at": 1796558400000, "late": false },
+      { "day": "2026-12-07", "at": 1796644800000, "late": false },
+      { "day": "2026-12-08", "at": 1796731200000, "late": false }
+    ],
+    "expected": { "current": 0, "best": 3, "repair": { "day": "2026-12-09", "restores": 4 } }
+  },
+  {
+    "title": "a missed day can be repaired after today is solved",
+    "today": "2026-12-10",
+    "solves": [
+      { "day": "2026-12-06", "at": 1796558400000, "late": false },
+      { "day": "2026-12-07", "at": 1796644800000, "late": false },
+      { "day": "2026-12-08", "at": 1796731200000, "late": false },
+      { "day": "2026-12-10", "at": 1796904000000, "late": false }
+    ],
+    "expected": { "current": 1, "best": 3, "repair": { "day": "2026-12-09", "restores": 5 } }
+  },
+  {
+    "title": "repair joins both sides",
+    "today": "2026-12-10",
+    "solves": [
+      { "day": "2026-12-06", "at": 1796558400000, "late": false },
+      { "day": "2026-12-07", "at": 1796644800000, "late": false },
+      { "day": "2026-12-08", "at": 1796731200000, "late": false },
+      { "day": "2026-12-10", "at": 1796904000000, "late": false },
+      { "day": "2026-12-09", "at": 1796904000000, "late": true }
+    ],
+    "expected": { "current": 5, "best": 5, "repair": null }
+  },
+  {
+    "title": "second miss in one week stays lost",
+    "today": "2026-12-12",
+    "solves": [
+      { "day": "2026-12-07", "at": 1796644800000, "late": false },
+      { "day": "2026-12-08", "at": 1796731200000, "late": false },
+      { "day": "2026-12-10", "at": 1796904000000, "late": false },
+      { "day": "2026-12-09", "at": 1796904000000, "late": true },
+      { "day": "2026-12-12", "at": 1797076800000, "late": false },
+      { "day": "2026-12-11", "at": 1797076800000, "late": true }
+    ],
+    "expected": { "current": 1, "best": 4, "repair": null }
+  },
+  {
+    "title": "misses in different weeks can both be repaired",
+    "today": "2026-12-16",
+    "solves": [
+      { "day": "2026-12-12", "at": 1797076800000, "late": false },
+      { "day": "2026-12-14", "at": 1797249600000, "late": false },
+      { "day": "2026-12-13", "at": 1797249600000, "late": true },
+      { "day": "2026-12-16", "at": 1797422400000, "late": false },
+      { "day": "2026-12-15", "at": 1797422400000, "late": true }
+    ],
+    "expected": { "current": 5, "best": 5, "repair": null }
+  },
+  {
+    "title": "seven days late still repairs",
+    "today": "2026-12-09",
+    "solves": [
+      { "day": "2026-12-01", "at": 1796126400000, "late": false },
+      { "day": "2026-12-03", "at": 1796299200000, "late": false },
+      { "day": "2026-12-02", "at": 1796817600000, "late": true },
+      { "day": "2026-12-04", "at": 1796385600000, "late": false },
+      { "day": "2026-12-05", "at": 1796472000000, "late": false },
+      { "day": "2026-12-06", "at": 1796558400000, "late": false },
+      { "day": "2026-12-07", "at": 1796644800000, "late": false },
+      { "day": "2026-12-08", "at": 1796731200000, "late": false },
+      { "day": "2026-12-09", "at": 1796817600000, "late": false }
+    ],
+    "expected": { "current": 9, "best": 9, "repair": null }
+  },
+  {
+    "title": "eight days late only fills the calendar",
+    "today": "2026-12-10",
+    "solves": [
+      { "day": "2026-12-01", "at": 1796126400000, "late": false },
+      { "day": "2026-12-03", "at": 1796299200000, "late": false },
+      { "day": "2026-12-02", "at": 1796904000000, "late": true },
+      { "day": "2026-12-04", "at": 1796385600000, "late": false },
+      { "day": "2026-12-05", "at": 1796472000000, "late": false },
+      { "day": "2026-12-06", "at": 1796558400000, "late": false },
+      { "day": "2026-12-07", "at": 1796644800000, "late": false },
+      { "day": "2026-12-08", "at": 1796731200000, "late": false },
+      { "day": "2026-12-09", "at": 1796817600000, "late": false },
+      { "day": "2026-12-10", "at": 1796904000000, "late": false }
+    ],
+    "expected": { "current": 8, "best": 8, "repair": null }
+  },
+  {
+    "title": "two missed days cannot be repaired",
+    "today": "2026-12-10",
+    "solves": [
+      { "day": "2026-12-06", "at": 1796558400000, "late": false },
+      { "day": "2026-12-07", "at": 1796644800000, "late": false },
+      { "day": "2026-12-10", "at": 1796904000000, "late": false }
+    ],
+    "expected": { "current": 1, "best": 2, "repair": null }
+  },
+  {
+    "title": "old days alone never build a streak",
+    "today": "2026-12-30",
+    "solves": [
+      { "day": "2026-12-01", "at": 1798632000000, "late": true },
+      { "day": "2026-12-02", "at": 1798632000000, "late": true },
+      { "day": "2026-12-03", "at": 1798632000000, "late": true }
+    ],
+    "expected": { "current": 0, "best": 0, "repair": null }
+  }
+]

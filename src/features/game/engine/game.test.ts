@@ -153,7 +153,11 @@ test('Daily fixes Medium and its opening until reset', () => {
   expect(game.puzzle).toEqual({ ...createAfterglow(5, 20261220), day: '2026-12-20' });
   expect(gameReducer(game, { type: 'mode', mode: 'Zen' })).toBe(game);
   expect(gameReducer(game, { type: 'shuffle', seed: 1 })).toBe(game);
-  expect(gameReducer(game, { type: 'restart' })).toEqual(game);
+  expect(gameReducer(game, { type: 'restart', today: '2026-12-20' })).toEqual(game);
+  expect(gameReducer(game, { type: 'restart', today: '2026-12-21' })).toEqual({
+    ...game,
+    late: true,
+  });
   expect(gameReducer(game, { type: 'reset' })).toEqual(daily);
 });
 test('Zen retains difficulty and mode on shuffle and reset', () => {

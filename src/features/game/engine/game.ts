@@ -15,6 +15,8 @@ interface GameState {
   board: readonly number[];
   selected: number | null;
   phase: 'preview' | 'playing' | 'won';
+  // Began after the UTC day of its Daily had ended.
+  late: boolean;
 }
 
 function preview(mode: GameState['mode'], puzzle: Puzzle): GameState {
@@ -28,6 +30,7 @@ function preview(mode: GameState['mode'], puzzle: Puzzle): GameState {
     board: solutionOf(puzzle),
     selected: null,
     phase: 'preview',
+    late: false,
   };
 }
 
@@ -39,7 +42,7 @@ type Action =
   | { type: 'difficulty'; size: Size }
   | { type: 'undo' }
   | { type: 'hint' }
-  | { type: 'restart' }
+  | { type: 'restart'; today?: string }
   | { type: 'reset' }
   | { type: 'start'; seed: number }
   | { type: 'daily'; day: string }
@@ -47,12 +50,20 @@ type Action =
   | { type: 'drag'; from: number; position: number }
   | { type: 'select'; position: number };
 
-export function beginAttempt(mode: GameState['mode'], puzzle: GameState['puzzle']): GameState {
-  return { ...preview(mode, puzzle), puzzle, board: openingOf(puzzle), phase: 'playing' };
+// Pass today when a player begins, so that an old Daily is marked late.
+export function beginAttempt(
+  mode: GameState['mode'],
+  puzzle: GameState['puzzle'],
+  today?: string,
+): GameState {
+  const late = !!puzzle.day && !!today && puzzle.day < today;
+  return { ...preview(mode, puzzle), puzzle, board: openingOf(puzzle), phase: 'playing', late };
 }
 
+export const daySeed = (day: string) => Number(day.replaceAll('-', ''));
+
 export function dailyPuzzle(day: string): GameState['puzzle'] {
-  return { ...createAfterglow(5, Number(day.replaceAll('-', ''))), day };
+  return { ...createAfterglow(5, daySeed(day)), day };
 }
 
 export function gameReducer(state: GameState, action: Action): GameState {
@@ -69,7 +80,7 @@ export function gameReducer(state: GameState, action: Action): GameState {
   // The start screen has no shared mode, so a shared puzzle resets to the default game.
   if (action.type === 'reset') return mode === 'Shared' ? initialState : preview(mode, puzzle);
   if (action.type === 'restart')
-    return state.phase === 'preview' ? state : beginAttempt(mode, puzzle);
+    return state.phase === 'preview' ? state : beginAttempt(mode, puzzle, action.today);
   if (action.type === 'daily') {
     if (mode !== 'Daily' || state.phase !== 'preview') return state;
     return beginAttempt(mode, dailyPuzzle(action.day));

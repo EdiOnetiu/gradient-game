@@ -1,13 +1,13 @@
 import { beforeEach, expect, test, vi } from 'vitest';
 import fixture from './engine/fixtures/puzzles.json';
-import { beginAttempt, gameReducer, initialState } from './engine/game';
+import { hintFor } from './engine/classic';
+import { beginAttempt, dailyPuzzle, gameReducer, initialState, modes } from './engine/game';
 import { parsePuzzle } from './engine/puzzleId';
 import {
   favorites,
   updateFavorite,
   challengeFromUrl,
   loadAttempt,
-  recordBest,
   records,
   removeOldProgress,
   saveAttempt,
@@ -15,39 +15,6 @@ import {
 } from './progress';
 
 beforeEach(() => localStorage.clear());
-
-test('Daily deduplicates retries and handles late solves', () => {
-  recordBest('2024-02-28', 700);
-  expect(records('2024-02-29').streak).toBe(1);
-  recordBest('2024-03-01', 950);
-  recordBest('2024-03-01', 900);
-  recordBest('2024-02-29', 800);
-  expect(records('2024-03-01')).toMatchObject({
-    last: '2024-03-01',
-    streak: 3,
-    best: { '2024-03-01': 950 },
-  });
-  expect(records('2024-03-03').streak).toBe(0);
-});
-
-test('bad dates and malformed scores cannot mask a new Daily solve', () => {
-  localStorage.setItem('gradient-game.scores.v3', '{"2026-02-29":1000,"9999-99-99":1000,"4":1001}');
-  expect(records('2026-03-01').best).toEqual({});
-  recordBest('2026-03-01', 999);
-  expect(records('2026-03-01')).toMatchObject({ last: '2026-03-01', streak: 1 });
-});
-
-test('unavailable writes do not interrupt play', () => {
-  const fail = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
-    throw Error('full');
-  });
-  try {
-    recordBest('4', 1000);
-    expect(records('2026-12-20').best).toEqual({});
-  } finally {
-    fail.mockRestore();
-  }
-});
 
 const easy = 'v3-4x4-35236fda346627c1c9ffd572-c-0';
 const attemptsKey = 'gradient-game.attempts.v3';
@@ -110,8 +77,8 @@ test('links open a Daily by date or a shared puzzle by ID', () => {
 });
 
 test('removes only the old keys', () => {
-  const old = ['attempt.v2', 'scores', 'size', 'favorites.v1', 'daily'];
-  const kept = ['preferences', 'attempts.v3', 'scores.v3', 'size.v3', 'favorites.v3'];
+  const old = ['attempt.v2', 'scores', 'size', 'favorites.v1', 'daily', 'scores.v3'];
+  const kept = ['preferences', 'attempts.v3', 'solve.v1.1', 'size.v3', 'favorites.v3'];
   for (const name of [...old, ...kept]) localStorage.setItem('gradient-game.' + name, '1');
   localStorage.setItem('other-app', '1');
   removeOldProgress();
@@ -120,10 +87,167 @@ test('removes only the old keys', () => {
   expect(localStorage.getItem('other-app')).toBe('1');
 });
 
-test('a shared solve leaves personal bests alone', () => {
-  const start = beginAttempt('Shared', parsePuzzle(easy)!);
-  syncProgress({ ...start, phase: 'won' }, 1000, () => {});
+const solvePrefix = 'gradient-game.solve.v1.';
+const solveKeys = () => Object.keys(localStorage).filter((key) => key.startsWith(solvePrefix));
+const stored = () =>
+  solveKeys()
+    .map((key) => JSON.parse(localStorage.getItem(key)!))
+    .sort((a, b) => a.at - b.at);
+
+function win(game: typeof initialState) {
+  while (game.phase === 'playing') {
+    const [from, position] = hintFor(game.board)!;
+    game = gameReducer(game, { type: 'drag', from, position });
+  }
+  return game;
+}
+
+function finish(game: typeof initialState, at = '2026-12-20', patterns = false) {
+  const report = vi.fn();
+  vi.useFakeTimers({ now: new Date(at) });
+  try {
+    syncProgress(win(game), patterns, report);
+  } finally {
+    vi.useRealTimers();
+  }
+  return report.mock.calls;
+}
+
+const daily = (day: string, today = day) => beginAttempt('Daily', dailyPuzzle(day), today);
+
+test('records every mode once in the agreed format and clears the unfinished game', () => {
+  const puzzle = parsePuzzle('v3-8x8-35236fda346627c1c9ffd572-c-7')!;
+  for (const [minute, mode] of ([...modes, 'Shared'] as const).entries()) {
+    const at = `2026-12-20T12:0${minute}Z`;
+    const game = mode === 'Daily' ? daily('2026-12-20') : beginAttempt(mode, puzzle);
+    saveAttempt(game);
+    expect(finish({ ...game, hints: 1, undos: 2 }, at, true)).toEqual([[false]]);
+    expect(localStorage.getItem(attemptsKey)).toBeNull();
+  }
+  expect(stored().map((solve: { mode: string }) => solve.mode)).toEqual([...modes, 'Shared']);
+  const { swaps, ...solve } = stored()[2];
+  expect(solve).toEqual({
+    id: dailyPuzzle('2026-12-20').id,
+    mode: 'Daily',
+    day: '2026-12-20',
+    at: Date.parse('2026-12-20T12:02Z'),
+    hints: 1,
+    undos: 2,
+    patterns: true,
+  });
+  // 0-9 a-z A-Z - _ covers all 64 positions.
+  const history = win(beginAttempt('Classic', puzzle)).history;
+  const alphabet = '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ-_';
+  expect(stored()[0].swaps).toBe(history.map(([x, y]) => alphabet[x]! + alphabet[y]!).join(''));
+  expect(swaps).toMatch(/^([0-9a-o]{2})+$/);
+});
+
+test('best scores belong to one puzzle ID, with the highest shown per Classic size', () => {
+  const puzzle = parsePuzzle(easy)!;
+  finish(beginAttempt('Zen', puzzle));
+  finish(beginAttempt('Shared', puzzle));
   expect(records('2026-12-20').best).toEqual({});
+  const game = beginAttempt('Classic', puzzle);
+  const moves = win(game).history.length;
+  const worse = Math.round((1000 * moves) / (moves + 2));
+  finish({ ...game, hints: 1 });
+  expect(records('2026-12-20')).toMatchObject({ best: { [easy]: worse }, bySize: { 4: worse } });
+  finish(game);
+  finish({ ...game, hints: 1 });
+  finish(daily('2026-12-20'));
+  const other = beginAttempt('Classic', parsePuzzle(easy.replace(/0$/, '1'))!);
+  finish({ ...other, undos: 1 });
+  const { best, bySize } = records('2026-12-20');
+  expect(Object.keys(best)).toHaveLength(3);
+  expect(best).toMatchObject({ [easy]: 1000, [dailyPuzzle('2026-12-20').id]: 1000 });
+  expect(best[other.puzzle.id]).toBeLessThan(1000);
+  expect(bySize).toEqual({ 4: 1000 });
+});
+
+test('a Daily finished after midnight counts, one begun late is marked and only repairs', () => {
+  finish(daily('2026-12-14'), '2026-12-15T00:10Z');
+  expect(stored()[0]).not.toHaveProperty('late');
+  expect(records('2026-12-15')).toMatchObject({ last: '2026-12-14', streak: 1 });
+  finish(daily('2026-12-17'), '2026-12-17T12:00Z');
+  expect(records('2026-12-17').streak).toBe(1);
+  finish(daily('2026-12-16', '2026-12-17'), '2026-12-17T13:00Z');
+  expect(stored()[2].late).toBe(true);
+  expect(records('2026-12-17').streak).toBe(2);
+  // The week's one repair is used.
+  finish(daily('2026-12-15', '2026-12-17'), '2026-12-17T14:00Z');
+  expect(records('2026-12-17').streak).toBe(2);
+  // A solve dated in the future waits for its day.
+  finish(daily('2026-12-18'), '2026-12-17T15:00Z');
+  expect(records('2026-12-17')).toMatchObject({ last: '2026-12-17', streak: 2 });
+});
+
+test('an unfinished game remembers that it began late', () => {
+  const late = daily('2026-12-19', '2026-12-20');
+  expect(late.late).toBe(true);
+  saveAttempt(late);
+  expect(loadAttempt()).toEqual(late);
+  saveAttempt(daily('2026-12-20'));
+  expect(loadAttempt()?.late).toBe(false);
+  const url = new URL('https://example.org/?daily=2026-12-19');
+  expect(challengeFromUrl(url, '2026-12-20')?.late).toBe(true);
+  expect(challengeFromUrl(url, '2026-12-19')?.late).toBe(false);
+});
+
+test('skips damaged solves, keeps the good ones and deletes nothing', () => {
+  finish(daily('2026-12-20'));
+  const [good] = stored();
+  const damaged = [
+    null,
+    7,
+    'solve',
+    ...[
+      { id: 'v2-5-42' },
+      { id: [good.id] },
+      { mode: 'Other' },
+      { mode: 'Classic' },
+      { day: undefined },
+      { day: '2026-02-29' },
+      { day: '2026-12-19' },
+      { at: '1' },
+      { at: -1 },
+      { swaps: '' },
+      { swaps: good.swaps + '1' },
+      { swaps: good.swaps.slice(2) },
+      { swaps: '01' + good.swaps },
+      { swaps: '1!' + good.swaps },
+      { swaps: good.swaps + '1212' },
+      { hints: -1 },
+      { undos: 0.5 },
+      { late: 'yes' },
+      { patterns: 1 },
+    ].map((change) => ({ ...good, ...change })),
+  ];
+  for (const entry of damaged) {
+    localStorage.clear();
+    localStorage.setItem(solvePrefix + '1', JSON.stringify(entry));
+    expect(records('2026-12-20')).toMatchObject({ best: {}, last: undefined, streak: 0 });
+  }
+  localStorage.clear();
+  const raw = ['{', ...[...damaged, good].map((entry) => JSON.stringify(entry))];
+  raw.forEach((text, i) => localStorage.setItem(solvePrefix + i, text));
+  expect(records('2026-12-20')).toMatchObject({ last: '2026-12-20', streak: 1 });
+  finish(beginAttempt('Zen', parsePuzzle(easy)!));
+  expect(solveKeys()).toHaveLength(raw.length + 1);
+  expect(raw.map((_, i) => localStorage.getItem(solvePrefix + i))).toEqual(raw);
+});
+
+test('a solve that cannot be stored keeps the unfinished game', () => {
+  const game = beginAttempt('Classic', parsePuzzle(easy)!);
+  saveAttempt(game);
+  const full = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+    throw Error('full');
+  });
+  try {
+    expect(finish(game)).toEqual([[true]]);
+    expect(loadAttempt()).toEqual(game);
+  } finally {
+    full.mockRestore();
+  }
 });
 
 test('favorites preserve other artwork and refuse to overwrite corrupt storage', () => {
