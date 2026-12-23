@@ -24,7 +24,7 @@ shows the menu. In other browsers, use the install option when available.
 
 Launch the installed game online once and wait for the same ready message
 before disconnecting. You can play, resume a save and start Daily offline.
-Daily uses the device clock. Sending a link to someone may need a connection.
+Offline, Daily uses the device clock. Sending a link to someone may need a connection.
 
 Progress belongs to the browser or installed app that saved it. They may
 have separate storage. Removing site data clears progress and cached files.
@@ -42,12 +42,17 @@ Choose a mode before starting. Reset returns to the preview so you can switch.
 
 - **Classic** scores your solution against the fewest possible swaps.
 - **Zen** hides scores and counters. Hint, Undo and Shuffle remain available.
-- **Daily** gives everyone the same Medium puzzle for each UTC date with
+- **Daily** gives everyone the same new 6×6 gradient for each UTC date with
   Classic scoring. Restart retries the same puzzle, even after midnight.
   Reset and start again for the current day. Daily has no Shuffle.
 
-The date above the Daily board changes at midnight UTC in preview. Starting
-uses your device clock. Continuing or replaying keeps the original puzzle date.
+Each Daily has a number and a date. Its name appears once you solve it, also in
+the file name of a download. The week gets gradually harder, and on Sundays the
+preview shows only the four corners.
+
+The date above the Daily board changes at midnight UTC in preview. When online,
+the game compares your device clock with its own site, so a clock set ahead does
+not open future days. Continuing or replaying keeps the original puzzle date.
 A streak counts consecutive solved UTC puzzle dates through today or yesterday.
 A day counts when its attempt began on that day, even if you finish after
 midnight. Each week from Monday to Sunday, one missed day also counts if you
@@ -57,7 +62,7 @@ The **Continue** button above the board shows a snapshot of your unfinished
 game. It restores your moves, Undo history and hint costs on this browser.
 Starting another puzzle or a shared one asks before replacing the save.
 Reset and victory clear it. Classic and Zen share a
-remembered difficulty. Daily always uses Medium.
+remembered difficulty. Daily is always 6×6.
 
 Preview shows the best Classic score for the selected difficulty or today's
 Daily best. After a solve, Daily shows the finished artwork and **Completed today**.

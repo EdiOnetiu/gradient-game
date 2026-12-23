@@ -1,6 +1,6 @@
 import { StrictMode } from 'react';
 import { beforeEach, expect, test, vi } from 'vitest';
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import App from './App';
 
@@ -31,6 +31,7 @@ test('start, swap two movable tiles, and reset the original board', async () => 
   expect(screen.getByText('Start Classic')).toBeInTheDocument();
 });
 
+let unfinished = '';
 const solves = () =>
   Object.keys(localStorage)
     .filter((key) => key.startsWith('gradient-game.solve.v1.'))
@@ -323,6 +324,245 @@ test('a Daily link opened before midnight and played after it is late', () => {
     expect(saved.Daily).toMatchObject({ day: '2026-12-31', late: true });
   } finally {
     history.replaceState(null, '', '/');
+    vi.useRealTimers();
+  }
+});
+
+test('the name of a Daily appears only once it is solved', () => {
+  vi.useFakeTimers({ now: new Date('2026-12-19T12:00Z') });
+  try {
+    const { container, unmount } = render(<App />);
+    const click = (label: string) => fireEvent.click(screen.getByText(label));
+    const everything = () => document.title + document.documentElement.outerHTML;
+    fireEvent.click(screen.getByLabelText('Daily'));
+    const number = (Date.parse('2026-12-19') - Date.parse('2024-01-01')) / 86_400_000 + 1;
+    expect(screen.getByText(new RegExp(`^Daily · No. ${number} · `))).toBeVisible();
+    const tiles = Array.from(
+      container.querySelectorAll<HTMLButtonElement>('[role=gridcell] button'),
+    );
+    const target = tiles.map((t) => t.style.backgroundColor);
+    expect(everything()).not.toContain('Made-up');
+    click('Start Daily');
+    fireEvent.click(tiles[1]!);
+    fireEvent.click(tiles[2]!);
+    expect(everything()).not.toContain('Made-up');
+    solve(tiles, target);
+    expect(screen.getByRole('status')).toHaveTextContent(/This gradient is called Made-up \d\./);
+    const names: string[] = [];
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({
+      fillRect() {},
+    } as unknown as CanvasRenderingContext2D);
+    vi.spyOn(HTMLCanvasElement.prototype, 'toDataURL').mockReturnValue('data:image/png,x');
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (
+      this: HTMLAnchorElement,
+    ) {
+      names.push(this.download);
+    });
+    click('Download PNG');
+    expect(names[0]).toMatch(/^gradient-2026-12-19-made-up-\d\.png$/);
+    click('Save favorite');
+    unmount();
+    render(<App />);
+    const favorites = screen.getByText('Favorites').closest('details')!;
+    favorites.open = true;
+    fireEvent(favorites, new Event('toggle'));
+    click('Download PNG');
+    expect(names[1]).toBe(names[0]);
+    fireEvent.click(screen.getByLabelText('Daily'));
+    expect(screen.getByText(/^Daily · No\..* · Made-up \d$/)).toBeVisible();
+  } finally {
+    vi.restoreAllMocks();
+    vi.useRealTimers();
+  }
+});
+
+test('a future Daily opened offline cannot be started or continued once the site is asked', async () => {
+  const day = '2026-12-19';
+  const online = async (reply: () => Promise<Response>) => {
+    vi.stubGlobal('fetch', reply);
+    await act(async () => {
+      window.dispatchEvent(new Event('online'));
+      await vi.advanceTimersByTimeAsync(0);
+    });
+  };
+  const site = async () =>
+    new Response(null, { headers: { date: 'Fri, 18 Dec 2026 12:00:00 GMT' } });
+  const offline = async () => {
+    throw new TypeError('offline');
+  };
+  vi.useFakeTimers({ now: new Date(day + 'T12:00Z') });
+  try {
+    for (const stage of ['link', 'playing', 'won', 'saved']) {
+      history.replaceState(null, '', stage === 'saved' ? '/' : '?daily=' + day);
+      const { container, unmount } = render(<App />);
+      if (stage === 'playing' || stage === 'won') {
+        localStorage.removeItem('gradient-game.attempts.v3');
+        fireEvent.click(screen.getByText(/Play shared Daily/));
+      }
+      while (stage === 'won' && screen.queryByText('Hint')) {
+        fireEvent.click(screen.getByText('Hint'));
+        for (const tile of container.querySelectorAll('[data-hinted=true]')) fireEvent.click(tile);
+      }
+      if (stage === 'won') expect(screen.getByText('Play again')).toBeVisible();
+      if (stage === 'saved') {
+        unmount();
+        localStorage.setItem('gradient-game.attempts.v3', unfinished);
+        render(<App />);
+        expect(screen.getByText(/Continue Daily/)).toBeVisible();
+      }
+      if (stage === 'playing') unfinished = localStorage.getItem('gradient-game.attempts.v3')!;
+      await online(site);
+      const early = /Play shared|Continue|Keep my game|Restart|Play again/;
+      expect(screen.queryByRole('button', { name: early })).toBeNull();
+      expect(document.body.textContent).not.toMatch(/2026-12-19|19 December|Made-up/);
+      expect(screen.getByRole('button', { name: /^Start/ })).toBeEnabled();
+      // The saved game waits for its day.
+      if (stage === 'playing' || stage === 'saved')
+        expect(localStorage.getItem('gradient-game.waiting.v1.' + day)).toBe(
+          JSON.stringify(JSON.parse(unfinished).Daily),
+        );
+      await online(offline);
+      cleanup();
+    }
+  } finally {
+    // Later tests rely on the device clock again.
+    cleanup();
+    render(<App />);
+    await online(offline);
+    history.replaceState(null, '', '/');
+    vi.unstubAllGlobals();
+    vi.useRealTimers();
+  }
+});
+
+test('no action in any tab replaces a hidden Daily, and it returns on its day', async () => {
+  const key = 'gradient-game.attempts.v3';
+  const play = (mode: string) => {
+    fireEvent.click(screen.getByLabelText(mode));
+    fireEvent.click(screen.getByText('Start ' + mode));
+    fireEvent.click(screen.getByText('Hint'));
+  };
+  const visit = (query = '') => {
+    cleanup();
+    history.replaceState(null, '', '/' + query);
+    render(<App />);
+  };
+  vi.useFakeTimers({ now: new Date('2026-12-19T12:00Z') });
+  try {
+    visit();
+    play('Daily');
+    const hidden = localStorage.getItem(key)!;
+    vi.setSystemTime(new Date('2026-12-18T12:00Z'));
+    const open = () => {
+      visit();
+      play('Classic');
+    };
+    // Each case: what this tab shows, then what it does after another tab saved the Daily.
+    for (const [prepare, label] of [
+      [() => visit('?daily=2026-12-18'), /Play shared Daily/],
+      [() => visit('?puzzle=v3-4x4-35236fda346627c1c9ffd572-c-42'), /Play shared puzzle/],
+      [visit, 'Start Classic'],
+      [() => (visit(), fireEvent.click(screen.getByLabelText('Zen'))), 'Start Zen'],
+      [() => (visit(), fireEvent.click(screen.getByLabelText('Daily'))), 'Start Daily'],
+      [() => (open(), visit()), /Continue Classic/],
+      [open, 'Undo'],
+      [open, 'Reset game'],
+    ] as const) {
+      localStorage.clear();
+      prepare();
+      localStorage.setItem(key, hidden);
+      fireEvent.click(screen.getAllByText(label)[0]!);
+      const question = screen.queryByRole('dialog');
+      if (question) fireEvent.click(screen.getByText(/^Confirm /));
+      visit();
+      expect(screen.queryByText(/Continue Daily 2026-12-19/)).toBeNull();
+      expect(JSON.stringify({ ...localStorage })).toContain('2026-12-19');
+      // Its day begins while the page is open and no other game is saved.
+      localStorage.removeItem(key);
+      vi.setSystemTime(new Date('2026-12-18T23:59:59Z'));
+      visit();
+      await act(() => vi.advanceTimersByTimeAsync(1000));
+      fireEvent.click(screen.getByText('Continue Daily 2026-12-19'));
+      expect(localStorage.getItem(key)).toBe(hidden);
+      vi.setSystemTime(new Date('2026-12-18T12:00Z'));
+    }
+
+    // Behind another saved game, starting that Daily goes on where it stopped.
+    for (const query of ['', '?daily=2026-12-19']) {
+      localStorage.clear();
+      localStorage.setItem(key, hidden);
+      vi.setSystemTime(new Date('2026-12-18T12:00Z'));
+      open();
+      vi.setSystemTime(new Date('2026-12-19T12:00Z'));
+      visit(query);
+      expect(screen.getByText(/(Continue|Keep my game ·) Classic/)).toBeVisible();
+      if (!query) fireEvent.click(screen.getByLabelText('Daily'));
+      fireEvent.click(screen.getByText(query ? /Play shared Daily/ : 'Start Daily'));
+      fireEvent.click(screen.getByText(/^Confirm /));
+      expect(localStorage.getItem(key)).toBe(hidden);
+      expect(localStorage).toHaveLength(1);
+    }
+  } finally {
+    history.replaceState(null, '', '/');
+    vi.useRealTimers();
+  }
+});
+
+test('Sunday hides every color but the corners until the start, also behind a link', () => {
+  vi.useFakeTimers({ now: new Date('2026-12-20T12:00Z') });
+  localStorage.setItem('gradient-game.preferences', '{"patterns":true}');
+  try {
+    const { container, unmount } = render(<App />);
+    fireEvent.click(screen.getByLabelText('Daily'));
+    const tiles = () =>
+      Array.from(container.querySelectorAll<HTMLButtonElement>('[role=gridcell] button'));
+    const check = (list: HTMLButtonElement[]) => {
+      expect(list).toHaveLength(36);
+      for (const [i, tile] of list.entries()) {
+        const corner = [0, 5, 30, 35].includes(i);
+        expect(tile.style.backgroundColor !== '').toBe(corner);
+        if (corner) expect(tile).toHaveAccessibleName(/red \d+.*, locked$/);
+        else {
+          expect(tile).toHaveAccessibleName(/^Row \d, column \d, color hidden$/);
+          expect(tile.querySelector('svg')).toBeNull();
+        }
+      }
+    };
+    check(tiles());
+    expect(screen.getByText(/only the corners until you start/)).toBeVisible();
+    fireEvent.click(screen.getByText('Start Daily'));
+    expect(tiles().every((tile) => tile.style.backgroundColor)).toBe(true);
+    unmount();
+    const resumed = render(<App />);
+    const cells = screen.getByText(/Continue Daily/).querySelectorAll('i');
+    expect(cells).toHaveLength(36);
+    expect([...cells].flatMap((cell, i) => (cell.style.backgroundColor ? [i] : []))).toEqual([
+      0, 5, 30, 35,
+    ]);
+    resumed.unmount();
+    localStorage.removeItem('gradient-game.attempts.v3');
+    history.replaceState(null, '', '?daily=2026-12-20');
+    const linked = render(<App />);
+    check(Array.from(linked.container.querySelectorAll('[role=gridcell] button')));
+    fireEvent.click(screen.getByText(/Play shared Daily/));
+    expect(screen.queryByLabelText(/color hidden/)).toBeNull();
+  } finally {
+    history.replaceState(null, '', '/');
+    vi.useRealTimers();
+  }
+});
+
+test('a date before the first Daily cannot start one', () => {
+  vi.useFakeTimers({ now: new Date('2023-12-31T12:00Z') });
+  try {
+    render(<App />);
+    fireEvent.click(screen.getByLabelText('Daily'));
+    expect(screen.getByText(/No Daily for this date/)).toBeVisible();
+    expect(screen.queryByRole('grid')).toBeNull();
+    expect(screen.getByText('Start Daily')).toBeDisabled();
+    fireEvent.click(screen.getByLabelText('Zen'));
+    expect(screen.getByText('Start Zen')).toBeEnabled();
+  } finally {
     vi.useRealTimers();
   }
 });

@@ -236,17 +236,17 @@ for (const [mode, level, size] of [
   ['Classic', 'Medium', 5],
   ['Classic', 'Hard', 6],
   ['Zen', 'Easy', 4],
-  ['Daily', 'Daily', 5],
+  ['Daily', 'Daily', 6],
 ] as const) {
   const title = mode === 'Daily' ? mode : mode + ' ' + level;
   test('solve ' + title + ' and return to preview', async ({ page, hasTouch }) => {
-    if (mode === 'Daily') await page.clock.setFixedTime(new Date('2026-12-20T23:59:59Z'));
+    if (mode === 'Daily') await page.clock.setFixedTime(new Date('2026-12-21T23:59:59Z'));
     await page.goto('./');
     const tiles = page.getByRole('grid').getByRole('button');
     const colors = () =>
       tiles.evaluateAll((nodes) => nodes.map((node) => getComputedStyle(node).backgroundColor));
     await page.getByRole('radio', { name: mode }).check();
-    if (mode === 'Daily') await expect(page.getByText('20 December 2026 UTC')).toBeVisible();
+    if (mode === 'Daily') await expect(page.getByText('21 December 2026 UTC')).toBeVisible();
     const choice = page.getByRole('radio', { name: new RegExp(level) });
     await choice.check();
     await choice.focus();
@@ -292,7 +292,7 @@ for (const [mode, level, size] of [
       mode === 'Zen' ? 'Solved!' : `Solved in ${moves} moves! Score: 1000/1000`,
     );
     await expect(page.getByRole('status')).toBeInViewport({ ratio: 1 });
-    if (mode === 'Daily') await expect(page.getByText('20 December 2026 UTC')).toBeVisible();
+    if (mode === 'Daily') await expect(page.getByText('21 December 2026 UTC')).toBeVisible();
     expect(await colors()).toEqual(target);
     await expect(page.getByRole('grid').locator('svg')).toHaveCount(0);
     await expect(page.getByText('Score breakdown')).toHaveCount(mode === 'Zen' ? 0 : 1);
@@ -612,6 +612,48 @@ test('two tabs winning at the same moment record both solves and a reload adds n
   expect(await solves()).toEqual(recorded);
 });
 
+test('a clock set ahead opens no future day while online', async ({ page, context }) => {
+  await page.goto('./');
+  const today = await page.evaluate(async () => {
+    const reply = await fetch('./', { method: 'HEAD', cache: 'no-store' });
+    return new Date(reply.headers.get('date')!).toISOString().slice(0, 10);
+  });
+  const ahead = new Date(Date.parse(today) + 1.5 * 86_400_000);
+  const tomorrow = ahead.toISOString().slice(0, 10);
+  const date = page.locator('time');
+
+  // Changed while the page is open.
+  await page.getByRole('radio', { name: 'Daily' }).check();
+  await expect(date).toHaveAttribute('datetime', today);
+  await page.clock.setFixedTime(ahead);
+  await page.getByRole('radio', { name: 'Zen' }).check();
+  await page.getByRole('radio', { name: 'Daily' }).check();
+  await expect(date).toHaveAttribute('datetime', today);
+
+  // Changed before loading, then through a link.
+  await page.reload();
+  await page.getByRole('radio', { name: 'Daily' }).check();
+  await expect(date).toHaveAttribute('datetime', today);
+  await page.goto('./?daily=' + tomorrow);
+  await expect(page.getByText('Start Classic')).toBeVisible();
+  await expect(page.getByText(/Play shared/)).toHaveCount(0);
+
+  // Two time zones share one UTC day.
+  const far = await context.browser()!.newContext({ timezoneId: 'Pacific/Kiritimati' });
+  const other = await far.newPage();
+  await other.goto(new URL('?daily=2026-12-21', page.url()).href);
+  await page.goto('./?daily=2026-12-21');
+  const names = (tab: typeof page) =>
+    tab
+      .getByRole('gridcell')
+      .getByRole('button')
+      .evaluateAll((n) => n.map((x) => x.ariaLabel));
+  await expect(other.getByText(/Play shared Daily/)).toBeVisible();
+  await expect(page.getByText(/Play shared Daily/)).toBeVisible();
+  expect(await names(other)).toEqual(await names(page));
+  await far.close();
+});
+
 test('invalid links open the start screen, keep the saved game and drop old data', async ({
   page,
 }) => {
@@ -911,7 +953,7 @@ test('cached game reopens saved progress, Daily and challenge links offline', as
   await page.getByText('Reset game').click();
   await page.getByLabel('Daily').check();
   await page.getByText('Start Daily').click();
-  await expect(tiles).toHaveCount(25);
+  await expect(tiles).toHaveCount(36);
   await page.getByText('More', { exact: true }).click();
   await page.getByText('Reset game').click();
   await page.goto('./?puzzle=v3-6x6-35236fda346627c1c9ffd572-c-0');

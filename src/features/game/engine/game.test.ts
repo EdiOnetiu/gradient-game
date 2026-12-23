@@ -142,15 +142,16 @@ test('a hint is charged once until the board changes and clears on undo or resta
   expect(gameReducer(undone, { type: 'shuffle', seed: 0 })).toEqual(start);
 });
 
-test('Daily fixes Medium and its opening until reset', () => {
+test('Daily fixes 6×6 and its opening until reset', () => {
   const daily = gameReducer(initialState, { type: 'mode', mode: 'Daily' });
-  expect(daily.puzzle).toMatchObject({ width: 5, height: 5 });
-  expect(gameReducer(daily, { type: 'difficulty', size: 6 })).toBe(daily);
-  const action = { type: 'daily', day: '2026-12-20' } as const;
+  expect(daily.puzzle).toMatchObject({ width: 6, height: 6 });
+  expect(gameReducer(daily, { type: 'difficulty', size: 5 })).toBe(daily);
+  const puzzle = { ...createAfterglow(6, 20261220), day: '2026-12-20' };
+  const action = { type: 'daily', puzzle } as const;
   expect(gameReducer(initialState, action)).toBe(initialState);
   const game = gameReducer(daily, action);
   expect(gameReducer(game, action)).toBe(game);
-  expect(game.puzzle).toEqual({ ...createAfterglow(5, 20261220), day: '2026-12-20' });
+  expect(game.puzzle).toEqual(puzzle);
   expect(gameReducer(game, { type: 'mode', mode: 'Zen' })).toBe(game);
   expect(gameReducer(game, { type: 'shuffle', seed: 1 })).toBe(game);
   expect(gameReducer(game, { type: 'restart', today: '2026-12-20' })).toEqual(game);

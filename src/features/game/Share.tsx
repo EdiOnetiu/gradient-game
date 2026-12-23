@@ -20,8 +20,12 @@ export default function Share({
   const item = { puzzle, history: fingerprint ? history : [] };
   const url = new URL(location.pathname, location.origin);
   url.searchParams.set(day ? 'daily' : 'puzzle', day ?? id);
-  const name = mode === 'Shared' ? 'Shared puzzle' : mode;
-  const title = 'Gradient Game · ' + name + ' ' + (day ?? width + '×' + height);
+  // Never the Daily's name, because a friend may not have solved it yet.
+  const title =
+    'Gradient Game · ' +
+    (mode === 'Shared' ? 'Shared puzzle' : mode) +
+    ' ' +
+    (day ?? width + '×' + height);
   const result =
     'Can you restore this gradient? ' +
     title +

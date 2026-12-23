@@ -1,6 +1,21 @@
 import '@testing-library/jest-dom/vitest';
 import { cleanup } from '@testing-library/react';
-import { afterEach } from 'vitest';
+import { afterEach, vi } from 'vitest';
+import { watchClock } from './features/game/clock';
+import fixture from './features/game/engine/fixtures/daily.json';
+
+// A made-up list, so that no test shows a real day. It starts on a Monday.
+vi.mock('./features/game/daily.json', () => ({
+  default: fixture.playable,
+}));
+
+// Without a site to ask, the first check settles on the device clock.
+await new Promise<void>((resolve) => {
+  const stop = watchClock(() => {
+    resolve();
+    stop();
+  });
+});
 
 afterEach(cleanup);
 

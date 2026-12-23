@@ -46,7 +46,9 @@ Reset returns to **preview** instead.
 
 **Zen** is untimed play without scores or visible counters.
 
-**Daily** is a shared Medium puzzle with Classic scoring and unlimited retries.
+**Daily** is a shared 6×6 puzzle with its own gradient for each UTC date, Classic scoring and unlimited retries.
+Its number counts the days since the first Daily. Its name stays hidden until it is solved.
+On Sundays **preview** shows only the corner colors.
 The UTC date at Start determines the **seed** in YYYYMMDD form.
 For example, 20 December 2026 uses 20261220.
 

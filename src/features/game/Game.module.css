@@ -82,6 +82,9 @@ body {
   border-radius: 6px;
   overflow: hidden;
 }
+.snapshot [data-hidden] {
+  background: var(--edge);
+}
 
 :root:has([data-theme='dark']) {
   color-scheme: dark;
@@ -520,6 +523,11 @@ body {
   border: none;
   border-radius: var(--tile-radius);
   forced-color-adjust: none;
+}
+
+.grid button[data-hidden] {
+  background: var(--panel);
+  border: 1px solid var(--edge);
 }
 
 .controls button:enabled {

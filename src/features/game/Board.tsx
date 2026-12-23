@@ -17,6 +17,7 @@ interface BoardProps {
   puzzle: Puzzle;
   showNumbers: boolean;
   patterns: boolean;
+  cornersOnly: boolean;
   board: readonly number[];
   selected: number | null;
   phase: typeof initialState.phase;
@@ -41,6 +42,7 @@ export default function Board({
   puzzle,
   showNumbers,
   patterns,
+  cornersOnly,
   board,
   selected,
   phase,
@@ -194,6 +196,8 @@ export default function Board({
         <div role="row" key={row}>
           {board.slice(row * width, (row + 1) * width).map((id, col) => {
             const position = row * width + col;
+            const locked = isLocked(puzzle, position);
+            const hidden = cornersOnly && !locked;
             const color = colors[id]!;
             const [red, green, blue] = color;
             const dots = (id % width) + 1;
@@ -201,13 +205,15 @@ export default function Board({
             const marks = patterns
               ? `, ${dots} dot${dots === 1 ? '' : 's'}, ${bars} bar${bars === 1 ? '' : 's'}`
               : '';
-            const face = (
+            const look = hidden
+              ? ', color hidden'
+              : `${marks}, red ${red}, green ${green}, blue ${blue}`;
+            const face = !hidden && (
               <>
                 {patterns && <Marks dots={dots} bars={bars} />}
                 {showNumbers && <span data-number="">{id + 1}</span>}
               </>
             );
-            const locked = isLocked(puzzle, position);
             const hinted = hint?.includes(position);
             const disabled = phase !== 'playing' || locked;
             return (
@@ -226,10 +232,11 @@ export default function Board({
                   }
                   data-hinted={hinted}
                   tabIndex={active === position ? 0 : -1}
-                  aria-label={`${showNumbers ? `Home ${id + 1}, ` : ''}Row ${row + 1}, column ${col + 1}${marks}, red ${red}, green ${green}, blue ${blue}${locked ? ', locked' : ''}${hinted ? ', hinted' : ''}`}
+                  aria-label={`${showNumbers ? `Home ${id + 1}, ` : ''}Row ${row + 1}, column ${col + 1}${look}${locked ? ', locked' : ''}${hinted ? ', hinted' : ''}`}
                   aria-disabled={disabled}
                   aria-pressed={selected === position}
-                  style={{ backgroundColor: 'rgb(' + color.join(', ') + ')' }}
+                  data-hidden={hidden || undefined}
+                  style={hidden ? undefined : { backgroundColor: 'rgb(' + color.join(', ') + ')' }}
                   onFocus={() => setActive(position)}
                   onPointerDown={(event) => {
                     if (disabled || !event.isPrimary || event.button !== 0) return;

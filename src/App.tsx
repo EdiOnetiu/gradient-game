@@ -1,5 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
+import { checkedDay, watchClock } from './features/game/clock';
 import Game from './features/game/Game';
+import { loadAttempt } from './features/game/progress';
 
 async function watchOfflineSetup(report: (message: string) => void) {
   const unavailable = 'Offline setup unavailable. Try reloading while online.';
@@ -21,11 +23,18 @@ async function watchOfflineSetup(report: (message: string) => void) {
   }
 }
 
+// Only a Daily needs the date before anything is shown.
+const opensDaily = () =>
+  new URLSearchParams(location.search).has('daily') || loadAttempt()?.mode === 'Daily';
+
 export default function App() {
+  const [waits] = useState(opensDaily);
+  const day = useSyncExternalStore(watchClock, checkedDay);
   const [offline, setOffline] = useState('');
   useEffect(() => {
     if (import.meta.env.PROD && 'serviceWorker' in navigator) void watchOfflineSetup(setOffline);
   }, []);
+  if (waits && !day) return <p role="status">Checking the date…</p>;
   return (
     <Game
       offline={

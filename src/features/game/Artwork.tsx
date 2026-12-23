@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { dailyTitle } from './daily';
 import { favorites, updateFavorite, type Artwork } from './progress';
 import styles from './Game.module.css';
 
@@ -55,7 +56,12 @@ export function artwork({ puzzle, history }: Artwork, pixels = 2400) {
   return canvas;
 }
 export function filename({ puzzle, history }: Artwork) {
-  return 'gradient-' + puzzle.id + (history.length ? '-fingerprint' : '') + '.png';
+  return (
+    'gradient-' +
+    (dailyTitle(puzzle) ?? puzzle.id) +
+    (history.length ? '-fingerprint' : '') +
+    '.png'
+  );
 }
 export function download(item: Artwork) {
   try {

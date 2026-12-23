@@ -1,7 +1,8 @@
 import { beforeEach, expect, test, vi } from 'vitest';
 import fixture from './engine/fixtures/puzzles.json';
 import { hintFor } from './engine/classic';
-import { beginAttempt, dailyPuzzle, gameReducer, initialState, modes } from './engine/game';
+import { dailyOn } from './daily';
+import { beginAttempt, gameReducer, initialState, modes } from './engine/game';
 import { parsePuzzle } from './engine/puzzleId';
 import {
   favorites,
@@ -11,6 +12,7 @@ import {
   records,
   removeOldProgress,
   saveAttempt,
+  waitingAttempt,
   syncProgress,
 } from './progress';
 
@@ -68,6 +70,7 @@ test('links open a Daily by date or a shared puzzle by ID', () => {
     '',
     'daily=',
     'daily=2026-12-21',
+    'daily=2023-12-31',
     'daily=2026-02-30',
     'daily=20261219',
     'daily=2026-12-21&puzzle=' + easy,
@@ -113,7 +116,7 @@ function finish(game: typeof initialState, at = '2026-12-20', patterns = false) 
   return report.mock.calls;
 }
 
-const daily = (day: string, today = day) => beginAttempt('Daily', dailyPuzzle(day), today);
+const daily = (day: string, today = day) => beginAttempt('Daily', dailyOn(day)!.puzzle, today);
 
 test('records every mode once in the agreed format and clears the unfinished game', () => {
   const puzzle = parsePuzzle('v3-8x8-35236fda346627c1c9ffd572-c-7')!;
@@ -127,7 +130,7 @@ test('records every mode once in the agreed format and clears the unfinished gam
   expect(stored().map((solve: { mode: string }) => solve.mode)).toEqual([...modes, 'Shared']);
   const { swaps, ...solve } = stored()[2];
   expect(solve).toEqual({
-    id: dailyPuzzle('2026-12-20').id,
+    id: daily('2026-12-20').puzzle.id,
     mode: 'Daily',
     day: '2026-12-20',
     at: Date.parse('2026-12-20T12:02Z'),
@@ -139,7 +142,7 @@ test('records every mode once in the agreed format and clears the unfinished gam
   const history = win(beginAttempt('Classic', puzzle)).history;
   const alphabet = '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ-_';
   expect(stored()[0].swaps).toBe(history.map(([x, y]) => alphabet[x]! + alphabet[y]!).join(''));
-  expect(swaps).toMatch(/^([0-9a-o]{2})+$/);
+  expect(swaps).toMatch(/^([0-9a-z]{2})+$/);
 });
 
 test('best scores belong to one puzzle ID, with the highest shown per Classic size', () => {
@@ -159,7 +162,7 @@ test('best scores belong to one puzzle ID, with the highest shown per Classic si
   finish({ ...other, undos: 1 });
   const { best, bySize } = records('2026-12-20');
   expect(Object.keys(best)).toHaveLength(3);
-  expect(best).toMatchObject({ [easy]: 1000, [dailyPuzzle('2026-12-20').id]: 1000 });
+  expect(best).toMatchObject({ [easy]: 1000, [daily('2026-12-20').puzzle.id]: 1000 });
   expect(best[other.puzzle.id]).toBeLessThan(1000);
   expect(bySize).toEqual({ 4: 1000 });
 });
@@ -191,6 +194,80 @@ test('an unfinished game remembers that it began late', () => {
   const url = new URL('https://example.org/?daily=2026-12-19');
   expect(challengeFromUrl(url, '2026-12-20')?.late).toBe(true);
   expect(challengeFromUrl(url, '2026-12-19')?.late).toBe(false);
+});
+
+const classic = beginAttempt('Classic', parsePuzzle('v3-4x4-35236fda346627c1c9ffd572-c-42')!);
+
+test('a saved Daily waits in its own key until its day arrives and the place is free', () => {
+  const [day, next] = ['2026-12-19', '2026-12-20'] as const;
+  const keys = () => Object.keys(localStorage).sort();
+  vi.useFakeTimers({ now: new Date(next) });
+  try {
+    saveAttempt(daily(next));
+    vi.setSystemTime(new Date(day));
+    saveAttempt(daily(day));
+    vi.setSystemTime(new Date('2026-12-18T23:59Z'));
+    expect(loadAttempt()).toBeNull();
+    expect(dailyOn(day)).toBeNull();
+    const both = [day, next].map((d) => 'gradient-game.waiting.v1.' + d);
+    expect(keys()).toEqual(both);
+    saveAttempt(classic);
+    saveAttempt(initialState);
+    expect(keys()).toEqual(both);
+    saveAttempt(classic);
+    vi.setSystemTime(new Date(day));
+    expect(loadAttempt()?.mode).toBe('Classic');
+    saveAttempt(initialState);
+    expect(loadAttempt()?.puzzle.day).toBe(day);
+    expect(keys()).toEqual([attemptsKey, both[1]]);
+    localStorage.setItem('gradient-game.waiting.v1.' + day, '{"id":7}');
+    saveAttempt(initialState);
+    expect(loadAttempt()).toBeNull();
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+test('a waiting Daily under another date is ignored, and a good one is still found', () => {
+  const [past, day, next] = ['2026-12-17', '2026-12-18', '2026-12-19'] as const;
+  const key = (date: string) => 'gradient-game.waiting.v1.' + date;
+  vi.useFakeTimers({ now: new Date(next) });
+  try {
+    for (const date of [past, next]) {
+      saveAttempt(daily(date));
+      const entry = JSON.stringify(JSON.parse(localStorage.getItem(attemptsKey)!).Daily);
+      localStorage.setItem(key(date === next ? day : past), entry);
+      localStorage.removeItem(attemptsKey);
+    }
+    vi.setSystemTime(new Date(day));
+    const damaged = localStorage.getItem(key(day));
+    expect(waitingAttempt(day)).toBeNull();
+    expect(loadAttempt()?.puzzle.day).toBe(past);
+    saveAttempt(initialState);
+    expect(loadAttempt()).toBeNull();
+    expect(localStorage.getItem(key(day))).toBe(damaged);
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+test('nothing replaces an early Daily when it cannot be set aside', () => {
+  vi.useFakeTimers({ now: new Date('2026-12-19') });
+  const setItem = vi.spyOn(Storage.prototype, 'setItem');
+  try {
+    saveAttempt(daily('2026-12-19'));
+    const saved = localStorage.getItem(attemptsKey);
+    vi.setSystemTime(new Date('2026-12-18'));
+    setItem.mockImplementation(() => {
+      throw new DOMException('full', 'QuotaExceededError');
+    });
+    expect(saveAttempt(classic)).toBe(false);
+    expect(loadAttempt()).toBeNull();
+    expect(localStorage.getItem(attemptsKey)).toBe(saved);
+  } finally {
+    setItem.mockRestore();
+    vi.useRealTimers();
+  }
 });
 
 test('skips damaged solves, keeps the good ones and deletes nothing', () => {

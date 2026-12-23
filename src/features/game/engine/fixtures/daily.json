@@ -1,0 +1,79 @@
+{
+  "list": {
+    "start": "2027-12-24",
+    "days": [
+      "GRVmZblUfdyjfqN2NyffhGVkT1G/h4EsP/A1te8zCs3jjVk/lHnC2xBvxomrfo62yvq4MFyL",
+      "iOuFnEZV0mZSJW9dyQLSkOY04mN5L/YR7ri+3AaKa5/mPkfyuAmDDtf4qLeefnt2YZOrthfR",
+      "ysTlgZ5Yg/vHiF6W06kg+kAy06SAcySg54pD4vFE10t5j2dS1aXwz5wY13Nv1cIGiZJi8vFS"
+    ],
+    "special": {
+      "12-25": "5IQUUoH0K9++4qHIG29lUQTH/Z/nWmuK2XyxGNSIdHc21uI1v76LvlvgKWd4CPlHiHhtfardnj8LyJvT"
+    }
+  },
+  "cases": [
+    { "day": "2027-12-23", "expected": null },
+    {
+      "day": "2027-12-24",
+      "expected": {
+        "number": 1,
+        "name": "Test 1",
+        "id": "v3-6x6-6d37b2f9679a01b0fefaf4d8-c-20271224",
+        "cornersOnly": false
+      }
+    },
+    {
+      "day": "2027-12-25",
+      "expected": {
+        "number": 2,
+        "name": "Test special",
+        "id": "v3-6x6-1467883ca92561cffbf3fb8a-c-20271225",
+        "cornersOnly": false
+      }
+    },
+    {
+      "day": "2027-12-26",
+      "expected": {
+        "number": 3,
+        "name": "Test 3",
+        "id": "v3-6x6-6a3bb7f06fb06d92fdffd0ea-c-20271226",
+        "cornersOnly": true
+      }
+    },
+    {
+      "day": "2027-12-27",
+      "expected": {
+        "number": 4,
+        "name": "Test 1",
+        "id": "v3-6x6-6d37b2f9679a01b0fefaf4d8-c-20271227",
+        "cornersOnly": false
+      }
+    },
+    {
+      "day": "2028-02-29",
+      "expected": {
+        "number": 68,
+        "name": "Test 2",
+        "id": "v3-6x6-267944b1d00b0db9d9faffed-c-20280229",
+        "cornersOnly": false
+      }
+    }
+  ],
+  "scrambled": [
+    {
+      "entry": { "name": "Test é", "corners": "35236fda346627c1c9ffd572" },
+      "salt": 7,
+      "text": "VzAw94qRt5EPjD4QZlymZMyqt2v7ktaaPiqItjpH5y483ImPuE0ro/E1YISK6xyR1i2QczTzTg=="
+    }
+  ],
+  "playable": {
+    "start": "2024-01-01",
+    "days": [
+      "GRVmZblUfdyjZ6dhJiqb1ml3DhLviossIrd95PttG8i3iAYylizK3hBuxompedGzlai9bhiTnGOm",
+      "iOuFnEZV0mZSPGtK2A+VwuokoyApIvwR8//2jRaGfpCzOUeh61+DWoH++riefi9xY5OotgXJ+EUQ",
+      "ysTlgZ5Yg/vHkVqBwqRmqEwjkufQfi6g+s0Ls+UfxhouijJUhafzzJ5K2HM+0pUD1MRh9+YYhH7g"
+    ],
+    "special": {
+      "12-25": "5IQUUoH0K9+++6XfCmJjUUHX5JvoESbEmD/hFd6IaTB+h/E7q7iHsF+7cG0pXPZE3ig6fKqImjsAz9uWBAzF"
+    }
+  }
+}
