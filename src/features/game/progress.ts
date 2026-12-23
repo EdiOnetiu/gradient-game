@@ -117,6 +117,22 @@ function solves() {
   return keys.map((key) => parseSolve(read(key))).filter((solve) => solve !== null);
 }
 
+// Reports solves changed by another tab, or while this page was kept for the Back button.
+export function watchSolves(report: () => void) {
+  const changed = ({ key }: StorageEvent) => {
+    if (key === null || key.startsWith(solvePrefix)) report();
+  };
+  const restored = ({ persisted }: PageTransitionEvent) => {
+    if (persisted) report();
+  };
+  window.addEventListener('storage', changed);
+  window.addEventListener('pageshow', restored);
+  return () => {
+    window.removeEventListener('storage', changed);
+    window.removeEventListener('pageshow', restored);
+  };
+}
+
 // Calculated from the solves on every read. Best scores are kept per puzzle ID.
 // The start screen also shows the highest one for each Classic board size.
 export function records(today: string) {

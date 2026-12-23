@@ -24,6 +24,7 @@ import {
   saveSize,
   records,
   syncProgress,
+  watchSolves,
 } from './progress';
 import styles from './Game.module.css';
 import Tools, { Sheet } from './Tools';
@@ -140,6 +141,12 @@ export default function Game({ offline }: { offline: string }) {
     }),
   );
   useEffect(() => sync(), [game]);
+  const refresh = useEffectEvent(() => {
+    const latest = records(today());
+    setAfter(latest);
+    if (phase !== 'won') setSummary(latest);
+  });
+  useEffect(() => watchSolves(() => refresh()), []);
   const status = useRef<HTMLParagraphElement>(null);
   useLayoutEffect(() => {
     if (phase === 'won') status.current?.scrollIntoView?.({ block: 'nearest' });
