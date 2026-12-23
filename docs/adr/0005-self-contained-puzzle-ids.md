@@ -58,6 +58,6 @@ The [reference puzzles](../../src/features/game/engine/fixtures/puzzles.json)
 fix the expected colors, openings and lock icons. A change that alters any of
 them requires version 4.
 
-The game still plays version 2 puzzles until it moves to this format.
-That move removes both older versions without migrating saves or links, which
-is acceptable while the game is a pre-release.
+Versions 1 and 2 are gone. Their links open the start screen, and their saves,
+scores and favorites are deleted without migration. That is acceptable while
+the game is a pre-release.

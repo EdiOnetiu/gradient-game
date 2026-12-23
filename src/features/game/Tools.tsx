@@ -122,8 +122,8 @@ export default function Tools({
       </Sheet>
       <Sheet title="How to play" dialog={help}>
         <p>
-          Restore a smooth gradient. Tap two tiles or drag one onto another to swap them. The four
-          corners stay locked.
+          Restore a smooth gradient. Tap two tiles or drag one onto another to swap them. Tiles with
+          a lock stay in place.
         </p>
         <div
           className={styles.example}

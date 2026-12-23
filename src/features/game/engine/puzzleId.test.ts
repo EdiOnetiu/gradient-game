@@ -1,9 +1,8 @@
 import { describe, expect, test } from 'vitest';
-import { afterglow } from './afterglow';
 import fixture from './fixtures/puzzles.json';
 import { lockColor } from './gradient';
-import { createPuzzle, isSolved } from './puzzle';
-import { isLocked, openingOf, parsePuzzle, type Puzzle } from './puzzleId';
+import { isSolved } from './puzzle';
+import { isLocked, openingOf, parsePuzzle, reseed, type Puzzle } from './puzzleId';
 
 const corners = '35236fda346627c1c9ffd572';
 
@@ -49,12 +48,10 @@ test('accepts both seed extremes', () => {
   expect(parsed(`v3-4x4-${corners}-c-4294967295`).seed).toBe(0xffffffff);
 });
 
-test.each([4, 5, 6] as const)('matches v2 Afterglow at size %i', (size) => {
-  for (const seed of [0, 42, 20261220, 0xffffffff]) {
-    const puzzle = parsed(`v3-${size}x${size}-${corners}-c-${seed}`);
-    expect(puzzle.colors).toEqual(afterglow[size]);
-    expect(openingOf(puzzle)).toEqual(createPuzzle(seed, size).opening);
-  }
+test('another seed keeps the gradient and locks and matches its own ID', () => {
+  const puzzle = parsed(`v3-4x6-${corners}-e-9`);
+  expect(reseed(puzzle, 0)).toEqual(parsePuzzle(`v3-4x6-${corners}-e-0`));
+  expect(openingOf(reseed(puzzle, 10))).not.toEqual(openingOf(puzzle));
 });
 
 test.each(['4x4', '5x5', '6x6', '7x7', '8x8', '4x6'])(

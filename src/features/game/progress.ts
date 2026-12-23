@@ -1,11 +1,13 @@
-import { gameReducer, initialState, modes } from './engine/game';
+import { beginAttempt, dailyPuzzle, initialState, modes } from './engine/game';
+import type { Size } from './engine/afterglow';
 import { hintFor } from './engine/classic';
-import { isLocked, isSolved, swap } from './engine/puzzle';
+import { isSolved, swap } from './engine/puzzle';
+import { isLocked, parsePuzzle, type Puzzle } from './engine/puzzleId';
 
 type Game = typeof initialState;
-const attemptKey = 'gradient-game.attempt.v2';
-const scoresKey = 'gradient-game.scores';
-const sizeKey = 'gradient-game.size';
+const attemptsKey = 'gradient-game.attempts.v3';
+const scoresKey = 'gradient-game.scores.v3';
+const sizeKey = 'gradient-game.size.v3';
 
 function read(key: string) {
   try {
@@ -25,6 +27,12 @@ function write(key: string, value: unknown) {
   }
 }
 
+// Pre-release data describes puzzles that no longer exist.
+export function removeOldProgress() {
+  for (const name of ['attempt.v2', 'scores', 'size', 'favorites.v1', 'daily'])
+    write('gradient-game.' + name, null);
+}
+
 const settingsKey = 'gradient-game.preferences';
 export function preferences() {
   const saved = read(settingsKey);
@@ -37,16 +45,12 @@ export function savePreferences(options: ReturnType<typeof preferences>) {
   return write(settingsKey, options);
 }
 
-function validSize(size: unknown) {
-  return size === 4 || size === 5 || size === 6;
-}
-
-export function preferredSize() {
+export function preferredSize(): Size {
   const size = read(sizeKey);
-  return validSize(size) ? size : initialState.size;
+  return size === 5 || size === 6 ? size : 4;
 }
 
-export function saveSize(size: Game['size']) {
+export function saveSize(size: Size) {
   write(sizeKey, size);
 }
 
@@ -82,12 +86,6 @@ export function recordBest(key: string, score: number) {
 export function records(today: string) {
   const best = scores();
   const days = new Set(Object.keys(best).filter(validDay));
-  try {
-    const legacy = localStorage.getItem('gradient-game.daily');
-    if (validDay(legacy)) days.add(legacy);
-  } catch {
-    // The original Daily completion is optional.
-  }
   const last = [...days]
     .filter((day) => day <= today)
     .sort()
@@ -102,55 +100,39 @@ export function records(today: string) {
   return { best, last, streak, today };
 }
 
+// One entry per mode. The start screen offers a single unfinished game for now.
 export function saveAttempt(game: Game) {
   const { mode, puzzle, history, hints, undos, hint } = game;
   return write(
-    attemptKey,
-    game.phase === 'playing' && puzzle
-      ? { mode, id: puzzle.id, day: puzzle.day, history, hints, undos, activeHint: !!hint }
+    attemptsKey,
+    game.phase === 'playing'
+      ? { [mode]: { id: puzzle.id, day: puzzle.day, history, hints, undos, activeHint: !!hint } }
       : null,
   );
 }
 
-function puzzleAttempt(mode: Game['mode'], id: string, day?: string) {
-  if (!modes.includes(mode) || typeof id !== 'string') return null;
-  const [, n, seed] = id.split('-').map(Number);
-  if (
-    !validSize(n) ||
-    seed === undefined ||
-    !Number.isInteger(seed) ||
-    seed < 0 ||
-    seed > 0xffffffff
-  )
-    return null;
-  if (mode === 'Daily' && (n !== 5 || !validDay(day))) return null;
-  const game = gameReducer(
-    { ...initialState, mode, size: n },
-    mode === 'Daily' ? { type: 'daily', day: day! } : { type: 'start', seed },
-  );
-  if (game.puzzle?.id !== id) return null;
-  return game;
-}
-
-export function challengeFromUrl(url: URL, today: string) {
-  const value = url.searchParams.get('challenge');
-  if (!value) return null;
-  const [name, id, day, extra] = value.split('/');
-  const mode = modes.find((m) => m === name);
-  if (
-    !mode ||
-    !id ||
-    (day && day > today) ||
-    (mode !== 'Daily' && day !== undefined) ||
-    extra !== undefined
-  )
-    return null;
-  return puzzleAttempt(mode, id, day);
+// ?daily=<date> or ?puzzle=<ID>. Anything invalid is ignored.
+export function challengeFromUrl(url: URL, today: string): Game | null {
+  const day = url.searchParams.get('daily');
+  if (day !== null)
+    return validDay(day) && day <= today ? beginAttempt('Daily', dailyPuzzle(day)) : null;
+  const puzzle = parsePuzzle(url.searchParams.get('puzzle') ?? '');
+  return puzzle && beginAttempt('Shared', puzzle);
 }
 
 export function loadAttempt(): Game | null {
-  const { mode, id, day, history, hints, undos, activeHint } = read(attemptKey) ?? {};
+  const saved = read(attemptsKey);
+  for (const mode of [...modes, 'Shared'] as const) {
+    const game = restore(mode, saved?.[mode]);
+    if (game) return game;
+  }
+  return null;
+}
+
+function restore(mode: Game['mode'], saved: any): Game | null {
+  const { id, day, history, hints, undos, activeHint } = saved ?? {};
   if (
+    typeof id !== 'string' ||
     !Array.isArray(history) ||
     !Number.isSafeInteger(hints) ||
     hints < 0 ||
@@ -161,8 +143,9 @@ export function loadAttempt(): Game | null {
     hints > history.length + 2 * undos + Number(activeHint)
   )
     return null;
-  const game = puzzleAttempt(mode, id, day);
-  if (!game) return null;
+  const puzzle = mode !== 'Daily' ? parsePuzzle(id) : validDay(day) ? dailyPuzzle(day) : null;
+  if (puzzle?.id !== id) return null;
+  const game = beginAttempt(mode, puzzle);
   const board = replay(game, history, false);
   if (!board) return null;
   return { ...game, board, history, hints, undos, hint: activeHint ? hintFor(board) : null };
@@ -175,7 +158,7 @@ function replay(game: Game, history: unknown[], complete: boolean) {
       !Array.isArray(pair) ||
       pair.length !== 2 ||
       pair[0] === pair[1] ||
-      pair.some((i) => !Number.isInteger(i) || board[i] === undefined || isLocked(i, game.size))
+      pair.some((i) => !Number.isInteger(i) || board[i] === undefined || isLocked(game.puzzle, i))
     )
       return null;
     board = swap(board, pair[0], pair[1]);
@@ -187,12 +170,16 @@ function replay(game: Game, history: unknown[], complete: boolean) {
 export function syncProgress(game: Game, score: number | null, report: (failed: boolean) => void) {
   if (game.phase === 'preview') return;
   const saved = saveAttempt(game);
-  const recorded = score === null || recordBest(game.puzzle?.day ?? String(game.size), score);
+  // Shared puzzles are scored but have no personal best.
+  const recorded =
+    score === null ||
+    game.mode === 'Shared' ||
+    recordBest(game.puzzle.day ?? String(game.puzzle.width), score);
   report(!saved || !recorded);
 }
 
-export type Artwork = { id: string; size: Game['size']; history: Game['history'] };
-const favoritesKey = 'gradient-game.favorites.v1';
+export type Artwork = { puzzle: Puzzle; history: Game['history'] };
+const favoritesKey = 'gradient-game.favorites.v3';
 
 export function favorites(): Artwork[] | null {
   try {
@@ -201,10 +188,11 @@ export function favorites(): Artwork[] | null {
     const items: Artwork[] = [];
     for (const entry of saved) {
       const { id, history } = entry ?? {};
-      const game = puzzleAttempt('Classic', id);
-      if (!game || !Array.isArray(history) || (history.length && !replay(game, history, true)))
-        return null;
-      items.push({ id, size: game.size, history });
+      const puzzle = typeof id === 'string' ? parsePuzzle(id) : null;
+      if (!puzzle || !Array.isArray(history)) return null;
+      const game = beginAttempt('Shared', puzzle);
+      if (history.length && !replay(game, history, true)) return null;
+      items.push({ puzzle, history });
     }
     return items;
   } catch {
@@ -217,7 +205,7 @@ export function updateFavorite(item: Artwork, remove = false) {
   if (!items) return false;
   const history = JSON.stringify(item.history);
   const index = items.findIndex(
-    (other) => other.id === item.id && JSON.stringify(other.history) === history,
+    (other) => other.puzzle.id === item.puzzle.id && JSON.stringify(other.history) === history,
   );
   if (remove) {
     if (index < 0) return true;
@@ -226,5 +214,6 @@ export function updateFavorite(item: Artwork, remove = false) {
     if (index >= 0) return true;
     items.unshift(item);
   }
-  return write(favoritesKey, items.length ? items : null);
+  const saved = items.map(({ puzzle, history }) => ({ id: puzzle.id, history }));
+  return write(favoritesKey, saved.length ? saved : null);
 }

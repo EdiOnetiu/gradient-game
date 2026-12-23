@@ -12,6 +12,7 @@ export interface Puzzle {
 
 const sizes = ['4x4', '5x5', '6x6', '7x7', '8x8', '4x6'];
 
+// Links and saves are untrusted, so anything but a valid ID returns null.
 // v3-<width>x<height>-<corners>-<locks>-<seed>. See ADR 0005.
 export function parsePuzzle(id: string): Puzzle | null {
   const match = /^v3-(\dx\d)-([0-9a-f]{24})-([ce])-(0|[1-9]\d{0,9})$/.exec(id);
@@ -40,8 +41,17 @@ export function isLocked(
   return locks === 'edge' ? side || end : side && end;
 }
 
+export function solutionOf({ colors }: Pick<Puzzle, 'colors'>): readonly number[] {
+  return colors.map((_, id) => id);
+}
+
+// The same gradient and locks with another opening.
+export function reseed({ id, width, height, colors, locks }: Puzzle, seed: number): Puzzle {
+  return { id: id.replace(/\d+$/, String(seed)), width, height, colors, locks, seed };
+}
+
 export function openingOf(puzzle: Puzzle) {
-  const home = puzzle.colors.map((_, id) => id);
+  const home = solutionOf(puzzle);
   const movable = home.filter((position) => !isLocked(puzzle, position));
   return shuffle(home, movable, randomDraws(puzzle.seed));
 }
