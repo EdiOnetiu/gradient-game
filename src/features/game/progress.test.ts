@@ -12,6 +12,7 @@ import {
   records,
   removeOldProgress,
   saveAttempt,
+  waitingAttempt,
   syncProgress,
 } from './progress';
 
@@ -222,6 +223,29 @@ test('a saved Daily waits in its own key until its day arrives and the place is 
     localStorage.setItem('gradient-game.waiting.v1.' + day, '{"id":7}');
     saveAttempt(initialState);
     expect(loadAttempt()).toBeNull();
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+test('a waiting Daily under another date is ignored, and a good one is still found', () => {
+  const [past, day, next] = ['2026-12-17', '2026-12-18', '2026-12-19'] as const;
+  const key = (date: string) => 'gradient-game.waiting.v1.' + date;
+  vi.useFakeTimers({ now: new Date(next) });
+  try {
+    for (const date of [past, next]) {
+      saveAttempt(daily(date));
+      const entry = JSON.stringify(JSON.parse(localStorage.getItem(attemptsKey)!).Daily);
+      localStorage.setItem(key(date === next ? day : past), entry);
+      localStorage.removeItem(attemptsKey);
+    }
+    vi.setSystemTime(new Date(day));
+    const damaged = localStorage.getItem(key(day));
+    expect(waitingAttempt(day)).toBeNull();
+    expect(loadAttempt()?.puzzle.day).toBe(past);
+    saveAttempt(initialState);
+    expect(loadAttempt()).toBeNull();
+    expect(localStorage.getItem(key(day))).toBe(damaged);
   } finally {
     vi.useRealTimers();
   }

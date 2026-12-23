@@ -145,7 +145,11 @@ function setAsideEarly() {
   return write(waitingPrefix + day, saved) && write(attemptsKey, null);
 }
 
-export const waitingAttempt = (day: string) => restore('Daily', read(waitingPrefix + day));
+// The date in the key must be the Daily's own, or a damaged key would show a future day.
+export function waitingAttempt(day: string) {
+  const game = restore('Daily', read(waitingPrefix + day));
+  return game?.puzzle.day === day ? game : null;
+}
 
 // The latest waiting Daily whose day has begun.
 function arrivedAttempt() {
