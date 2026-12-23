@@ -1,6 +1,6 @@
 import { StrictMode } from 'react';
 import { beforeEach, expect, test, vi } from 'vitest';
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import App from './App';
 
@@ -31,6 +31,8 @@ test('start, swap two movable tiles, and reset the original board', async () => 
   expect(screen.getByText('Start Classic')).toBeInTheDocument();
 });
 
+const solves = () => JSON.parse(localStorage.getItem('gradient-game.solves.v1') ?? '[]');
+
 function solve(tiles: HTMLButtonElement[], target: string[]) {
   let moves = 0;
   for (const [index, tile] of tiles.entries()) {
@@ -45,7 +47,7 @@ function solve(tiles: HTMLButtonElement[], target: string[]) {
   return moves;
 }
 
-test('solving announces the final count once and leaves an inspectable solution', () => {
+test('solving announces the final count, records each victory once and stays inspectable', () => {
   const { container } = render(
     <StrictMode>
       <App />
@@ -62,6 +64,13 @@ test('solving announces the final count once and leaves an inspectable solution'
     expect(status).toHaveTextContent(`Solved in ${moves} moves!`);
     expect(status).toHaveTextContent('Score: 1000/1000');
     expect(screen.getAllByText(/Solved in/)).toHaveLength(1);
+    fireEvent.click(
+      within(
+        screen.getByRole('group', { name: 'Show tile patterns', hidden: true }),
+      ).getByLabelText(attempt === 0 ? 'On' : 'Off'),
+    );
+    expect(solves()).toHaveLength(attempt + 1);
+    expect(solves()[attempt].patterns).toBe(attempt === 1);
     expect(screen.queryByText(/Total moves:/)).not.toBeInTheDocument();
     for (const tile of tiles) expect(tile).toHaveAttribute('aria-disabled', 'true');
     fireEvent.click(tiles[1]!);
@@ -243,9 +252,15 @@ test('Daily preview rolls over at midnight UTC without a reload', () => {
   vi.useFakeTimers();
   try {
     vi.setSystemTime(new Date('2026-12-31T23:59:59Z'));
-    localStorage.setItem('gradient-game.scores.v3', '{"2026-12-31":900}');
-    render(<App />);
+    const { container } = render(<App />);
     fireEvent.click(screen.getByLabelText('Daily'));
+    const tiles = Array.from(
+      container.querySelectorAll<HTMLButtonElement>('[role=gridcell] button'),
+    );
+    const target = tiles.map((t) => t.style.backgroundColor);
+    fireEvent.click(screen.getByText('Start Daily'));
+    solve(tiles, target);
+    fireEvent.click(screen.getByText('Reset game'));
     expect(screen.getByText('Completed today')).toBeVisible();
     expect(screen.getByText('31 December 2026 UTC')).toHaveAttribute('datetime', '2026-12-31');
     act(() => {
@@ -285,7 +300,25 @@ test('Daily starts by UTC date and keeps its date through a midnight restart', (
     click('Start Daily');
     expect(colors()).not.toEqual(opening);
     expect(screen.getByText('1 January 2027 UTC')).toBeVisible();
+    // The restart began a new attempt after the day had ended.
+    expect(solves()).toMatchObject([{ day: '2026-12-31', late: true }]);
   } finally {
+    vi.useRealTimers();
+  }
+});
+
+test('a Daily link opened before midnight and played after it is late', () => {
+  vi.useFakeTimers();
+  history.replaceState(null, '', '?daily=2026-12-31');
+  try {
+    vi.setSystemTime(new Date('2026-12-31T23:59:59Z'));
+    render(<App />);
+    vi.setSystemTime(new Date('2027-01-01T00:00:00Z'));
+    fireEvent.click(screen.getByText(/Play shared Daily/));
+    const saved = JSON.parse(localStorage.getItem('gradient-game.attempts.v3')!);
+    expect(saved.Daily).toMatchObject({ day: '2026-12-31', late: true });
+  } finally {
+    history.replaceState(null, '', '/');
     vi.useRealTimers();
   }
 });

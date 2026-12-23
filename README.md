@@ -48,9 +48,10 @@ Choose a mode before starting. Reset returns to the preview so you can switch.
 
 The date above the Daily board changes at midnight UTC in preview. Starting
 uses your device clock. Continuing or replaying keeps the original puzzle date.
-A streak counts consecutive solved UTC
-puzzle dates through today or yesterday. A previous Daily completion counts
-as one date. Finishing an older game credits its original day.
+A streak counts consecutive solved UTC puzzle dates through today or yesterday.
+A day counts when its attempt began on that day, even if you finish after
+midnight. Each week from Monday to Sunday, one missed day also counts if you
+solve it within seven days.
 
 The **Continue** button above the board shows a snapshot of your unfinished
 game. It restores your moves, Undo history and hint costs on this browser.
@@ -62,7 +63,9 @@ Preview shows the best Classic score for the selected difficulty or today's
 Daily best. After a solve, Daily shows the finished artwork and **Completed today**.
 **Restart Daily** asks before replacing an unfinished attempt at today's puzzle.
 Replays count, and only higher scores replace a best. Zen keeps
-no scores. Clearing site data removes these local records and progress.
+no scores. The browser keeps a [list of your solves](docs/adr/0006-one-list-of-solves.md)
+and calculates best scores and the streak from it. Clearing site data removes
+these local records and progress.
 If browser storage is blocked or full, play can continue without saving.
 
 In Classic and Zen, choose **Easy** (4×4), **Medium** (5×5) or **Hard** (6×6). All three use the
@@ -224,7 +227,7 @@ not publish a release.
 
 React renders the board and controls. The [TypeScript engine](src/features/game/engine)
 owns deterministic puzzles, scoring and moves. [Local progress](src/features/game/progress.ts)
-validates saved attempts and challenges. The production build bundles
+validates saved attempts, solves and challenges. The production build bundles
 [DM Sans and Space Grotesk](https://github.com/fontsource/fontsource) locally
 with their licenses in `dm-sans-license.txt` and `space-grotesk-license.txt`.
 The interface icons are from [Lucide](public/lucide-license.txt).

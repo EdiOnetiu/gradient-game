@@ -1,6 +1,6 @@
 import { minimumMoves, classicScore } from './engine/classic';
-import { useEffect, useLayoutEffect, useState, useReducer, useRef } from 'react';
-import { gameReducer, initialState, modes } from './engine/game';
+import { useEffect, useEffectEvent, useLayoutEffect, useState, useReducer, useRef } from 'react';
+import { beginAttempt, dailyPuzzle, gameReducer, initialState, modes } from './engine/game';
 import {
   challengeFromUrl,
   loadAttempt,
@@ -94,12 +94,16 @@ export default function Game({ offline }: { offline: string }) {
     ? 'Restart today’s Daily and replace your saved progress?'
     : `Replace your saved game with a new ${mode} game?`;
   const best =
-    mode === 'Shared' ? undefined : summary.best[day ?? (daily ? summary.today : puzzle.width)];
+    mode === 'Shared'
+      ? undefined
+      : summary.best[daily ? dailyPuzzle(day ?? summary.today).id : puzzle.width];
   const zen = mode === 'Zen';
   const moves = history.length;
   const target = zen ? 0 : minimumMoves(openingOf(puzzle));
   const score = phase === 'won' && !zen ? classicScore(target, moves, undos, hints) : null;
-  useEffect(() => syncProgress(game, score, setSaveFailed), [game, score]);
+  // Only a change of the game saves, so changing a setting after a victory records nothing twice.
+  const sync = useEffectEvent(() => syncProgress(game, patterns, setSaveFailed));
+  useEffect(() => sync(), [game]);
   const status = useRef<HTMLParagraphElement>(null);
   useLayoutEffect(() => {
     if (phase === 'won') status.current?.scrollIntoView?.({ block: 'nearest' });
@@ -164,7 +168,8 @@ export default function Game({ offline }: { offline: string }) {
     }
     if (action === 'challenge') {
       if (challenge) {
-        dispatch({ type: 'continue', attempt: challenge });
+        const attempt = beginAttempt(challenge.mode, challenge.puzzle, today());
+        dispatch({ type: 'continue', attempt });
         focusAfter.current = 'board';
         setMessage('Challenge started.');
       }
@@ -174,7 +179,7 @@ export default function Game({ offline }: { offline: string }) {
       dispatch({ type: 'daily', day: today() });
     } else if (action === 'start' || action === 'shuffle') {
       dispatch({ type: action, seed: Math.floor(Math.random() * 2 ** 32) });
-    } else dispatch({ type: action });
+    } else dispatch({ type: action, today: today() });
     if (action === 'reset' && mode === 'Shared') dispatch({ type: 'difficulty', size: freeSize });
     setMessage(
       {

@@ -540,6 +540,50 @@ test('a shared puzzle asks before replacing a game saved in another tab', async 
   expect(await save()).toBe(before);
 });
 
+test('two tabs record their own solve and reloading a victory adds none', async ({
+  page,
+  context,
+}) => {
+  const solves = () =>
+    page.evaluate(() => JSON.parse(localStorage.getItem('gradient-game.solves.v1') ?? '[]'));
+  const other = await context.newPage();
+  const tabs = [page, other];
+  const targets: string[][] = [];
+  const colors = (tab: typeof page) =>
+    tab
+      .getByRole('gridcell')
+      .getByRole('button')
+      .evaluateAll((nodes) => nodes.map((node) => node.style.backgroundColor));
+  // Both tabs load the empty list before either one solves.
+  for (const tab of tabs) {
+    await tab.goto('./');
+    await expect(tab.getByRole('gridcell')).toHaveCount(16);
+    targets.push(await colors(tab));
+  }
+  for (const [i, tab] of tabs.entries()) {
+    await tab.getByRole('button', { name: 'Start Classic' }).click();
+    const confirm = tab.getByRole('button', { name: 'Confirm start' });
+    if (await confirm.isVisible()) await confirm.click();
+    for (const [position, color] of targets[i]!.entries()) {
+      const match = (await colors(tab)).indexOf(color);
+      if (match === position) continue;
+      const tiles = tab.getByRole('gridcell').getByRole('button');
+      await tiles.nth(position).click();
+      await tiles.nth(match).click();
+    }
+    await expect(tab.getByRole('status')).toContainText('Score: 1000/1000');
+  }
+  const recorded = await solves();
+  expect(recorded).toHaveLength(2);
+  expect(recorded[0].id).not.toBe(recorded[1].id);
+  for (const tab of tabs) {
+    await tab.reload();
+    await expect(tab.getByRole('button', { name: 'Start Classic' })).toBeVisible();
+    await expect(tab.getByText('Personal best: 1000/1000')).toBeVisible();
+  }
+  expect(await solves()).toEqual(recorded);
+});
+
 test('invalid links open the start screen, keep the saved game and drop old data', async ({
   page,
 }) => {
