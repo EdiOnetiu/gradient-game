@@ -54,14 +54,14 @@ export function artwork({ puzzle, history }: Artwork, pixels = 2400) {
   });
   return canvas;
 }
-export function filename({ puzzle, history }: Artwork) {
-  return 'gradient-' + puzzle.id + (history.length ? '-fingerprint' : '') + '.png';
+export function filename({ puzzle, history }: Artwork, title = puzzle.id) {
+  return 'gradient-' + title + (history.length ? '-fingerprint' : '') + '.png';
 }
-export function download(item: Artwork) {
+export function download(item: Artwork, title?: string) {
   try {
     const canvas = artwork(item);
     const a = document.createElement('a');
-    a.download = filename(item);
+    a.download = filename(item, title);
     a.href = canvas.toDataURL('image/png');
     if (a.href === 'data:,') throw Error('PNG unavailable');
     a.click();

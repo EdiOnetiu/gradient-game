@@ -1,6 +1,17 @@
 import { minimumMoves, classicScore } from './engine/classic';
-import { useEffect, useEffectEvent, useLayoutEffect, useState, useReducer, useRef } from 'react';
-import { beginAttempt, dailyPuzzle, gameReducer, initialState, modes } from './engine/game';
+import {
+  useEffect,
+  useEffectEvent,
+  useLayoutEffect,
+  useMemo,
+  useState,
+  useReducer,
+  useRef,
+  useSyncExternalStore,
+} from 'react';
+import { checkedDay, today, watchClock } from './clock';
+import { dailyOn } from './daily';
+import { beginAttempt, gameReducer, initialState, modes } from './engine/game';
 import {
   challengeFromUrl,
   loadAttempt,
@@ -16,7 +27,7 @@ import styles from './Game.module.css';
 import Tools, { Sheet } from './Tools';
 import Icon from './Icon';
 import Share from './Share';
-import { openingOf } from './engine/puzzleId';
+import { openingOf, solutionOf } from './engine/puzzleId';
 import Board from './Board';
 import { Favorites } from './Artwork';
 
@@ -45,10 +56,6 @@ const warning = {
 };
 type DiscardAction = 'challenge' | 'start' | keyof typeof warning;
 
-function today() {
-  return new Date().toISOString().slice(0, 10);
-}
-
 const dailyDate = new Intl.DateTimeFormat('en-GB', { dateStyle: 'long', timeZone: 'UTC' });
 
 export default function Game({ offline }: { offline: string }) {
@@ -69,19 +76,24 @@ export default function Game({ offline }: { offline: string }) {
   );
   const { phase } = game;
   const setup = phase === 'preview' && !challenge;
-  const current = challenge ?? game;
-  const { mode, puzzle, board, selected, history, hint, hints, undos } = current;
-  const title = mode === 'Shared' ? 'Shared puzzle' : mode;
-  const daily = mode === 'Daily';
-  const { day } = puzzle;
   const [summary, setSummary] = useState(() => records(today()));
-  useEffect(() => {
-    if (!daily || phase !== 'preview') return;
-    const midnight = Date.parse(summary.today) + 86_400_000;
-    const timer = window.setTimeout(() => setSummary(records(today())), midnight - Date.now());
-    return () => window.clearTimeout(timer);
-  }, [daily, phase, summary.today]);
-  const solvedToday = summary.last === summary.today;
+  const date = useSyncExternalStore(watchClock, checkedDay);
+  if (date && date !== summary.today) setSummary(records(date));
+  const { mode } = challenge ?? game;
+  const daily = mode === 'Daily';
+  const dailyDay = daily ? ((challenge ?? game).puzzle.day ?? summary.today) : '';
+  const entry = useMemo(() => (dailyDay && date ? dailyOn(dailyDay) : null), [dailyDay, date]);
+  const current =
+    setup && entry
+      ? { ...game, puzzle: entry.puzzle, board: solutionOf(entry.puzzle) }
+      : (challenge ?? game);
+  const { puzzle, board, selected, history, hint, hints, undos } = current;
+  const title = mode === 'Shared' ? 'Shared puzzle' : mode;
+  const noDaily = setup && daily && !entry;
+  const revealed = phase === 'won' || summary.solved.has(dailyDay);
+  const name = revealed ? entry?.name : undefined;
+  const cornersOnly = phase === 'preview' && !revealed && !!entry?.cornersOnly;
+  const solvedToday = summary.solved.has(summary.today);
   const completedDaily = setup && daily && solvedToday;
   const savedToday = daily && saved?.puzzle.day === summary.today;
   const dailyAction = savedToday
@@ -93,10 +105,7 @@ export default function Game({ offline }: { offline: string }) {
   const replaceQuestion = savedToday
     ? 'Restart today’s Daily and replace your saved progress?'
     : `Replace your saved game with a new ${mode} game?`;
-  const best =
-    mode === 'Shared'
-      ? undefined
-      : summary.best[daily ? dailyPuzzle(day ?? summary.today).id : puzzle.id];
+  const best = mode === 'Shared' ? undefined : summary.best[puzzle.id];
   const shownBest = daily ? best : summary.bySize[puzzle.width];
   const zen = mode === 'Zen';
   const moves = history.length;
@@ -177,7 +186,9 @@ export default function Game({ offline }: { offline: string }) {
       return;
     }
     if (action === 'start' && daily) {
-      dispatch({ type: 'daily', day: today() });
+      const next = dailyOn(today());
+      if (!next) return setSummary(records(today()));
+      dispatch({ type: 'daily', puzzle: next.puzzle });
     } else if (action === 'start' || action === 'shuffle') {
       dispatch({ type: action, seed: Math.floor(Math.random() * 2 ** 32) });
     } else dispatch({ type: action, today: today() });
@@ -225,10 +236,9 @@ export default function Game({ offline }: { offline: string }) {
           setSettingsFailed(!savePreferences(next));
         }}
       />
-      {challenge && (
+      {challenge && !daily && (
         <p className={styles.goal}>
-          {daily ? 'Shared Daily' : title} · {dimensions(current)}
-          {day && ' · ' + day + ' UTC'}
+          {title} · {dimensions(current)}
         </p>
       )}
       {phase === 'preview' && (saved || challenge) && (
@@ -286,15 +296,14 @@ export default function Game({ offline }: { offline: string }) {
           )}
         </div>
       )}
-      {challenge ? null : daily ? (
+      {daily ? (
         <p className={styles.goal}>
-          Daily ·{' '}
-          <time dateTime={day ?? summary.today}>
-            {dailyDate.format(Date.parse(day ?? summary.today))} UTC
-          </time>{' '}
-          · {dimensions(current)}
+          {challenge ? 'Shared Daily' : 'Daily'} · {entry && `No. ${entry.number} · `}
+          <time dateTime={dailyDay}>{dailyDate.format(Date.parse(dailyDay))} UTC</time> ·{' '}
+          {dimensions(current)}
+          {name && ' · ' + name}
         </p>
-      ) : phase === 'preview' ? (
+      ) : challenge ? null : phase === 'preview' ? (
         <p className={styles.goal}>Swap tiles to restore the gradient.</p>
       ) : (
         <p className={styles.goal}>
@@ -309,18 +318,25 @@ export default function Game({ offline }: { offline: string }) {
       )}
 
       <div inert={pending !== null} className={styles.layout}>
-        <Board
-          hint={hint}
-          key={dimensions(current)}
-          puzzle={puzzle}
-          showNumbers={devMode}
-          patterns={patterns && !completedDaily}
-          board={board}
-          selected={selected}
-          phase={completedDaily ? 'won' : phase}
-          firstMovable={firstMovable}
-          onSelect={select}
-        />
+        {noDaily ? (
+          <p>
+            {date ? 'No Daily for this date. Check the date on your device.' : 'Checking the date…'}
+          </p>
+        ) : (
+          <Board
+            hint={hint}
+            key={dimensions(current)}
+            puzzle={puzzle}
+            showNumbers={devMode}
+            patterns={patterns && !completedDaily}
+            cornersOnly={cornersOnly}
+            board={board}
+            selected={selected}
+            phase={completedDaily ? 'won' : phase}
+            firstMovable={firstMovable}
+            onSelect={select}
+          />
+        )}
 
         <div className={styles.panel}>
           {completedDaily && (
@@ -384,6 +400,7 @@ export default function Game({ offline }: { offline: string }) {
                   completedDaily ? 'completion mode-description' : 'mode-description'
                 }
                 className={!saved ? styles.start : undefined}
+                disabled={noDaily}
                 onClick={(e) => request('start', e.currentTarget)}
               >
                 {startLabel}
@@ -430,7 +447,7 @@ export default function Game({ offline }: { offline: string }) {
                     Reset game
                   </button>
                 </div>
-                <Share game={game} score={score} />
+                <Share game={game} score={score} name={name} />
               </Sheet>
             </>
           )}
@@ -442,6 +459,7 @@ export default function Game({ offline }: { offline: string }) {
               {daily && (
                 <>
                   A new puzzle for everyone each day at midnight UTC. Classic scoring applies.
+                  {cornersOnly && ' On Sundays you see only the corners until you start.'}
                   {savedToday && ' Today’s puzzle is in progress. Use Continue to resume.'}
                   {summary.last &&
                     !solvedToday &&
@@ -482,6 +500,7 @@ export default function Game({ offline }: { offline: string }) {
               <span>
                 Solved in {moves} {moves === 1 ? 'move' : 'moves'}! Score: {score}/1000
               </span>
+              {name && <span>This gradient is called {name}.</span>}
               {(daily || best !== undefined) &&
                 score !== null &&
                 score > (best ?? 0) &&
@@ -531,7 +550,7 @@ export default function Game({ offline }: { offline: string }) {
               </p>
             </details>
           )}
-          <Share game={game} score={score} />
+          <Share game={game} score={score} name={name} />
         </section>
       )}
       {pending && (

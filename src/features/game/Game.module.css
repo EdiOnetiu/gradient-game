@@ -522,6 +522,11 @@ body {
   forced-color-adjust: none;
 }
 
+.grid button[data-hidden] {
+  background: var(--panel);
+  border: 1px solid var(--edge);
+}
+
 .controls button:enabled {
   cursor: pointer;
 }

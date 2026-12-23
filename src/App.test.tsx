@@ -327,6 +327,100 @@ test('a Daily link opened before midnight and played after it is late', () => {
   }
 });
 
+test('the name of a Daily appears only once it is solved', () => {
+  vi.useFakeTimers({ now: new Date('2026-12-19T12:00Z') });
+  try {
+    const { container, unmount } = render(<App />);
+    const click = (label: string) => fireEvent.click(screen.getByText(label));
+    const everything = () => document.title + document.documentElement.outerHTML;
+    fireEvent.click(screen.getByLabelText('Daily'));
+    const number = (Date.parse('2026-12-19') - Date.parse('2024-01-01')) / 86_400_000 + 1;
+    expect(screen.getByText(new RegExp(`^Daily · No. ${number} · `))).toBeVisible();
+    const tiles = Array.from(
+      container.querySelectorAll<HTMLButtonElement>('[role=gridcell] button'),
+    );
+    const target = tiles.map((t) => t.style.backgroundColor);
+    expect(everything()).not.toContain('Made-up');
+    click('Start Daily');
+    fireEvent.click(tiles[1]!);
+    fireEvent.click(tiles[2]!);
+    expect(everything()).not.toContain('Made-up');
+    solve(tiles, target);
+    expect(screen.getByRole('status')).toHaveTextContent(/This gradient is called Made-up \d\./);
+    const names: string[] = [];
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({
+      fillRect() {},
+    } as unknown as CanvasRenderingContext2D);
+    vi.spyOn(HTMLCanvasElement.prototype, 'toDataURL').mockReturnValue('data:image/png,x');
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (
+      this: HTMLAnchorElement,
+    ) {
+      names.push(this.download);
+    });
+    click('Download PNG');
+    expect(names[0]).toMatch(/^gradient-2026-12-19-made-up-\d\.png$/);
+    unmount();
+    render(<App />);
+    fireEvent.click(screen.getByLabelText('Daily'));
+    expect(screen.getByText(/^Daily · No\..* · Made-up \d$/)).toBeVisible();
+  } finally {
+    vi.restoreAllMocks();
+    vi.useRealTimers();
+  }
+});
+
+test('Sunday hides every color but the corners until the start, also behind a link', () => {
+  vi.useFakeTimers({ now: new Date('2026-12-20T12:00Z') });
+  localStorage.setItem('gradient-game.preferences', '{"patterns":true}');
+  try {
+    const { container, unmount } = render(<App />);
+    fireEvent.click(screen.getByLabelText('Daily'));
+    const tiles = () =>
+      Array.from(container.querySelectorAll<HTMLButtonElement>('[role=gridcell] button'));
+    const check = (list: HTMLButtonElement[]) => {
+      expect(list).toHaveLength(36);
+      for (const [i, tile] of list.entries()) {
+        const corner = [0, 5, 30, 35].includes(i);
+        expect(tile.style.backgroundColor !== '').toBe(corner);
+        if (corner) expect(tile).toHaveAccessibleName(/red \d+.*, locked$/);
+        else {
+          expect(tile).toHaveAccessibleName(/^Row \d, column \d, color hidden$/);
+          expect(tile.querySelector('svg')).toBeNull();
+        }
+      }
+    };
+    check(tiles());
+    expect(screen.getByText(/only the corners until you start/)).toBeVisible();
+    fireEvent.click(screen.getByText('Start Daily'));
+    expect(tiles().every((tile) => tile.style.backgroundColor)).toBe(true);
+    unmount();
+    localStorage.removeItem('gradient-game.attempts.v3');
+    history.replaceState(null, '', '?daily=2026-12-20');
+    const linked = render(<App />);
+    check(Array.from(linked.container.querySelectorAll('[role=gridcell] button')));
+    fireEvent.click(screen.getByText(/Play shared Daily/));
+    expect(screen.queryByLabelText(/color hidden/)).toBeNull();
+  } finally {
+    history.replaceState(null, '', '/');
+    vi.useRealTimers();
+  }
+});
+
+test('a date before the first Daily cannot start one', () => {
+  vi.useFakeTimers({ now: new Date('2023-12-31T12:00Z') });
+  try {
+    render(<App />);
+    fireEvent.click(screen.getByLabelText('Daily'));
+    expect(screen.getByText(/No Daily for this date/)).toBeVisible();
+    expect(screen.queryByRole('grid')).toBeNull();
+    expect(screen.getByText('Start Daily')).toBeDisabled();
+    fireEvent.click(screen.getByLabelText('Zen'));
+    expect(screen.getByText('Start Zen')).toBeEnabled();
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
 test('Daily remains playable when browser storage is blocked', () => {
   const storage = vi.spyOn(window, 'localStorage', 'get').mockImplementation(() => {
     throw new Error('blocked');

@@ -1,4 +1,7 @@
-import { beginAttempt, dailyPuzzle, daySeed, initialState, modes } from './engine/game';
+import { today } from './clock';
+import { dailyOn } from './daily';
+import { isDailyPuzzle } from './engine/daily';
+import { beginAttempt, initialState, modes } from './engine/game';
 import type { Size } from './engine/afterglow';
 import { classicScore, hintFor, minimumMoves } from './engine/classic';
 import { isSolved, swap } from './engine/puzzle';
@@ -81,7 +84,7 @@ function parseSolve(saved: any) {
   )
     return null;
   const puzzle = parsePuzzle(id);
-  if (!puzzle || (day && puzzle.seed !== daySeed(day))) return null;
+  if (!puzzle || (day && !isDailyPuzzle(puzzle, day))) return null;
   const game = beginAttempt(mode, puzzle);
   const pairs = swaps.match(/../g) ?? [];
   const history = pairs.map((pair) => [...pair].map((character) => alphabet.indexOf(character)));
@@ -124,17 +127,18 @@ export function records(today: string) {
   const best: Record<string, number> = {};
   const bySize: Record<number, number> = {};
   const daily: DailySolve[] = [];
-  let last: string | undefined;
+  const solved = new Set<string>();
   for (const { mode, puzzle, day, at, late, score } of solves()) {
     if (mode === 'Daily') {
       daily.push({ day, at, late });
-      if (day <= today && day > (last ?? '')) last = day;
+      if (day <= today) solved.add(day);
     } else if (mode === 'Classic') {
       bySize[puzzle.width] = Math.max(bySize[puzzle.width] ?? 0, score);
     } else continue;
     best[puzzle.id] = Math.max(best[puzzle.id] ?? 0, score);
   }
-  return { best, bySize, last, streak: streakOf(daily, today).current, today };
+  const last = [...solved].sort().at(-1);
+  return { best, bySize, solved, last, streak: streakOf(daily, today).current, today };
 }
 
 // One entry per mode. The start screen offers a single unfinished game for now.
@@ -162,8 +166,10 @@ export function saveAttempt(game: Game) {
 // ?daily=<date> or ?puzzle=<ID>. Anything invalid is ignored.
 export function challengeFromUrl(url: URL, today: string): Game | null {
   const day = url.searchParams.get('daily');
-  if (day !== null)
-    return validDay(day) && day <= today ? beginAttempt('Daily', dailyPuzzle(day), today) : null;
+  if (day !== null) {
+    const daily = validDay(day) && day <= today ? dailyOn(day) : null;
+    return daily && beginAttempt('Daily', daily.puzzle, today);
+  }
   const puzzle = parsePuzzle(url.searchParams.get('puzzle') ?? '');
   return puzzle && beginAttempt('Shared', puzzle);
 }
@@ -192,9 +198,12 @@ function restore(mode: Game['mode'], saved: any): Game | null {
     hints > history.length + 2 * undos + Number(activeHint)
   )
     return null;
-  const puzzle = mode !== 'Daily' ? parsePuzzle(id) : validDay(day) ? dailyPuzzle(day) : null;
-  if (puzzle?.id !== id) return null;
-  const game = beginAttempt(mode, puzzle);
+  const puzzle = parsePuzzle(id);
+  if (!puzzle) return null;
+  const daily = mode === 'Daily';
+  // A Daily dated after today waits for its day.
+  if (daily && !(validDay(day) && day <= today() && isDailyPuzzle(puzzle, day))) return null;
+  const game = beginAttempt(mode, daily ? { ...puzzle, day } : puzzle);
   const board = replay(game, history, false);
   if (!board) return null;
   return { ...game, board, history, hints, undos, hint: activeHint ? hintFor(board) : null, late };

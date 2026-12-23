@@ -8,9 +8,11 @@ import styles from './Game.module.css';
 export default function Share({
   game,
   score,
+  name,
 }: {
   game: typeof initialState;
   score: number | null;
+  name: string | undefined;
 }) {
   const [fingerprint, setFingerprint] = useState(false);
   const [notice, setNotice] = useState('');
@@ -20,8 +22,13 @@ export default function Share({
   const item = { puzzle, history: fingerprint ? history : [] };
   const url = new URL(location.pathname, location.origin);
   url.searchParams.set(day ? 'daily' : 'puzzle', day ?? id);
-  const name = mode === 'Shared' ? 'Shared puzzle' : mode;
-  const title = 'Gradient Game · ' + name + ' ' + (day ?? width + '×' + height);
+  const file = name && day + '-' + name.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-');
+  // Never the Daily's name, because a friend may not have solved it yet.
+  const title =
+    'Gradient Game · ' +
+    (mode === 'Shared' ? 'Shared puzzle' : mode) +
+    ' ' +
+    (day ?? width + '×' + height);
   const result =
     'Can you restore this gradient? ' +
     title +
@@ -58,7 +65,7 @@ export default function Share({
         artwork(item).toBlob(resolve, 'image/png'),
       );
       if (!blob) throw Error('PNG unavailable');
-      const files = [new File([blob], filename(item), { type: 'image/png' })];
+      const files = [new File([blob], filename(item, file), { type: 'image/png' })];
       if (navigator.canShare({ files })) {
         await navigator.share({ files, title });
         return;
@@ -115,7 +122,7 @@ export default function Share({
                 Share artwork
               </button>
             )}
-            <button onClick={() => setNotice(download(item))}>
+            <button onClick={() => setNotice(download(item, file))}>
               <Icon name="download" />
               Download PNG
             </button>
