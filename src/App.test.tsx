@@ -433,6 +433,53 @@ test('a future Daily opened offline cannot be started or continued once the site
   }
 });
 
+test('a hidden Daily save is replaced only after a question and returns on its day', async () => {
+  const key = 'gradient-game.attempts.v3';
+  vi.useFakeTimers({ now: new Date('2026-12-19T12:00Z') });
+  try {
+    const first = render(<App />);
+    fireEvent.click(screen.getByLabelText('Daily'));
+    fireEvent.click(screen.getByText('Start Daily'));
+    fireEvent.click(screen.getByText('Hint'));
+    first.unmount();
+    const hidden = localStorage.getItem(key);
+    vi.setSystemTime(new Date('2026-12-18T23:59:59Z'));
+    for (const [query, mode, label] of [
+      ['?daily=2026-12-18', '', /Play shared Daily/],
+      ['?puzzle=v3-4x4-35236fda346627c1c9ffd572-c-42', '', /Play shared puzzle/],
+      ['', 'Classic', /^Start Classic$/],
+      ['', 'Zen', /^Start Zen$/],
+      ['', 'Daily', /^Start Daily$/],
+    ] as const) {
+      history.replaceState(null, '', '/' + query);
+      const { unmount } = render(<App />);
+      if (mode) fireEvent.click(screen.getByLabelText(mode));
+      expect(screen.queryByText(/Continue|Keep my game/)).toBeNull();
+      fireEvent.click(screen.getByText(label));
+      expect(screen.getByRole('dialog')).toHaveAccessibleName(
+        'Replace your saved Daily from a later date?',
+      );
+      expect(localStorage.getItem(key)).toBe(hidden);
+      fireEvent.click(screen.getByText('Cancel'));
+      expect(localStorage.getItem(key)).toBe(hidden);
+      unmount();
+    }
+    history.replaceState(null, '', '/');
+    render(<App />);
+    await act(() => vi.advanceTimersByTimeAsync(1000));
+    expect(screen.getByText('Continue Daily 2026-12-19')).toBeVisible();
+    cleanup();
+    vi.setSystemTime(new Date('2026-12-18T12:00Z'));
+    render(<App />);
+    fireEvent.click(screen.getByText('Start Classic'));
+    fireEvent.click(screen.getByText('Confirm start'));
+    expect(localStorage.getItem(key)).toMatch(/^{"Classic"/);
+  } finally {
+    history.replaceState(null, '', '/');
+    vi.useRealTimers();
+  }
+});
+
 test('Sunday hides every color but the corners until the start, also behind a link', () => {
   vi.useFakeTimers({ now: new Date('2026-12-20T12:00Z') });
   localStorage.setItem('gradient-game.preferences', '{"patterns":true}');

@@ -17,6 +17,7 @@ import {
   challengeFromUrl,
   loadAttempt,
   saveAttempt,
+  storedAttempt,
   preferences,
   savePreferences,
   preferredSize,
@@ -72,6 +73,7 @@ export default function Game({ offline }: { offline: string }) {
     challengeFromUrl(new URL(location.href), today()),
   );
   const [saved, setSaved] = useState(loadAttempt);
+  const [pending, setPending] = useState<DiscardAction | null>(null);
   const [game, dispatch] = useReducer(gameReducer, freeSize, (size) =>
     gameReducer(initialState, { type: 'difficulty', size }),
   );
@@ -79,11 +81,14 @@ export default function Game({ offline }: { offline: string }) {
   const setup = phase === 'preview' && !challenge;
   const [summary, setSummary] = useState(() => records(today()));
   const date = useSyncExternalStore(watchClock, checkedDay);
-  if (date && date !== summary.today) setSummary(records(date));
+  if (date && date !== summary.today) {
+    setSummary(records(date));
+    // A saved Daily may have reached its day, or turn out to be early.
+    if (phase === 'preview') setSaved(loadAttempt());
+  }
   // A device set ahead may have opened a future day before the site was asked.
   const tooEarly = (attempt: Attempt | null) => !!date && (attempt?.puzzle.day ?? '') > date;
   if (tooEarly(challenge)) setChallenge(null);
-  if (tooEarly(saved)) setSaved(null);
   if (tooEarly(game)) dispatch({ type: 'reset' });
   const { mode } = challenge ?? game;
   const daily = mode === 'Daily';
@@ -110,9 +115,14 @@ export default function Game({ offline }: { offline: string }) {
       ? 'Replay Daily'
       : 'Start Daily';
   const startLabel = daily ? dailyAction : (saved ? 'Start new ' : 'Start ') + mode;
-  const replaceQuestion = savedToday
-    ? 'Restart today’s Daily and replace your saved progress?'
-    : `Replace your saved game with a new ${mode} game?`;
+  // Only a Daily waiting for its day needs a question without being offered as saved.
+  const replaceQuestion = !saved
+    ? 'Replace your saved Daily from a later date?'
+    : pending === 'challenge'
+      ? `Replace your saved game with this shared ${daily ? 'Daily' : 'puzzle'}?`
+      : savedToday
+        ? 'Restart today’s Daily and replace your saved progress?'
+        : `Replace your saved game with a new ${mode} game?`;
   const best = mode === 'Shared' ? undefined : summary.best[puzzle.id];
   const shownBest = daily ? best : summary.bySize[puzzle.width];
   const zen = mode === 'Zen';
@@ -129,7 +139,6 @@ export default function Game({ offline }: { offline: string }) {
 
   const firstMovable = useRef<HTMLButtonElement>(null);
   const [message, setMessage] = useState('');
-  const [pending, setPending] = useState<DiscardAction | null>(null);
   const trigger = useRef<HTMLButtonElement | null>(null);
   const cancelButton = useRef<HTMLButtonElement>(null);
   const startButton = useRef<HTMLButtonElement>(null);
@@ -149,9 +158,8 @@ export default function Game({ offline }: { offline: string }) {
     let atRisk = phase === 'playing' && moves > 0;
     if (action === 'start' || action === 'challenge') {
       // Another tab may have saved or finished a game since this page loaded.
-      const latest = loadAttempt();
-      setSaved(latest);
-      atRisk = latest !== null;
+      setSaved(loadAttempt());
+      atRisk = storedAttempt() !== null;
     }
     if (atRisk) {
       trigger.current = button;
@@ -582,11 +590,9 @@ export default function Game({ offline }: { offline: string }) {
           }}
         >
           <p id="question">
-            {pending === 'challenge'
-              ? `Replace your saved game with this shared ${daily ? 'Daily' : 'puzzle'}?`
-              : pending === 'start'
-                ? replaceQuestion
-                : `You’ll lose ${moves} ${moves === 1 ? 'move' : 'moves'}. ${warning[pending]}`}
+            {pending === 'challenge' || pending === 'start'
+              ? replaceQuestion
+              : `You’ll lose ${moves} ${moves === 1 ? 'move' : 'moves'}. ${warning[pending]}`}
           </p>
           <div className={styles.controls}>
             <button ref={cancelButton} onClick={cancel}>

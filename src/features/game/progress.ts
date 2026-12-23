@@ -168,13 +168,20 @@ export function challengeFromUrl(url: URL, today: string): Game | null {
   return puzzle && beginAttempt('Shared', puzzle);
 }
 
-export function loadAttempt(): Game | null {
+// Includes a Daily whose day has not begun. Ask before replacing it.
+export function storedAttempt(): Game | null {
   const saved = read(attemptsKey);
   for (const mode of [...modes, 'Shared'] as const) {
     const game = restore(mode, saved?.[mode]);
     if (game) return game;
   }
   return null;
+}
+
+// A Daily dated after today waits for its day.
+export function loadAttempt() {
+  const game = storedAttempt();
+  return game && (game.puzzle.day ?? '') <= today() ? game : null;
 }
 
 function restore(mode: Game['mode'], saved: any): Game | null {
@@ -195,8 +202,7 @@ function restore(mode: Game['mode'], saved: any): Game | null {
   const puzzle = parsePuzzle(id);
   if (!puzzle) return null;
   const daily = mode === 'Daily';
-  // A Daily dated after today waits for its day.
-  if (daily && !(validDay(day) && day <= today() && isDailyPuzzle(puzzle, day))) return null;
+  if (daily && !(validDay(day) && isDailyPuzzle(puzzle, day))) return null;
   const game = beginAttempt(mode, daily ? { ...puzzle, day } : puzzle);
   const board = replay(game, history, false);
   if (!board) return null;

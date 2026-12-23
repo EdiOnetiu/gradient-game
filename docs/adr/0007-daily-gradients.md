@@ -39,7 +39,7 @@ If the request fails or takes longer than three seconds, the game trusts the
 device. A player who is offline and changes the clock can look ahead. We accept
 that, because the alternative would block offline play. Once the site answers,
 the game closes any Daily whose day has not begun. An unfinished one stays saved
-until its day.
+until its day, and starting another game asks before replacing it.
 
 ## Consequences
 

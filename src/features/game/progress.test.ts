@@ -12,6 +12,7 @@ import {
   records,
   removeOldProgress,
   saveAttempt,
+  storedAttempt,
   syncProgress,
 } from './progress';
 
@@ -202,6 +203,7 @@ test('a saved Daily waits until its day arrives', () => {
   vi.useFakeTimers({ now: new Date('2026-12-18T23:59Z') });
   try {
     expect(loadAttempt()).toBeNull();
+    expect(storedAttempt()?.puzzle.day).toBe(day);
     expect(dailyOn(day)).toBeNull();
     vi.setSystemTime(new Date(day));
     expect(loadAttempt()?.puzzle.day).toBe(day);
