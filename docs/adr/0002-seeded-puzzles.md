@@ -1,6 +1,6 @@
 # 0002 Reproduce puzzles from versioned seeds
 
-Accepted
+Superseded by [0005](0005-self-contained-puzzle-ids.md)
 
 ## Context
 

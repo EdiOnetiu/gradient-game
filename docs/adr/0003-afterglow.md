@@ -1,6 +1,6 @@
 # 0003 Version Afterglow puzzles by board size
 
-Accepted
+Superseded by [0005](0005-self-contained-puzzle-ids.md)
 
 ## Context
 

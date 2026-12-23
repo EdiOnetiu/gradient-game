@@ -12,6 +12,9 @@ settle into Zen or try the same Daily puzzle as a friend.
 | --- | --- | --- |
 | ![Shuffled Medium board with locked corners](docs/opening.png) | ![The same tiles marked with dots and bars](docs/patterns.png) | ![The completed Afterglow gradient](docs/solved.png) |
 
+> **Pre-release.** This is version 0.9. Updates may reset saved games, scores
+> and favorites, and older puzzle links may stop working.
+
 ## Install and play offline
 
 Open the game online and open **Settings** to check for **Ready for offline play**.
@@ -236,5 +239,8 @@ for current work.
 
 ## Puzzle generation
 
-Read the [seeded puzzle decision](docs/adr/0002-seeded-puzzles.md) for the
-replay rules and an example opening.
+The game currently plays version 2 puzzles. Read the
+[seeded puzzle decision](docs/adr/0002-seeded-puzzles.md) for their replay
+rules and an example opening. The engine can also read version 3 IDs, which
+carry their own size, colors and locks. See the
+[puzzle ID decision](docs/adr/0005-self-contained-puzzle-ids.md).

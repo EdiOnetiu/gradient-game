@@ -39,12 +39,15 @@ function exchange(board: number[], a: number, b: number) {
 }
 
 export function isSolved(board: readonly number[]) {
-  return [16, 25, 36].includes(board.length) && board.every((id, i) => id === i);
+  return board.length > 0 && board.every((id, i) => id === i);
 }
 
-export function shuffleOpening(draw: () => number, size: Size = 6) {
-  const home = solution(size);
-  const movable = home.filter((id) => !isLocked(id, size));
+// Fisher-Yates over the movable positions. Retries once, then swaps the first pair.
+export function shuffle(
+  home: readonly number[],
+  movable: readonly number[],
+  draw: () => number,
+): readonly number[] {
   for (let attempt = 0; attempt < 2; attempt++) {
     const board = home.slice();
     for (let i = movable.length - 1; i > 0; i--) {
@@ -57,19 +60,30 @@ export function shuffleOpening(draw: () => number, size: Size = 6) {
     }
     if (!isSolved(board)) return board;
   }
-  return swap(home, 1, 2);
+  const [first = -1, second = -1] = movable;
+  return swap(home, first, second);
+}
+
+export function shuffleOpening(draw: () => number, size: Size = 6) {
+  const home = solution(size);
+  const movable = home.filter((id) => !isLocked(id, size));
+  return shuffle(home, movable, draw);
+}
+
+// Mulberry32. Its draw order is part of every puzzle version.
+export function randomDraws(seed: number) {
+  let state = seed;
+  return () => {
+    state = (state + 0x6d2b79f5) >>> 0;
+    let t = Math.imul(state ^ (state >>> 15), state | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 2 ** 32;
+  };
 }
 
 export function createPuzzle(seed: number, size?: Size) {
   if (!Number.isInteger(seed) || seed < 0 || seed > 0xffffffff)
     throw new RangeError('Expected an unsigned 32-bit seed');
-  // Mulberry32 and the draw order are shared by v1 and v2.
-  let state = seed;
-  const opening = shuffleOpening(() => {
-    state = (state + 0x6d2b79f5) >>> 0;
-    let t = Math.imul(state ^ (state >>> 15), state | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 2 ** 32;
-  }, size);
+  const opening = shuffleOpening(randomDraws(seed), size);
   return { id: size ? `v2-${size}-${seed}` : 'v1-' + seed, opening } as const;
 }
