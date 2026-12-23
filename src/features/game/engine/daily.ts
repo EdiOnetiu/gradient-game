@@ -8,7 +8,14 @@ export interface DailyList {
   special: Readonly<Record<string, string>>;
 }
 
-export function unscramble(text: string, salt: number): { name: string; corners: string } {
+interface DailyEntry {
+  name: string;
+  corners: string;
+  // The source stays in the data so that every fact can be checked.
+  fact?: { text: string; source: string };
+}
+
+export function unscramble(text: string, salt: number): DailyEntry {
   const draw = randomDraws(salt);
   const bytes = Uint8Array.from(atob(text), (c) => c.charCodeAt(0) ^ ((draw() * 2 ** 32) & 255));
   return JSON.parse(new TextDecoder().decode(bytes));
@@ -41,6 +48,7 @@ export function dailyFor(day: string, { start, days, special }: DailyList) {
   return {
     number: index + 1,
     name: entry.name,
+    fact: entry.fact?.text,
     id: `v3-6x6-${entry.corners}-c-${daySeed(day)}`,
     cornersOnly: isSunday(day),
   };

@@ -348,6 +348,7 @@ test('the name of a Daily appears only once it is solved', () => {
     expect(everything()).not.toContain('Made-up');
     solve(tiles, target);
     expect(screen.getByRole('status')).toHaveTextContent(/This gradient is called Made-up \d\./);
+    expect(screen.getByText('Made-up fact.')).toBeVisible();
     const names: string[] = [];
     vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({
       fillRect() {},
@@ -370,6 +371,7 @@ test('the name of a Daily appears only once it is solved', () => {
     expect(names[1]).toBe(names[0]);
     fireEvent.click(screen.getByLabelText('Daily'));
     expect(screen.getByText(/^Daily · No\..* · Made-up \d$/)).toBeVisible();
+    expect(screen.getByText('Made-up fact.')).toBeVisible();
   } finally {
     vi.restoreAllMocks();
     vi.useRealTimers();

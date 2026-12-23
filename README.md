@@ -47,8 +47,8 @@ Choose a mode before starting. Reset returns to the preview so you can switch.
   Reset and start again for the current day. Daily has no Shuffle.
 
 Each Daily has a number and a date. Its name appears once you solve it, also in
-the file name of a download. The week gets gradually harder, and on Sundays the
-preview shows only the four corners.
+the file name of a download. Each day adds a short fact about color. The week
+gets gradually harder, and on Sundays the preview shows only the four corners.
 
 The date above the Daily board changes at midnight UTC in preview. When online,
 the game compares your device clock with its own site, so a clock set ahead does
