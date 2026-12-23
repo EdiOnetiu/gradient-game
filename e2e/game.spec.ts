@@ -327,7 +327,13 @@ for (const [mode, level, size] of [
       await page.getByRole('radio', { name: 'Daily' }).check();
       await expect(replay).toBeVisible();
       await expect(page.getByRole('grid')).toHaveCSS('gap', '0px');
-      await expect(page.getByText("Today's best: 1000/1000")).toBeVisible();
+      await expect(page.getByText('Best: 1000/1000')).toBeVisible();
+      await expect(page.getByRole('region', { name: 'Your week' })).toContainText(
+        'Monday 21 December, solved',
+      );
+      await page.setViewportSize({ width: 320, height: 640 });
+      await page.addStyleTag({ content: 'html {font-size: 200%}' });
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
       await expect(replay).toHaveAccessibleDescription(/Completed today.*Streak: 1/);
     }
     expect(await colors()).toEqual(target);

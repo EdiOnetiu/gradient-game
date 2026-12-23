@@ -22,6 +22,15 @@ export function validDay(day: unknown): day is string {
 
 export const isSunday = (day: string) => new Date(day).getUTCDay() === 0;
 
+// The seven days of the week around a date, Monday first.
+export function weekOf(day: string) {
+  const monday = new Date(day);
+  monday.setUTCDate(monday.getUTCDate() - ((monday.getUTCDay() + 6) % 7));
+  return Array.from({ length: 7 }, (_, i) =>
+    new Date(monday.getTime() + i * 86_400_000).toISOString().slice(0, 10),
+  );
+}
+
 export const daySeed = (day: string) => Number(day.replaceAll('-', ''));
 
 export function isDailyPuzzle({ width, height, seed }: Puzzle, day: string) {

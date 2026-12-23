@@ -3,6 +3,10 @@ import { beforeEach, expect, test, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import App from './App';
+import { dailyOn } from './features/game/daily';
+import { hintFor } from './features/game/engine/classic';
+import { beginAttempt, gameReducer } from './features/game/engine/game';
+import { syncProgress } from './features/game/progress';
 
 beforeEach(() => localStorage.clear());
 
@@ -372,6 +376,74 @@ test('the name of a Daily appears only once it is solved', () => {
     expect(screen.getByText(/^Daily · No\..* · Made-up \d$/)).toBeVisible();
   } finally {
     vi.restoreAllMocks();
+    vi.useRealTimers();
+  }
+});
+
+test('a solved Daily shows the week and offers the one day that saves the streak', () => {
+  vi.useFakeTimers();
+  try {
+    // Friday to Monday solved on time, Tuesday missed, today is Wednesday.
+    for (const day of ['2026-12-18', '2026-12-19', '2026-12-20', '2026-12-21']) {
+      vi.setSystemTime(new Date(day + 'T12:00Z'));
+      let game = beginAttempt('Daily', dailyOn(day)!.puzzle, day);
+      while (game.phase === 'playing') {
+        const [from, position] = hintFor(game.board)!;
+        game = gameReducer(game, { type: 'drag', from, position });
+      }
+      syncProgress(game, false, () => {});
+    }
+    vi.setSystemTime(new Date('2026-12-23T12:00Z'));
+    const click = (label: string | RegExp) => fireEvent.click(screen.getByText(label));
+    const play = (container: HTMLElement, day: string, start: string | RegExp) => {
+      const { colors } = dailyOn(day)!.puzzle;
+      click(start);
+      solve(
+        Array.from(container.querySelectorAll<HTMLButtonElement>('[role=gridcell] button')),
+        colors.map((color) => 'rgb(' + color.join(', ') + ')'),
+      );
+    };
+    const days = () =>
+      within(screen.getByRole('region', { name: 'Your week' }))
+        .getAllByRole('listitem')
+        .map((item) => item.querySelector('span')!.textContent);
+
+    const { container, unmount } = render(<App />);
+    expect(screen.queryByRole('link')).toBeNull();
+    fireEvent.click(screen.getByLabelText('Daily'));
+    expect(screen.queryByRole('region', { name: 'Your week' })).toBeNull();
+    expect(screen.getByRole('link')).toHaveTextContent(
+      'Solve 22 December to keep your 5-day streak',
+    );
+    play(container, '2026-12-23', 'Start Daily');
+    const week = [
+      'Monday 21 December, solved',
+      'Tuesday 22 December, not solved',
+      'Wednesday 23 December, solved',
+      'Thursday 24 December, upcoming',
+      'Friday 25 December, upcoming',
+      'Saturday 26 December, upcoming',
+      'Sunday 27 December, upcoming',
+    ];
+    expect(days()).toEqual(week);
+    expect(screen.getByText('Streak: 1')).toBeVisible();
+    click('Reset game');
+    expect(days()).toEqual(week);
+    expect(screen.getAllByRole('listitem')[2]).toHaveAttribute('aria-current', 'date');
+    expect(screen.getByText('Best: 1000/1000')).toBeVisible();
+    expect(screen.getByText('A new gradient arrives at midnight UTC.')).toBeVisible();
+    const link = screen.getByRole('link', { name: 'Solve 22 December to keep your 6-day streak' });
+    expect(link).toHaveAttribute('href', '?daily=2026-12-22');
+    unmount();
+
+    history.replaceState(null, '', link.getAttribute('href'));
+    const late = render(<App />);
+    play(late.container, '2026-12-22', /Play shared Daily/);
+    expect(days()[1]).toBe('Tuesday 22 December, solved');
+    expect(screen.getByText('Streak: 6')).toBeVisible();
+    expect(screen.queryByRole('link')).toBeNull();
+  } finally {
+    history.replaceState(null, '', '/');
     vi.useRealTimers();
   }
 });

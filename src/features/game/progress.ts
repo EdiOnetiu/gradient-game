@@ -123,18 +123,20 @@ export function records(today: string) {
   const best: Record<string, number> = {};
   const bySize: Record<number, number> = {};
   const daily: DailySolve[] = [];
-  const solved = new Set<string>();
+  // Each solved day with the gradient it had then, because the list may change.
+  const solved = new Map<string, Puzzle>();
   for (const { mode, puzzle, day, at, late, score } of solves()) {
     if (mode === 'Daily') {
       daily.push({ day, at, late });
-      if (day <= today) solved.add(day);
+      if (day <= today) solved.set(day, puzzle);
     } else if (mode === 'Classic') {
       bySize[puzzle.width] = Math.max(bySize[puzzle.width] ?? 0, score);
     } else continue;
     best[puzzle.id] = Math.max(best[puzzle.id] ?? 0, score);
   }
-  const last = [...solved].sort().at(-1);
-  return { best, bySize, solved, last, streak: streakOf(daily, today).current, today };
+  const last = [...solved.keys()].sort().at(-1);
+  const { current: streak, repair } = streakOf(daily, today);
+  return { best, bySize, solved, last, streak, repair, today };
 }
 
 // Every read and write of the saved game goes through here first, so nothing replaces an early Daily.
