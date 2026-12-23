@@ -93,9 +93,9 @@ test('links open a Daily by date or a shared puzzle by ID', () => {
     mode: 'Daily',
     puzzle: { day: '2026-12-19', seed: 20261219 },
   });
-  expect(parse('puzzle=v3-4x6-35236fda346627c1c9ffd572-e-4294967295')).toMatchObject({
+  expect(parse('puzzle=v3-4x6-35236fda346627c1c9ffd572-c-4294967295')).toMatchObject({
     mode: 'Shared',
-    puzzle: { width: 4, height: 6, locks: 'edge' },
+    puzzle: { width: 4, height: 6, locks: 'corners' },
   });
   for (const bad of [
     '',

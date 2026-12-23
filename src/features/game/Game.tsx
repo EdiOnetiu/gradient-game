@@ -124,10 +124,14 @@ export default function Game({ offline }: { offline: string }) {
   });
 
   function request(action: DiscardAction, button: HTMLButtonElement) {
-    if (
-      ((action === 'start' || action === 'challenge') && saved) ||
-      (phase === 'playing' && moves > 0)
-    ) {
+    let atRisk = phase === 'playing' && moves > 0;
+    if (action === 'start' || action === 'challenge') {
+      // Another tab may have saved or finished a game since this page loaded.
+      const latest = loadAttempt();
+      setSaved(latest);
+      atRisk = latest !== null;
+    }
+    if (atRisk) {
       trigger.current = button;
       setPending(action);
     } else perform(action);
@@ -242,16 +246,17 @@ export default function Game({ offline }: { offline: string }) {
             <button
               className={styles.resume}
               onClick={() => {
-                const level = levels.find(([n]) => n === saved.puzzle.width)?.[0];
-                if (level && (saved.mode === 'Classic' || saved.mode === 'Zen')) {
+                const latest = loadAttempt() ?? saved;
+                const level = levels.find(([n]) => n === latest.puzzle.width)?.[0];
+                if (level && (latest.mode === 'Classic' || latest.mode === 'Zen')) {
                   saveSize(level);
                   setFreeSize(level);
                 }
                 clearChallenge();
-                dispatch({ type: 'continue', attempt: saved });
+                dispatch({ type: 'continue', attempt: latest });
                 setSaved(null);
                 setMessage('Game continued.');
-                if (!saved.hint) focusAfter.current = 'board';
+                if (!latest.hint) focusAfter.current = 'board';
               }}
             >
               <span

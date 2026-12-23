@@ -20,6 +20,8 @@ export function parsePuzzle(id: string): Puzzle | null {
   const [, size = '', corners = '', locks, digits] = match;
   const seed = Number(digits);
   if (!sizes.includes(size) || seed > 0xffffffff) return null;
+  // A narrow board would have too few tiles left to move.
+  if (size === '4x6' && locks === 'e') return null;
   const width = Number(size[0]);
   const height = Number(size[2]);
   const corner = (index: number): Color => {

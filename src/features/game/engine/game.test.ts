@@ -183,13 +183,13 @@ test('drag replaces a prior selection and counts exactly one reversible swap', (
 });
 
 test('a shared puzzle keeps its gradient on shuffle and resets to the default game', () => {
-  const puzzle = parsePuzzle('v3-4x6-1f3f9a8a5ae018b0c8becfff-e-107')!;
+  const puzzle = parsePuzzle('v3-5x5-35236fda346627c1c9ffd572-e-107')!;
   const game = beginAttempt('Shared', puzzle);
-  expect(gameReducer(game, { type: 'select', position: 4 })).toBe(game);
+  expect(gameReducer(game, { type: 'select', position: 5 })).toBe(game);
   const shuffled = gameReducer(game, { type: 'shuffle', seed: 3 });
   expect(shuffled).toMatchObject({
     mode: 'Shared',
-    puzzle: { id: 'v3-4x6-1f3f9a8a5ae018b0c8becfff-e-3', colors: puzzle.colors, locks: 'edge' },
+    puzzle: { id: 'v3-5x5-35236fda346627c1c9ffd572-e-3', colors: puzzle.colors, locks: 'edge' },
   });
   expect(gameReducer(shuffled, { type: 'restart' })).toEqual(shuffled);
   expect(gameReducer(shuffled, { type: 'reset' })).toEqual(initialState);

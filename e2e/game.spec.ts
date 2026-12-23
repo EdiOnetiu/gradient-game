@@ -451,17 +451,18 @@ test('a 4×6 link shows its own colors and can be solved by keyboard and downloa
   page,
 }) => {
   await page.setViewportSize({ width: 320, height: 720 });
-  await page.goto('./?puzzle=v3-4x6-1f3f9a8a5ae018b0c8becfff-e-107');
+  await page.goto('./?puzzle=v3-4x6-1f3f9a8a5ae018b0c8becfff-c-107');
   const grid = page.getByRole('grid');
   const tiles = grid.getByRole('button');
   await expect(grid.getByRole('row')).toHaveCount(6);
   await expect(tiles).toHaveCount(24);
   await expect(tiles.first()).toHaveAccessibleName(/red 31, green 63, blue 154, locked/);
+  await expect(grid.getByRole('button', { name: /, locked/ })).toHaveCount(4);
   // White on dark locked tiles, ink on light ones.
   for (const [position, color] of [
     [0, 'rgb(255, 255, 255)'],
-    [8, 'rgb(255, 255, 255)'],
-    [7, 'rgb(23, 22, 37)'],
+    [3, 'rgb(255, 255, 255)'],
+    [20, 'rgb(23, 22, 37)'],
     [23, 'rgb(23, 22, 37)'],
   ] as const)
     await expect(tiles.nth(position).locator('svg')).toHaveCSS('color', color);
@@ -470,10 +471,10 @@ test('a 4×6 link shows its own colors and can be solved by keyboard and downloa
   expect(box.width).toBeGreaterThanOrEqual(44);
 
   await page.getByText('Play shared puzzle · 4×6').press('Enter');
-  await expect(tiles.nth(5)).toBeFocused();
+  await expect(tiles.nth(1)).toBeFocused();
   await page.reload();
   await page.getByText('Continue shared puzzle 4×6').press('Enter');
-  await expect(tiles.nth(5)).toBeFocused();
+  await expect(tiles.nth(1)).toBeFocused();
   const hint = page.getByRole('button', { name: 'Hint', exact: true });
   const press = (key: string) => page.keyboard.press(key);
   while (await hint.count()) {
@@ -495,7 +496,7 @@ test('a 4×6 link shows its own colors and can be solved by keyboard and downloa
   const file = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Download PNG' }).press('Enter');
   const download = await file;
-  expect(download.suggestedFilename()).toBe('gradient-v3-4x6-1f3f9a8a5ae018b0c8becfff-e-107.png');
+  expect(download.suggestedFilename()).toBe('gradient-v3-4x6-1f3f9a8a5ae018b0c8becfff-c-107.png');
   const size = await page
     .getByRole('button', { name: 'Download PNG' })
     .evaluate(async (button: HTMLButtonElement) => {
@@ -511,6 +512,32 @@ test('a 4×6 link shows its own colors and can be solved by keyboard and downloa
   await page.getByRole('button', { name: 'Reset game' }).press('Enter');
   await expect(page.getByRole('button', { name: 'Start Classic' })).toBeFocused();
   await expect(tiles).toHaveCount(16);
+});
+
+test('a shared puzzle asks before replacing a game saved in another tab', async ({
+  page,
+  context,
+}) => {
+  await page.goto('./?puzzle=v3-4x6-1f3f9a8a5ae018b0c8becfff-c-107');
+  const play = page.getByText('Play shared puzzle · 4×6');
+  await expect(play).toBeVisible();
+
+  const other = await context.newPage();
+  await other.goto('./');
+  await other.getByText('Start Classic').click();
+  await other.getByRole('grid').getByRole('button').nth(1).click();
+  await other.getByRole('grid').getByRole('button').nth(2).click();
+  await expect(other.getByText('Total moves: 1')).toBeVisible();
+  const save = () => page.evaluate(() => localStorage.getItem('gradient-game.attempts.v3'));
+  const before = await save();
+  expect(before).toContain('Classic');
+
+  await play.click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+  expect(await save()).toBe(before);
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toBeHidden();
+  expect(await save()).toBe(before);
 });
 
 test('invalid links open the start screen, keep the saved game and drop old data', async ({

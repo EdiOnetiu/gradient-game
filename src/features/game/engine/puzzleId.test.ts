@@ -49,15 +49,15 @@ test('accepts both seed extremes', () => {
 });
 
 test('another seed keeps the gradient and locks and matches its own ID', () => {
-  const puzzle = parsed(`v3-4x6-${corners}-e-9`);
-  expect(reseed(puzzle, 0)).toEqual(parsePuzzle(`v3-4x6-${corners}-e-0`));
+  const puzzle = parsed(`v3-5x5-${corners}-e-9`);
+  expect(reseed(puzzle, 0)).toEqual(parsePuzzle(`v3-5x5-${corners}-e-0`));
   expect(openingOf(reseed(puzzle, 10))).not.toEqual(openingOf(puzzle));
 });
 
 test.each(['4x4', '5x5', '6x6', '7x7', '8x8', '4x6'])(
   '%s openings are unsolved permutations that keep locked tiles home',
   (size) => {
-    for (const locks of ['c', 'e'])
+    for (const locks of size === '4x6' ? ['c'] : ['c', 'e'])
       for (let seed = 0; seed < 64; seed++) {
         const puzzle = parsed(`v3-${size}-${corners}-${locks}-${seed}`);
         const opening = openingOf(puzzle);
