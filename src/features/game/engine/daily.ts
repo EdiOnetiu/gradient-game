@@ -14,6 +14,14 @@ export function unscramble(text: string, salt: number): { name: string; corners:
   return JSON.parse(new TextDecoder().decode(bytes));
 }
 
+export function validDay(day: unknown): day is string {
+  if (typeof day !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(day)) return false;
+  const time = Date.parse(day);
+  return Number.isFinite(time) && new Date(time).toISOString().startsWith(day);
+}
+
+export const isSunday = (day: string) => new Date(day).getUTCDay() === 0;
+
 export const daySeed = (day: string) => Number(day.replaceAll('-', ''));
 
 export function isDailyPuzzle({ width, height, seed }: Puzzle, day: string) {
@@ -34,6 +42,6 @@ export function dailyFor(day: string, { start, days, special }: DailyList) {
     number: index + 1,
     name: entry.name,
     id: `v3-6x6-${entry.corners}-c-${daySeed(day)}`,
-    cornersOnly: new Date(day).getUTCDay() === 0,
+    cornersOnly: isSunday(day),
   };
 }

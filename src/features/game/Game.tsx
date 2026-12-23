@@ -11,6 +11,7 @@ import {
 } from 'react';
 import { checkedDay, today, watchClock } from './clock';
 import { dailyOn } from './daily';
+import { isSunday } from './engine/daily';
 import { beginAttempt, gameReducer, initialState, modes } from './engine/game';
 import {
   challengeFromUrl,
@@ -27,7 +28,7 @@ import styles from './Game.module.css';
 import Tools, { Sheet } from './Tools';
 import Icon from './Icon';
 import Share from './Share';
-import { openingOf, solutionOf } from './engine/puzzleId';
+import { isLocked, openingOf, solutionOf } from './engine/puzzleId';
 import Board from './Board';
 import { Favorites } from './Artwork';
 
@@ -79,6 +80,11 @@ export default function Game({ offline }: { offline: string }) {
   const [summary, setSummary] = useState(() => records(today()));
   const date = useSyncExternalStore(watchClock, checkedDay);
   if (date && date !== summary.today) setSummary(records(date));
+  // A device set ahead may have opened a future day before the site was asked.
+  const tooEarly = (attempt: Attempt | null) => !!date && (attempt?.puzzle.day ?? '') > date;
+  if (tooEarly(challenge)) setChallenge(null);
+  if (tooEarly(saved)) setSaved(null);
+  if (tooEarly(game)) dispatch({ type: 'reset' });
   const { mode } = challenge ?? game;
   const daily = mode === 'Daily';
   const dailyDay = daily ? ((challenge ?? game).puzzle.day ?? summary.today) : '';
@@ -92,6 +98,8 @@ export default function Game({ offline }: { offline: string }) {
   const noDaily = setup && daily && !entry;
   const revealed = phase === 'won' || summary.solved.has(dailyDay);
   const name = revealed ? entry?.name : undefined;
+  const savedDay = saved?.puzzle.day;
+  const sealed = !!savedDay && isSunday(savedDay) && !summary.solved.has(savedDay);
   const cornersOnly = phase === 'preview' && !revealed && !!entry?.cornersOnly;
   const solvedToday = summary.solved.has(summary.today);
   const completedDaily = setup && daily && solvedToday;
@@ -283,12 +291,16 @@ export default function Game({ offline }: { offline: string }) {
                   aspectRatio: saved.puzzle.width + ' / ' + saved.puzzle.height,
                 }}
               >
-                {saved.board.map((id) => (
-                  <i
-                    key={id}
-                    style={{ backgroundColor: 'rgb(' + saved.puzzle.colors[id]!.join(',') + ')' }}
-                  />
-                ))}
+                {saved.board.map((id, position) =>
+                  sealed && !isLocked(saved.puzzle, position) ? (
+                    <i key={id} data-hidden />
+                  ) : (
+                    <i
+                      key={id}
+                      style={{ backgroundColor: 'rgb(' + saved.puzzle.colors[id]!.join(',') + ')' }}
+                    />
+                  ),
+                )}
               </span>
               {challenge ? 'Keep my game · ' : 'Continue '}
               {saved.mode === 'Shared' ? 'shared puzzle' : saved.mode} {label(saved)}
@@ -447,7 +459,7 @@ export default function Game({ offline }: { offline: string }) {
                     Reset game
                   </button>
                 </div>
-                <Share game={game} score={score} name={name} />
+                <Share game={game} score={score} />
               </Sheet>
             </>
           )}
@@ -550,7 +562,7 @@ export default function Game({ offline }: { offline: string }) {
               </p>
             </details>
           )}
-          <Share game={game} score={score} name={name} />
+          <Share game={game} score={score} />
         </section>
       )}
       {pending && (

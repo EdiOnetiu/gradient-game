@@ -82,6 +82,9 @@ body {
   border-radius: 6px;
   overflow: hidden;
 }
+.snapshot [data-hidden] {
+  background: var(--edge);
+}
 
 :root:has([data-theme='dark']) {
   color-scheme: dark;

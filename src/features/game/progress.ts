@@ -1,6 +1,6 @@
 import { today } from './clock';
 import { dailyOn } from './daily';
-import { isDailyPuzzle } from './engine/daily';
+import { isDailyPuzzle, validDay } from './engine/daily';
 import { beginAttempt, initialState, modes } from './engine/game';
 import type { Size } from './engine/afterglow';
 import { classicScore, hintFor, minimumMoves } from './engine/classic';
@@ -57,12 +57,6 @@ export function preferredSize(): Size {
 
 export function saveSize(size: Size) {
   write(sizeKey, size);
-}
-
-function validDay(day: unknown): day is string {
-  if (typeof day !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(day)) return false;
-  const time = Date.parse(day);
-  return Number.isFinite(time) && new Date(time).toISOString().startsWith(day);
 }
 
 const isCount = (value: unknown) => Number.isSafeInteger(value) && Number(value) >= 0;
