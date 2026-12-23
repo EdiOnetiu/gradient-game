@@ -9,7 +9,7 @@ Players restore a gradient by exchanging tiles.
 **Tile** is a colored piece with one home **position**. Its color travels with it.
 
 **Locked position** is a **position** that always holds its home **tile**.
-The four corners are locked.
+The four corners are locked. A puzzle can lock its whole edge instead.
 
 **Focus** marks the current keyboard target. Moving focus leaves the
 **selection** in place.
@@ -36,8 +36,10 @@ remain visible with the announcement until Reset, **Restart** or New puzzle.
 
 **Difficulty** sets the board size in Afterglow. Easy is 4×4, Medium is 5×5 and Hard is 6×6.
 
-**Seed** is a number that identifies a **puzzle** together with its generator version
-and, for Afterglow, its board size.
+**Seed** is the number that sets the **opening** of a **puzzle**.
+
+**Puzzle ID** describes a whole **puzzle** with its size, corner colors, **locked positions**
+and **seed**. For example, `v3-5x5-35236fda346627c1c9ffd572-c-42` is Afterglow at Medium.
 
 **Restart** begins a new **attempt** at the same **opening**.
 Reset returns to **preview** instead.
@@ -45,8 +47,8 @@ Reset returns to **preview** instead.
 **Zen** is untimed play without scores or visible counters.
 
 **Daily** is a shared Medium puzzle with Classic scoring and unlimited retries.
-The UTC date at Start determines the v2 seed in YYYYMMDD form.
-For example, 20 December 2026 uses `v2-5-20261220`.
+The UTC date at Start determines the **seed** in YYYYMMDD form.
+For example, 20 December 2026 uses 20261220.
 
 **Classic** is the default untimed game. Its **minimum** is the fewest swaps needed
 to solve the opening. A perfect solve earns 1000 points under the
@@ -64,6 +66,8 @@ counts toward the score.
 
 **Streak** counts consecutive solved **Daily** puzzle dates ending today or yesterday in UTC.
 
-**Challenge** is a link to a puzzle opening in a specific mode. Its read-only view shows the shared opening. Starting it begins a fresh attempt.
+**Challenge** is a link to a **Daily** date or a **puzzle ID**. Its read-only view shows the opening. Starting it begins a fresh attempt.
+
+**Shared puzzle** is a puzzle opened from a **puzzle ID** link. It uses Classic scoring but sets no personal best.
 
 **Tile patterns** are optional marks that travel with a tile. Dot counts increase across each solved row and bar counts increase down each solved column.

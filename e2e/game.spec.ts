@@ -433,11 +433,11 @@ test('challenge links reproduce the opening and ask before replacing progress', 
   await expect(page.getByRole('radio')).toHaveCount(0);
   await page.getByText(/Keep my game/)[press]();
   await expect(page.getByText('Total moves: 1', { exact: true })).toBeVisible();
-  expect(page.url()).not.toContain('challenge=');
+  expect(page.url()).not.toContain('puzzle=');
   await page.goto(link);
-  const play = page.getByText('Play shared Classic · Easy');
+  const play = page.getByText('Play shared puzzle · 4×4');
   await play[press]();
-  await expect(page.getByRole('dialog')).toContainText('shared Classic');
+  await expect(page.getByRole('dialog')).toContainText('this shared puzzle');
   await page.getByRole('button', { name: 'Cancel', exact: true })[press]();
   await expect(play).toBeFocused();
   await play[press]();
@@ -445,6 +445,127 @@ test('challenge links reproduce the opening and ask before replacing progress', 
   await expect(tiles.nth(1)).toBeFocused();
   expect(await colors()).toEqual(opening);
   await expect(page.getByText('Total moves: 0')).toBeVisible();
+});
+
+test('a 4×6 link shows its own colors and can be solved by keyboard and downloaded', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 720 });
+  await page.goto('./?puzzle=v3-4x6-1f3f9a8a5ae018b0c8becfff-c-107');
+  const grid = page.getByRole('grid');
+  const tiles = grid.getByRole('button');
+  await expect(grid.getByRole('row')).toHaveCount(6);
+  await expect(tiles).toHaveCount(24);
+  await expect(tiles.first()).toHaveAccessibleName(/red 31, green 63, blue 154, locked/);
+  await expect(grid.getByRole('button', { name: /, locked/ })).toHaveCount(4);
+  // White on dark locked tiles, ink on light ones.
+  for (const [position, color] of [
+    [0, 'rgb(255, 255, 255)'],
+    [3, 'rgb(255, 255, 255)'],
+    [20, 'rgb(23, 22, 37)'],
+    [23, 'rgb(23, 22, 37)'],
+  ] as const)
+    await expect(tiles.nth(position).locator('svg')).toHaveCSS('color', color);
+  const box = (await tiles.nth(5).boundingBox())!;
+  expect(Math.abs(box.width - box.height)).toBeLessThan(1);
+  expect(box.width).toBeGreaterThanOrEqual(44);
+
+  await page.getByText('Play shared puzzle · 4×6').press('Enter');
+  await expect(tiles.nth(1)).toBeFocused();
+  await page.reload();
+  await page.getByText('Continue shared puzzle 4×6').press('Enter');
+  await expect(tiles.nth(1)).toBeFocused();
+  const hint = page.getByRole('button', { name: 'Hint', exact: true });
+  const press = (key: string) => page.keyboard.press(key);
+  while (await hint.count()) {
+    await hint.press('Enter');
+    const [from, to] = await tiles.evaluateAll((nodes) =>
+      nodes.flatMap((node, i) => (node.dataset.hinted === 'true' ? [i] : [])),
+    );
+    await expect(tiles.nth(from!)).toBeFocused();
+    await press('Space');
+    for (let row = Math.floor(from! / 4); row < Math.floor(to! / 4); row++)
+      await press('ArrowDown');
+    const across = (to! % 4) - (from! % 4);
+    for (let i = 0; i < Math.abs(across); i++) await press(across > 0 ? 'ArrowRight' : 'ArrowLeft');
+    await expect(tiles.nth(to!)).toBeFocused();
+    await press('Space');
+  }
+  await expect(page.getByRole('status')).toContainText('Score: 333/1000');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  const file = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Download PNG' }).press('Enter');
+  const download = await file;
+  expect(download.suggestedFilename()).toBe('gradient-v3-4x6-1f3f9a8a5ae018b0c8becfff-c-107.png');
+  const size = await page
+    .getByRole('button', { name: 'Download PNG' })
+    .evaluate(async (button: HTMLButtonElement) => {
+      const image = new Image();
+      HTMLAnchorElement.prototype.click = function () {
+        image.src = this.href;
+      };
+      button.click();
+      await image.decode();
+      return [image.width, image.height];
+    });
+  expect(size).toEqual([1600, 2400]);
+  await page.getByRole('button', { name: 'Reset game' }).press('Enter');
+  await expect(page.getByRole('button', { name: 'Start Classic' })).toBeFocused();
+  await expect(tiles).toHaveCount(16);
+});
+
+test('a shared puzzle asks before replacing a game saved in another tab', async ({
+  page,
+  context,
+}) => {
+  await page.goto('./?puzzle=v3-4x6-1f3f9a8a5ae018b0c8becfff-c-107');
+  const play = page.getByText('Play shared puzzle · 4×6');
+  await expect(play).toBeVisible();
+
+  const other = await context.newPage();
+  await other.goto('./');
+  await other.getByText('Start Classic').click();
+  await other.getByRole('grid').getByRole('button').nth(1).click();
+  await other.getByRole('grid').getByRole('button').nth(2).click();
+  await expect(other.getByText('Total moves: 1')).toBeVisible();
+  const save = () => page.evaluate(() => localStorage.getItem('gradient-game.attempts.v3'));
+  const before = await save();
+  expect(before).toContain('Classic');
+
+  await play.click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+  expect(await save()).toBe(before);
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toBeHidden();
+  expect(await save()).toBe(before);
+});
+
+test('invalid links open the start screen, keep the saved game and drop old data', async ({
+  page,
+}) => {
+  await page.goto('./');
+  await page.getByText('Start Classic').click();
+  const tiles = page.getByRole('grid').getByRole('button');
+  await tiles.nth(1).click();
+  await tiles.nth(2).click();
+  await page.evaluate(() => localStorage.setItem('gradient-game.attempt.v2', '{}'));
+  for (const query of [
+    'daily=2999-01-01',
+    'daily=nonsense',
+    'puzzle=v3-9x9-35236fda346627c1c9ffd572-c-1',
+    'puzzle=v4-4x4-35236fda346627c1c9ffd572-c-1',
+    'challenge=Classic%2Fv2-5-42',
+  ]) {
+    await page.goto('./?' + query);
+    await expect(page.getByText('Start new Classic')).toBeVisible();
+    await expect(page.getByText('Continue Classic Easy')).toBeVisible();
+    await expect(page.getByRole('alert')).toHaveCount(0);
+  }
+  expect(await page.evaluate(() => Object.keys(localStorage))).not.toContain(
+    'gradient-game.attempt.v2',
+  );
+  await page.getByText('Continue Classic Easy').click();
+  await expect(page.getByText('Total moves: 1', { exact: true })).toBeVisible();
 });
 
 test('download solved colors as a square PNG and copy a scored result', async ({ page }) => {
@@ -486,7 +607,7 @@ test('download solved colors as a square PNG and copy a scored result', async ({
   await page.getByRole('button', { name: 'Share artwork' }).click();
   await expect
     .poll(() => page.evaluate(() => sessionStorage.getItem('image')))
-    .toMatch(/^afterglow-v2-4-\d+\.png image\/png [1-9]\d*$/);
+    .toMatch(/^gradient-v3-4x4-35236fda346627c1c9ffd572-c-\d+\.png image\/png [1-9]\d*$/);
   await page.getByRole('button', { name: 'Share artwork' }).click();
   await expect(page.getByText(/Image sharing unavailable/)).toBeVisible();
   const image = await page
@@ -509,7 +630,7 @@ test('download solved colors as a square PNG and copy a scored result', async ({
       };
     });
   expect(image).toEqual({
-    name: expect.stringMatching(/^afterglow-v2-4-\d+\.png$/),
+    name: expect.stringMatching(/^gradient-v3-4x4-35236fda346627c1c9ffd572-c-\d+\.png$/),
     png: true,
     size: [2400, 2400],
     corner: [53, 35, 111, 255],
@@ -538,12 +659,12 @@ test('glides leave hit targets fixed and allow the next swap immediately', async
   hasTouch,
 }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
-  await page.goto('./?challenge=Classic%2Fv2-6-42');
+  await page.goto('./?puzzle=v3-6x6-35236fda346627c1c9ffd572-c-42');
   await expect(page.getByRole('gridcell')).toHaveCount(36);
   await page.getByText('Back to start').click();
   await expect(page.getByText('Start Classic')).toBeFocused();
-  await page.goto('./?challenge=Classic%2Fv2-6-42');
-  await page.getByText('Play shared Classic · Hard').click();
+  await page.goto('./?puzzle=v3-6x6-35236fda346627c1c9ffd572-c-42');
+  await page.getByText('Play shared puzzle · 6×6').click();
   await page.addStyleTag({ content: '[data-face] { animation-play-state: paused !important }' });
   const tiles = page.getByRole('grid').getByRole('button');
   const first = tiles.nth(1);
@@ -721,8 +842,8 @@ test('cached game reopens saved progress, Daily and challenge links offline', as
   await expect(tiles).toHaveCount(25);
   await page.getByText('More', { exact: true }).click();
   await page.getByText('Reset game').click();
-  await page.goto('./?challenge=Zen%2Fv2-6-0');
-  await page.getByText('Play shared Zen · Hard').click();
+  await page.goto('./?puzzle=v3-6x6-35236fda346627c1c9ffd572-c-0');
+  await page.getByText('Play shared puzzle · 6×6').click();
   await expect(tiles).toHaveCount(36);
   expect(
     await page.evaluate(async () => {

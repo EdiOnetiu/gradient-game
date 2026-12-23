@@ -6,7 +6,7 @@ Restore a gradient one swap at a time. Chase a perfect score in Classic,
 settle into Zen or try the same Daily puzzle as a friend.
 
 **[Play Gradient Game](https://edionetiu.github.io/gradient-game/)** ·
-[Try the puzzle below](https://edionetiu.github.io/gradient-game/?challenge=Classic%2Fv2-5-42)
+[Try the puzzle below](https://edionetiu.github.io/gradient-game/?puzzle=v3-5x5-35236fda346627c1c9ffd572-c-42)
 
 | Opening | Optional patterns | Solved |
 | --- | --- | --- |
@@ -54,7 +54,7 @@ as one date. Finishing an older game credits its original day.
 
 The **Continue** button above the board shows a snapshot of your unfinished
 game. It restores your moves, Undo history and hint costs on this browser.
-Starting another puzzle or a shared challenge asks before replacing the save.
+Starting another puzzle or a shared one asks before replacing the save.
 Reset and victory clear it. Classic and Zen share a
 remembered difficulty. Daily always uses Medium.
 
@@ -66,11 +66,12 @@ no scores. Clearing site data removes these local records and progress.
 If browser storage is blocked or full, play can continue without saving.
 
 In Classic and Zen, choose **Easy** (4×4), **Medium** (5×5) or **Hard** (6×6). All three use the
-[Afterglow gradient](docs/adr/0003-afterglow.md). Reset keeps the size and
+[Afterglow gradient](docs/adr/0005-self-contained-puzzle-ids.md). Reset keeps the size and
 lets you change difficulty.
 
-**Share puzzle** sends a link to the same opening, mode and difficulty.
-Daily links keep the original UTC date. Inspect the shared opening before choosing **Play shared**.
+**Share puzzle** sends a link to the same gradient and opening. It opens as a
+shared puzzle with Classic scoring, without changing your personal bests.
+Daily links open the Daily of the original UTC date. Inspect the shared opening before choosing **Play shared**.
 **Keep my game** resumes your saved puzzle. If there is no save,
 **Back to start** returns to setup.
 Opening a link leaves your saved game intact. Invalid or future Daily links
@@ -80,7 +81,7 @@ After a win, **Share result** includes the link, score, moves, hints and
 undos. Zen shares only the win and link. Neither includes the board or
 move history. If native sharing is unavailable, the game tries the clipboard
 and then offers text to copy manually. **Download PNG** saves the solved
-gradient at 2400 × 2400 pixels without controls or scores. On supported devices,
+gradient without controls or scores. Its longer side is 2400 pixels. On supported devices,
 **Share artwork** sends the same PNG through the system share sheet.
 
 Choose **Original** for the plain gradient or **Fingerprint** to draw an arc
@@ -94,10 +95,10 @@ Choose a mode and difficulty below the board, then select **Start Classic**,
 **Start Zen** or **Start Daily**. After solving today’s puzzle, choose
 **Replay Daily** to try again.
 Open **Help** for scoring and keyboard controls. Select two tiles to swap
-them. The four corners stay locked. Select the same tile twice to cancel.
+them. Tiles with a lock stay in place. Select the same tile twice to cancel.
 When you finish, the tiles join and the locks disappear. **Play again** repeats
 the same opening. **New puzzle** starts a fresh shuffle in the same mode
-and size for Classic and Zen. Classic and Daily show a score breakdown. Zen leaves the
+and size. For a shared puzzle it keeps the gradient. Daily has no New puzzle. Every mode except Zen shows a score breakdown. Zen leaves the
 artwork unscored.
 
 The theme button cycles through System, Light and Dark. **Settings** stores
@@ -154,7 +155,7 @@ The existing `npm start` command also starts Vite.
 
 Run `npm run dev:inspect` to start Vite and open the game with `?dev=1`.
 This shows each tile's home position (starting at 1 in reading order) and the
-versioned seed during play and victory.
+puzzle ID during play and victory.
 Production builds ignore this flag.
 
 ## Checks and deployment
@@ -239,8 +240,7 @@ for current work.
 
 ## Puzzle generation
 
-The game currently plays version 2 puzzles. Read the
-[seeded puzzle decision](docs/adr/0002-seeded-puzzles.md) for their replay
-rules and an example opening. The engine can also read version 3 IDs, which
-carry their own size, colors and locks. See the
-[puzzle ID decision](docs/adr/0005-self-contained-puzzle-ids.md).
+Every puzzle has an ID that carries its size, corner colors, locks and seed.
+Open one with `?puzzle=<ID>`, or a Daily with `?daily=<YYYY-MM-DD>`. Read the
+[puzzle ID decision](docs/adr/0005-self-contained-puzzle-ids.md) for the format
+and replay rules.

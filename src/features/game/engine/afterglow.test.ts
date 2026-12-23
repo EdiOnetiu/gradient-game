@@ -1,5 +1,5 @@
 import { test, expect } from 'vitest';
-import { afterglow } from './afterglow';
+import { createAfterglow } from './afterglow';
 
 function lab(rgb: readonly number[]) {
   const [r = 0, g = 0, b = 0] = rgb
@@ -18,7 +18,7 @@ function lab(rgb: readonly number[]) {
 test.each([4, 5, 6] as const)(
   'Afterglow %i keeps every pair at least 5 apart in OKLab × 100',
   (size) => {
-    const colors = afterglow[size];
+    const { colors } = createAfterglow(size, 0);
     expect(colors).toHaveLength(size * size);
     expect([colors[0], colors[size - 1], colors[size * (size - 1)], colors.at(-1)]).toEqual([
       [53, 35, 111],
@@ -35,3 +35,20 @@ test.each([4, 5, 6] as const)(
       }
   },
 );
+
+test('Hard keeps its original colors in the middle rows', () => {
+  expect(createAfterglow(6, 0).colors.slice(12, 24)).toEqual([
+    [62, 98, 148],
+    [101, 107, 143],
+    [136, 114, 137],
+    [170, 119, 130],
+    [204, 123, 121],
+    [237, 125, 110],
+    [61, 129, 166],
+    [107, 137, 158],
+    [144, 143, 149],
+    [178, 149, 139],
+    [212, 153, 127],
+    [244, 155, 112],
+  ]);
+});

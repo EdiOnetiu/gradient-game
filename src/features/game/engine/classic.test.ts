@@ -1,6 +1,8 @@
 import { expect, test } from 'vitest';
 import { minimumMoves, hintFor, classicScore } from './classic';
-import { createPuzzle, swap, isLocked } from './puzzle';
+import { createAfterglow } from './afterglow';
+import { swap } from './puzzle';
+import { isLocked, openingOf } from './puzzleId';
 
 test('a three-cycle and a pair need three swaps', () => {
   expect(minimumMoves([0, 2, 3, 1, 5, 4])).toBe(3);
@@ -10,11 +12,12 @@ test('a three-cycle and a pair need three swaps', () => {
 });
 
 test.each([4, 5, 6] as const)('hints solve size %i optimally without touching corners', (size) => {
-  let board = createPuzzle(42, size).opening;
+  const puzzle = createAfterglow(size, 42);
+  let board = openingOf(puzzle);
   const target = minimumMoves(board);
   for (let left = target; left > 0; left--) {
     const [a, b] = hintFor(board)!;
-    expect(isLocked(a, size) || isLocked(b, size)).toBe(false);
+    expect(isLocked(puzzle, a) || isLocked(puzzle, b)).toBe(false);
     board = swap(board, a, b);
     expect(minimumMoves(board)).toBe(left - 1);
   }

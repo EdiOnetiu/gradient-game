@@ -8,13 +8,13 @@ import {
   type Ref,
 } from 'react';
 import type { initialState } from './engine/game';
-import { afterglow, type Size } from './engine/afterglow';
-import { isLocked } from './engine/puzzle';
+import { lockColor } from './engine/gradient';
+import { isLocked, type Puzzle } from './engine/puzzleId';
 import styles from './Game.module.css';
 
 interface BoardProps {
   hint: typeof initialState.hint;
-  size: Size;
+  puzzle: Puzzle;
   showNumbers: boolean;
   patterns: boolean;
   board: readonly number[];
@@ -38,7 +38,7 @@ export function Marks({ dots, bars }: { dots: number; bars: number }) {
 }
 export default function Board({
   hint,
-  size,
+  puzzle,
   showNumbers,
   patterns,
   board,
@@ -47,6 +47,8 @@ export default function Board({
   onSelect,
   firstMovable,
 }: BoardProps) {
+  const { width, height, colors } = puzzle;
+  const start = board.findIndex((_, position) => !isLocked(puzzle, position));
   const [active, setActive] = useState(0);
   const pointer = useRef<{ id: number; x: number; y: number; rect: DOMRect } | null>(null);
   const skipClick = useRef(false);
@@ -71,8 +73,8 @@ export default function Board({
       .map((i) => {
         const face = buttons[i]!.querySelector<HTMLElement>('[data-face]')!;
         const from = old.indexOf(board[i]!);
-        face.style.setProperty('--dx', String((from % size) - (i % size)));
-        face.style.setProperty('--dy', String(Math.floor(from / size) - Math.floor(i / size)));
+        face.style.setProperty('--dx', String((from % width) - (i % width)));
+        face.style.setProperty('--dy', String(Math.floor(from / width) - Math.floor(i / width)));
         face.dataset.glide = '';
         const clear = () => delete face.dataset.glide;
         const animation = face.getAnimations?.()[0];
@@ -81,7 +83,7 @@ export default function Board({
         return clear;
       });
     return () => faces.forEach((clear) => clear());
-  }, [board, phase, size, selected, drag]);
+  }, [board, phase, width, selected, drag]);
   useEffect(() => {
     const board = grid.current!;
     // A fast touch drag can start a browser fling that swallows the next tap.
@@ -140,26 +142,26 @@ export default function Board({
   }, [hint]);
   function navigate(event: KeyboardEvent<HTMLDivElement>) {
     if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
-    const col = active % size;
+    const col = active % width;
     let next = active;
     switch (event.key) {
       case 'ArrowLeft':
         if (col > 0) next--;
         break;
       case 'ArrowRight':
-        if (col < size - 1) next++;
+        if (col < width - 1) next++;
         break;
       case 'ArrowUp':
-        next -= size;
+        next -= width;
         break;
       case 'ArrowDown':
-        next += size;
+        next += width;
         break;
       case 'Home':
         next -= col;
         break;
       case 'End':
-        next += size - 1 - col;
+        next += width - 1 - col;
         break;
       case 'Escape':
         if (pointer.current) {
@@ -183,15 +185,19 @@ export default function Board({
       aria-label="Gradient puzzle"
       className={styles.grid}
       onKeyDown={navigate}
+      style={{
+        aspectRatio: `${width} / ${height}`,
+        width: `${Math.min(1, width / height) * 100}%`,
+      }}
     >
-      {Array.from({ length: size }, (_, row) => (
+      {Array.from({ length: height }, (_, row) => (
         <div role="row" key={row}>
-          {board.slice(row * size, row * size + size).map((id, col) => {
-            const position = row * size + col;
-            const color = afterglow[size][id]!;
+          {board.slice(row * width, (row + 1) * width).map((id, col) => {
+            const position = row * width + col;
+            const color = colors[id]!;
             const [red, green, blue] = color;
-            const dots = (id % size) + 1;
-            const bars = Math.floor(id / size) + 1;
+            const dots = (id % width) + 1;
+            const bars = Math.floor(id / width) + 1;
             const marks = patterns
               ? `, ${dots} dot${dots === 1 ? '' : 's'}, ${bars} bar${bars === 1 ? '' : 's'}`
               : '';
@@ -201,13 +207,15 @@ export default function Board({
                 {showNumbers && <span data-number="">{id + 1}</span>}
               </>
             );
-            const locked = isLocked(position, size);
+            const locked = isLocked(puzzle, position);
             const hinted = hint?.includes(position);
             const disabled = phase !== 'playing' || locked;
             return (
               <div role="gridcell" key={col}>
                 <button
-                  ref={hint?.[0] === position ? suggested : position === 1 ? firstMovable : null}
+                  ref={
+                    hint?.[0] === position ? suggested : position === start ? firstMovable : null
+                  }
                   data-position={position}
                   data-drag={
                     drag?.from === position
@@ -256,6 +264,7 @@ export default function Board({
                   {phase !== 'won' && (locked || selected === position) && (
                     <svg
                       className={locked && !patterns ? styles.lock : undefined}
+                      data-color={locked ? lockColor(color) : undefined}
                       aria-hidden="true"
                       viewBox="0 0 24 24"
                       fill="none"

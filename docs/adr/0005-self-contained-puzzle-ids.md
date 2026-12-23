@@ -19,7 +19,8 @@ For example, `v3-5x5-35236fda346627c1c9ffd572-c-42` is Afterglow on a 5×5 board
 - **Size** is `4x4`, `5x5`, `6x6`, `7x7`, `8x8` or `4x6`, width first.
 - **Corners** are four sRGB colors as 24 lowercase hex digits, in the order
   top left, top right, bottom left, bottom right.
-- **Locks** are `c` for the four corners or `e` for the whole edge.
+- **Locks** are `c` for the four corners or `e` for the whole edge. A `4x6` board
+  allows only `c`, because a locked edge would leave just eight tiles to move.
 - **Seed** is an integer from 0 to 4294967295 without leading zeros.
 
 Colors live in the ID so that a link or save always shows the same gradient,
@@ -58,6 +59,6 @@ The [reference puzzles](../../src/features/game/engine/fixtures/puzzles.json)
 fix the expected colors, openings and lock icons. A change that alters any of
 them requires version 4.
 
-The game still plays version 2 puzzles until it moves to this format.
-That move removes both older versions without migrating saves or links, which
-is acceptable while the game is a pre-release.
+Versions 1 and 2 are gone. Their links open the start screen, and their saves,
+scores and favorites are deleted without migration. That is acceptable while
+the game is a pre-release.

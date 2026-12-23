@@ -1,8 +1,10 @@
 import { expect, test } from 'vitest';
-import { initialState, gameReducer } from './game';
-import { createPuzzle, swap, solution } from './puzzle';
+import { createAfterglow } from './afterglow';
+import { beginAttempt, gameReducer, initialState } from './game';
+import { swap } from './puzzle';
+import { openingOf, parsePuzzle, solutionOf } from './puzzleId';
 
-const home = solution(4);
+const home = solutionOf(createAfterglow(4, 0));
 test('a swap moves IDs while locked clicks preserve selection', () => {
   const playing = gameReducer(initialState, { type: 'start', seed: 0 });
   const selected = gameReducer(playing, { type: 'select', position: 1 });
@@ -19,7 +21,7 @@ test('preview ignores selection and shuffle', () => {
   expect(gameReducer(initialState, { type: 'shuffle', seed: 0 })).toBe(initialState);
 });
 test('only completed swaps count and each attempt starts clean', () => {
-  const board = createPuzzle(0, 4).opening;
+  const board = openingOf(createAfterglow(4, 0));
   const playing = gameReducer(initialState, { type: 'start', seed: 0 });
   expect(playing).toMatchObject({ history: [], selected: null, board });
   const selected = gameReducer(playing, { type: 'select', position: 1 });
@@ -50,7 +52,7 @@ test('the winning swap counts once and freezes play until reset', () => {
 
 test('a seed replays the same puzzle after a move', () => {
   const start = gameReducer(initialState, { type: 'start', seed: 0 });
-  expect(start.puzzle).toEqual(createPuzzle(0, 4));
+  expect(start.puzzle).toEqual(createAfterglow(4, 0));
   const selected = gameReducer(start, { type: 'select', position: 1 });
   const moved = gameReducer(selected, { type: 'select', position: 2 });
   expect(gameReducer(moved, { type: 'shuffle', seed: 0 })).toEqual(start);
@@ -108,11 +110,11 @@ test('winning blocks undo and restart permits another win', () => {
 
 test.each([4, 5, 6] as const)('difficulty %i persists through attempts and reset', (size) => {
   const preview = gameReducer(initialState, { type: 'difficulty', size });
-  expect(preview.board).toEqual(solution(size));
+  expect(preview.board).toEqual(solutionOf(createAfterglow(size, 0)));
   const playing = gameReducer(preview, { type: 'start', seed: 42 });
   expect(gameReducer(playing, { type: 'difficulty', size: 5 })).toBe(playing);
   const shuffled = gameReducer(playing, { type: 'shuffle', seed: 0 });
-  expect(shuffled.puzzle).toEqual(createPuzzle(0, size));
+  expect(shuffled.puzzle).toEqual(createAfterglow(size, 0));
   expect(gameReducer(shuffled, { type: 'reset' })).toEqual(preview);
 });
 
@@ -142,13 +144,13 @@ test('a hint is charged once until the board changes and clears on undo or resta
 
 test('Daily fixes Medium and its opening until reset', () => {
   const daily = gameReducer(initialState, { type: 'mode', mode: 'Daily' });
-  expect(daily.size).toBe(5);
+  expect(daily.puzzle).toMatchObject({ width: 5, height: 5 });
   expect(gameReducer(daily, { type: 'difficulty', size: 6 })).toBe(daily);
   const action = { type: 'daily', day: '2026-12-20' } as const;
   expect(gameReducer(initialState, action)).toBe(initialState);
   const game = gameReducer(daily, action);
   expect(gameReducer(game, action)).toBe(game);
-  expect(game.puzzle).toEqual({ ...createPuzzle(20261220, 5), day: '2026-12-20' });
+  expect(game.puzzle).toEqual({ ...createAfterglow(5, 20261220), day: '2026-12-20' });
   expect(gameReducer(game, { type: 'mode', mode: 'Zen' })).toBe(game);
   expect(gameReducer(game, { type: 'shuffle', seed: 1 })).toBe(game);
   expect(gameReducer(game, { type: 'restart' })).toEqual(game);
@@ -159,7 +161,7 @@ test('Zen retains difficulty and mode on shuffle and reset', () => {
   const zen = gameReducer(hard, { type: 'mode', mode: 'Zen' });
   const start = gameReducer(zen, { type: 'start', seed: 42 });
   const shuffled = gameReducer(start, { type: 'shuffle', seed: 1 });
-  expect(shuffled).toMatchObject({ mode: 'Zen', size: 6, puzzle: createPuzzle(1, 6) });
+  expect(shuffled).toMatchObject({ mode: 'Zen', puzzle: createAfterglow(6, 1) });
   expect(gameReducer(shuffled, { type: 'reset' })).toEqual(zen);
 });
 
@@ -178,4 +180,17 @@ test('drag replaces a prior selection and counts exactly one reversible swap', (
   expect(moved.history).toEqual([[1, 2]]);
   expect(moved.selected).toBeNull();
   expect(gameReducer(moved, { type: 'undo' }).board).toEqual(game.board);
+});
+
+test('a shared puzzle keeps its gradient on shuffle and resets to the default game', () => {
+  const puzzle = parsePuzzle('v3-5x5-35236fda346627c1c9ffd572-e-107')!;
+  const game = beginAttempt('Shared', puzzle);
+  expect(gameReducer(game, { type: 'select', position: 5 })).toBe(game);
+  const shuffled = gameReducer(game, { type: 'shuffle', seed: 3 });
+  expect(shuffled).toMatchObject({
+    mode: 'Shared',
+    puzzle: { id: 'v3-5x5-35236fda346627c1c9ffd572-e-3', colors: puzzle.colors, locks: 'edge' },
+  });
+  expect(gameReducer(shuffled, { type: 'restart' })).toEqual(shuffled);
+  expect(gameReducer(shuffled, { type: 'reset' })).toEqual(initialState);
 });

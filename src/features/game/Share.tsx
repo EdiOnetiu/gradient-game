@@ -15,13 +15,13 @@ export default function Share({
   const [fingerprint, setFingerprint] = useState(false);
   const [notice, setNotice] = useState('');
   const [manual, setManual] = useState('');
-  const { puzzle, mode, size, phase, history, hints, undos } = game;
-  if (!puzzle) return null;
-  const { id, day } = puzzle;
-  const item = { id, size, history: fingerprint ? history : [] };
+  const { puzzle, mode, phase, history, hints, undos } = game;
+  const { id, day, width, height } = puzzle;
+  const item = { puzzle, history: fingerprint ? history : [] };
   const url = new URL(location.pathname, location.origin);
-  url.searchParams.set('challenge', day ? mode + '/' + id + '/' + day : mode + '/' + id);
-  const title = 'Gradient Game · ' + mode + ' ' + (day ?? size + '×' + size);
+  url.searchParams.set(day ? 'daily' : 'puzzle', day ?? id);
+  const name = mode === 'Shared' ? 'Shared puzzle' : mode;
+  const title = 'Gradient Game · ' + name + ' ' + (day ?? width + '×' + height);
   const result =
     'Can you restore this gradient? ' +
     title +

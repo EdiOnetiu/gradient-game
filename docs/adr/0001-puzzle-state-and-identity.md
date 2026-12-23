@@ -16,12 +16,12 @@ swapping positions 1 and 2 on a solved board, the first row holds 0, 2, 1,
 3, 4, 5. The rendered cells keep their position keys.
 
 Use a pure reducer for selection, exchanges, counts and game controls.
-React now supplies a [seed](0002-seeded-puzzles.md) and announces a solution after committing
+React now supplies a [seed](0005-self-contained-puzzle-ids.md) and announces a solution after committing
 the board. Replaying a reducer action consumes no randomness.
 
 ## Consequences
 
-The reducer can be tested without a browser. Each swap copies 36 IDs.
+The reducer can be tested without a browser. Each swap copies one ID per tile.
 Changing how a color is formatted cannot change the solution. If a future
 palette contains identical colors, revisit whether visually interchangeable
 tiles should count as solved in either order.

@@ -16,7 +16,7 @@ import styles from './Game.module.css';
 import Tools, { Sheet } from './Tools';
 import Icon from './Icon';
 import Share from './Share';
-import { afterglow } from './engine/afterglow';
+import { openingOf } from './engine/puzzleId';
 import Board from './Board';
 import { Favorites } from './Artwork';
 
@@ -25,6 +25,18 @@ const levels = [
   [5, 'Medium'],
   [6, 'Hard'],
 ] as const;
+
+type Attempt = typeof initialState;
+
+function dimensions({ puzzle }: Attempt) {
+  return `${puzzle.width}×${puzzle.height}`;
+}
+
+function label(game: Attempt) {
+  const { width, height, day } = game.puzzle;
+  const level = levels.find(([n]) => n === width && n === height);
+  return day ?? (game.mode === 'Shared' ? undefined : level?.[1]) ?? dimensions(game);
+}
 
 const warning = {
   restart: 'Restart this puzzle?',
@@ -57,9 +69,11 @@ export default function Game({ offline }: { offline: string }) {
   );
   const { phase } = game;
   const setup = phase === 'preview' && !challenge;
-  const { mode, size, puzzle, board, selected, history, hint, hints, undos } = challenge ?? game;
+  const current = challenge ?? game;
+  const { mode, puzzle, board, selected, history, hint, hints, undos } = current;
+  const title = mode === 'Shared' ? 'Shared puzzle' : mode;
   const daily = mode === 'Daily';
-  const day = puzzle?.day;
+  const { day } = puzzle;
   const [summary, setSummary] = useState(() => records(today()));
   useEffect(() => {
     if (!daily || phase !== 'preview') return;
@@ -69,7 +83,7 @@ export default function Game({ offline }: { offline: string }) {
   }, [daily, phase, summary.today]);
   const solvedToday = summary.last === summary.today;
   const completedDaily = setup && daily && solvedToday;
-  const savedToday = daily && saved?.puzzle?.day === summary.today;
+  const savedToday = daily && saved?.puzzle.day === summary.today;
   const dailyAction = savedToday
     ? 'Restart Daily'
     : completedDaily
@@ -79,10 +93,11 @@ export default function Game({ offline }: { offline: string }) {
   const replaceQuestion = savedToday
     ? 'Restart today’s Daily and replace your saved progress?'
     : `Replace your saved game with a new ${mode} game?`;
-  const best = summary.best[day ?? (daily ? summary.today : size)];
+  const best =
+    mode === 'Shared' ? undefined : summary.best[day ?? (daily ? summary.today : puzzle.width)];
   const zen = mode === 'Zen';
   const moves = history.length;
-  const target = puzzle && !zen ? minimumMoves(puzzle.opening) : 0;
+  const target = zen ? 0 : minimumMoves(openingOf(puzzle));
   const score = phase === 'won' && !zen ? classicScore(target, moves, undos, hints) : null;
   useEffect(() => syncProgress(game, score, setSaveFailed), [game, score]);
   const status = useRef<HTMLParagraphElement>(null);
@@ -109,10 +124,14 @@ export default function Game({ offline }: { offline: string }) {
   });
 
   function request(action: DiscardAction, button: HTMLButtonElement) {
-    if (
-      ((action === 'start' || action === 'challenge') && saved) ||
-      (phase === 'playing' && moves > 0)
-    ) {
+    let atRisk = phase === 'playing' && moves > 0;
+    if (action === 'start' || action === 'challenge') {
+      // Another tab may have saved or finished a game since this page loaded.
+      const latest = loadAttempt();
+      setSaved(latest);
+      atRisk = latest !== null;
+    }
+    if (atRisk) {
       trigger.current = button;
       setPending(action);
     } else perform(action);
@@ -127,7 +146,8 @@ export default function Game({ offline }: { offline: string }) {
   function clearChallenge() {
     if (!challenge) return;
     const url = new URL(location.href);
-    url.searchParams.delete('challenge');
+    url.searchParams.delete('daily');
+    url.searchParams.delete('puzzle');
     window.history.replaceState(null, '', url);
     setChallenge(null);
   }
@@ -155,6 +175,7 @@ export default function Game({ offline }: { offline: string }) {
     } else if (action === 'start' || action === 'shuffle') {
       dispatch({ type: action, seed: Math.floor(Math.random() * 2 ** 32) });
     } else dispatch({ type: action });
+    if (action === 'reset' && mode === 'Shared') dispatch({ type: 'difficulty', size: freeSize });
     setMessage(
       {
         start: 'Game started.',
@@ -168,7 +189,7 @@ export default function Game({ offline }: { offline: string }) {
   }
 
   function coordinates(position: number) {
-    return `row ${Math.floor(position / size) + 1}, column ${(position % size) + 1}`;
+    return `row ${Math.floor(position / puzzle.width) + 1}, column ${(position % puzzle.width) + 1}`;
   }
   function select(position: number, from?: number) {
     const location = coordinates(position);
@@ -200,7 +221,7 @@ export default function Game({ offline }: { offline: string }) {
       />
       {challenge && (
         <p className={styles.goal}>
-          Shared {mode} challenge · {size}×{size}
+          {daily ? 'Shared Daily' : title} · {dimensions(current)}
           {day && ' · ' + day + ' UTC'}
         </p>
       )}
@@ -208,8 +229,7 @@ export default function Game({ offline }: { offline: string }) {
         <div inert={pending !== null} className={styles.controls}>
           {challenge && (
             <button className={styles.start} onClick={(e) => request('challenge', e.currentTarget)}>
-              Play shared {challenge.mode} ·{' '}
-              {challenge.puzzle?.day ?? levels.find(([n]) => n === challenge.size)?.[1]}
+              Play shared {daily ? 'Daily' : 'puzzle'} · {label(challenge)}
             </button>
           )}
           {challenge && !saved && (
@@ -226,31 +246,36 @@ export default function Game({ offline }: { offline: string }) {
             <button
               className={styles.resume}
               onClick={() => {
-                if (saved.mode !== 'Daily') {
-                  saveSize(saved.size);
-                  setFreeSize(saved.size);
+                const latest = loadAttempt() ?? saved;
+                const level = levels.find(([n]) => n === latest.puzzle.width)?.[0];
+                if (level && (latest.mode === 'Classic' || latest.mode === 'Zen')) {
+                  saveSize(level);
+                  setFreeSize(level);
                 }
                 clearChallenge();
-                dispatch({ type: 'continue', attempt: saved });
+                dispatch({ type: 'continue', attempt: latest });
                 setSaved(null);
                 setMessage('Game continued.');
-                if (!saved.hint) focusAfter.current = 'board';
+                if (!latest.hint) focusAfter.current = 'board';
               }}
             >
               <span
                 aria-hidden="true"
                 className={styles.snapshot}
-                style={{ gridTemplateColumns: 'repeat(' + saved.size + ',1fr)' }}
+                style={{
+                  gridTemplateColumns: 'repeat(' + saved.puzzle.width + ',1fr)',
+                  aspectRatio: saved.puzzle.width + ' / ' + saved.puzzle.height,
+                }}
               >
                 {saved.board.map((id) => (
                   <i
                     key={id}
-                    style={{ backgroundColor: 'rgb(' + afterglow[saved.size][id]!.join(',') + ')' }}
+                    style={{ backgroundColor: 'rgb(' + saved.puzzle.colors[id]!.join(',') + ')' }}
                   />
                 ))}
               </span>
               {challenge ? 'Keep my game · ' : 'Continue '}
-              {saved.mode} {saved.puzzle?.day ?? levels.find(([n]) => n === saved.size)?.[1]}
+              {saved.mode === 'Shared' ? 'shared puzzle' : saved.mode} {label(saved)}
             </button>
           )}
         </div>
@@ -261,13 +286,13 @@ export default function Game({ offline }: { offline: string }) {
           <time dateTime={day ?? summary.today}>
             {dailyDate.format(Date.parse(day ?? summary.today))} UTC
           </time>{' '}
-          · 5×5
+          · {dimensions(current)}
         </p>
       ) : phase === 'preview' ? (
         <p className={styles.goal}>Swap tiles to restore the gradient.</p>
       ) : (
         <p className={styles.goal}>
-          {zen ? 'Zen · Take your time' : mode} · {size}×{size}
+          {zen ? 'Zen · Take your time' : title} · {dimensions(current)}
         </p>
       )}
       {!zen && phase === 'playing' && (
@@ -280,8 +305,8 @@ export default function Game({ offline }: { offline: string }) {
       <div inert={pending !== null} className={styles.layout}>
         <Board
           hint={hint}
-          key={size}
-          size={size}
+          key={dimensions(current)}
+          puzzle={puzzle}
           showNumbers={devMode}
           patterns={patterns && !completedDaily}
           board={board}
@@ -326,7 +351,7 @@ export default function Game({ offline }: { offline: string }) {
                   <input
                     type="radio"
                     name="difficulty"
-                    checked={size === n}
+                    checked={puzzle.width === n}
                     onChange={() => {
                       saveSize(n);
                       setFreeSize(n);
@@ -433,7 +458,9 @@ export default function Game({ offline }: { offline: string }) {
           open to continue.
         </p>
       )}
-      {devMode && puzzle && <p className={styles.description}>Seed: {puzzle.id}</p>}
+      {devMode && (challenge || phase !== 'preview') && (
+        <p className={styles.description}>Seed: {puzzle.id}</p>
+      )}
       <p
         ref={status}
         role="status"
@@ -449,7 +476,7 @@ export default function Game({ offline }: { offline: string }) {
               <span>
                 Solved in {moves} {moves === 1 ? 'move' : 'moves'}! Score: {score}/1000
               </span>
-              {score !== null && score > (best ?? 0) && !saveFailed && (
+              {mode !== 'Shared' && score !== null && score > (best ?? 0) && !saveFailed && (
                 <small>{daily ? 'Daily best' : 'Personal best'}</small>
               )}
             </>
@@ -480,7 +507,7 @@ export default function Game({ offline }: { offline: string }) {
           </div>
           {zen ? (
             <p>
-              Afterglow · {size} × {size}
+              Afterglow · {puzzle.width} × {puzzle.height}
             </p>
           ) : (
             <details>
@@ -518,7 +545,7 @@ export default function Game({ offline }: { offline: string }) {
         >
           <p id="question">
             {pending === 'challenge'
-              ? `Replace your saved game with the shared ${challenge?.mode} challenge?`
+              ? `Replace your saved game with this shared ${daily ? 'Daily' : 'puzzle'}?`
               : pending === 'start'
                 ? replaceQuestion
                 : `You’ll lose ${moves} ${moves === 1 ? 'move' : 'moves'}. ${warning[pending]}`}

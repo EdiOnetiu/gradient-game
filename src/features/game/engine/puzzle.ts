@@ -1,27 +1,3 @@
-import type { Size } from './afterglow';
-
-export function solution(size: Size): readonly number[] {
-  return Array.from({ length: size * size }, (_, i) => i);
-}
-
-// Version 1 keeps the original 6×6 board and RGB formula.
-export const home: readonly number[] = solution(6);
-
-export function tileColor(id: number) {
-  const row = Math.floor(id / 6);
-  const col = id % 6;
-  return `rgb(${50 + row * 40}, ${50 + (row + col) * 10}, ${50 + col * 40})`;
-}
-
-export function isLocked(position: number, size: Size) {
-  return (
-    position === 0 ||
-    position === size - 1 ||
-    position === size * (size - 1) ||
-    position === size * size - 1
-  );
-}
-
 export function swap(board: readonly number[], a: number, b: number) {
   const next = board.slice();
   exchange(next, a, b);
@@ -64,12 +40,6 @@ export function shuffle(
   return swap(home, first, second);
 }
 
-export function shuffleOpening(draw: () => number, size: Size = 6) {
-  const home = solution(size);
-  const movable = home.filter((id) => !isLocked(id, size));
-  return shuffle(home, movable, draw);
-}
-
 // Mulberry32. Its draw order is part of every puzzle version.
 export function randomDraws(seed: number) {
   let state = seed;
@@ -79,11 +49,4 @@ export function randomDraws(seed: number) {
     t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
     return ((t ^ (t >>> 14)) >>> 0) / 2 ** 32;
   };
-}
-
-export function createPuzzle(seed: number, size?: Size) {
-  if (!Number.isInteger(seed) || seed < 0 || seed > 0xffffffff)
-    throw new RangeError('Expected an unsigned 32-bit seed');
-  const opening = shuffleOpening(randomDraws(seed), size);
-  return { id: size ? `v2-${size}-${seed}` : 'v1-' + seed, opening } as const;
 }

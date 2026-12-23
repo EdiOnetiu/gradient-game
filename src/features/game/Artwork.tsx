@@ -1,26 +1,32 @@
 import { useEffect, useRef, useState } from 'react';
-import { afterglow } from './engine/afterglow';
 import { favorites, updateFavorite, type Artwork } from './progress';
 import styles from './Game.module.css';
 
-export function artwork({ size, history }: Artwork, pixels = 2400) {
+// The longer side is `pixels` wide.
+export function artwork({ puzzle, history }: Artwork, pixels = 2400) {
+  const { width, height, colors } = puzzle;
+  const side = pixels / Math.max(width, height);
+  // Whole pixels keep seams out of boards that do not divide evenly.
+  const edge = (cells: number) => Math.round(cells * side);
   const canvas = document.createElement('canvas');
-  canvas.width = canvas.height = pixels;
+  canvas.width = edge(width);
+  canvas.height = edge(height);
   const ctx = canvas.getContext('2d');
   if (!ctx) throw Error('Canvas unavailable');
-  const side = canvas.width / size;
-  afterglow[size].forEach((color, i) => {
+  colors.forEach((color, i) => {
+    const col = i % width,
+      row = Math.floor(i / width);
     ctx.fillStyle = 'rgb(' + color.join(',') + ')';
-    ctx.fillRect((i % size) * side, Math.floor(i / size) * side, side, side);
+    ctx.fillRect(edge(col), edge(row), edge(col + 1) - edge(col), edge(row + 1) - edge(row));
   });
   if (!history.length) return canvas;
   ctx.scale(side, side);
   ctx.lineCap = 'round';
   history.forEach(([a, b], i) => {
-    const x = (a % size) + 0.5,
-      y = Math.floor(a / size) + 0.5;
-    const u = (b % size) + 0.5,
-      v = Math.floor(b / size) + 0.5;
+    const x = (a % width) + 0.5,
+      y = Math.floor(a / width) + 0.5;
+    const u = (b % width) + 0.5,
+      v = Math.floor(b / width) + 0.5;
     const dx = u - x,
       dy = v - y,
       len = Math.hypot(dx, dy);
@@ -48,8 +54,8 @@ export function artwork({ size, history }: Artwork, pixels = 2400) {
   });
   return canvas;
 }
-export function filename({ id, history }: Artwork) {
-  return 'afterglow-' + id + (history.length ? '-fingerprint' : '') + '.png';
+export function filename({ puzzle, history }: Artwork) {
+  return 'gradient-' + puzzle.id + (history.length ? '-fingerprint' : '') + '.png';
 }
 export function download(item: Artwork) {
   try {
@@ -67,15 +73,15 @@ export function download(item: Artwork) {
 
 export function Preview({ item }: { item: Artwork }) {
   const ref = useRef<HTMLDivElement>(null);
-  const { id, size, history } = item;
+  const { puzzle, history } = item;
   useEffect(() => {
     const node = ref.current!;
     try {
-      node.replaceChildren(artwork({ id, size, history }, 720));
+      node.replaceChildren(artwork({ puzzle, history }, 720));
     } catch {
       node.textContent = 'Preview unavailable.';
     }
-  }, [id, size, history]);
+  }, [puzzle, history]);
   return (
     <div
       ref={ref}
@@ -113,7 +119,7 @@ export function Favorites() {
         <>
           <p aria-live="polite">
             {index + 1} of {items.length} · {item.history.length ? 'Fingerprint' : 'Original'} ·{' '}
-            {item.size}×{item.size}
+            {item.puzzle.width}×{item.puzzle.height}
           </p>
           <Preview item={item} />
           {items.length > 1 && (

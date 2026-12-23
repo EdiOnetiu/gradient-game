@@ -175,17 +175,17 @@ test('development numbers follow tiles through swaps and Undo', () => {
     expect(row()).toEqual([1, 2, 3, 4, 5, 6]);
     fireEvent.click(screen.getByText('Start Classic'));
     expect(row()).toEqual([1, 32, 24, 26, 28, 6]);
-    expect(screen.getByText('Seed: v2-6-0')).toBeVisible();
+    expect(screen.getByText('Seed: v3-6x6-35236fda346627c1c9ffd572-c-0')).toBeVisible();
     fireEvent.click(screen.getByText('32'));
     fireEvent.click(screen.getByText('24'));
     expect(row()).toEqual([1, 24, 32, 26, 28, 6]);
     fireEvent.click(screen.getByText('Undo'));
     expect(row()).toEqual([1, 32, 24, 26, 28, 6]);
     fireEvent.click(screen.getByText('Restart'));
-    expect(screen.getByText('Seed: v2-6-0')).toBeVisible();
+    expect(screen.getByText('Seed: v3-6x6-35236fda346627c1c9ffd572-c-0')).toBeVisible();
     random.mockReturnValue(0.5);
     fireEvent.click(screen.getByText('Shuffle Tiles'));
-    expect(screen.getByText('Seed: v2-6-2147483648')).toBeVisible();
+    expect(screen.getByText('Seed: v3-6x6-35236fda346627c1c9ffd572-c-2147483648')).toBeVisible();
     fireEvent.click(screen.getByText('Reset game'));
     expect(screen.queryByText(/^Seed:/)).toBeNull();
   } finally {
@@ -243,7 +243,7 @@ test('Daily preview rolls over at midnight UTC without a reload', () => {
   vi.useFakeTimers();
   try {
     vi.setSystemTime(new Date('2026-12-31T23:59:59Z'));
-    localStorage.setItem('gradient-game.daily', '2026-12-31');
+    localStorage.setItem('gradient-game.scores.v3', '{"2026-12-31":900}');
     render(<App />);
     fireEvent.click(screen.getByLabelText('Daily'));
     expect(screen.getByText('Completed today')).toBeVisible();
@@ -287,7 +287,6 @@ test('Daily starts by UTC date and keeps its date through a midnight restart', (
     expect(screen.getByText('1 January 2027 UTC')).toBeVisible();
   } finally {
     vi.useRealTimers();
-    localStorage.removeItem('gradient-game.daily');
   }
 });
 
@@ -349,7 +348,7 @@ test('Continue keeps the Daily opening, date and assistance after undo to zero',
     expect(screen.getByText('Undo')).toBeDisabled();
     expect(screen.getByText('31 December 2026 UTC')).toBeVisible();
     click('Reset game');
-    expect(localStorage.getItem('gradient-game.attempt.v2')).toBeNull();
+    expect(localStorage.getItem('gradient-game.attempts.v3')).toBeNull();
   } finally {
     vi.useRealTimers();
   }
@@ -395,7 +394,9 @@ test('native sharing respects cancellation and falls back to copying an unscored
     solve(tiles, target);
     fireEvent.click(screen.getByText('Share result'));
     await screen.findByText('Result copied.');
-    expect(writeText.mock.calls[0]?.[0]).toMatch(/Zen .*Solved!.*\n.*challenge=Zen%2Fv2-4-/);
+    expect(writeText.mock.calls[0]?.[0]).toMatch(
+      /Zen .*Solved!.*\n.*puzzle=v3-4x4-35236fda346627c1c9ffd572-c-\d+$/,
+    );
     expect(writeText.mock.calls[0]?.[0]).not.toMatch(/moves|hints|undos|score/i);
   } finally {
     vi.unstubAllGlobals();
