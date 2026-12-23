@@ -24,14 +24,16 @@ import {
   saveSize,
   records,
   syncProgress,
+  watchSolves,
 } from './progress';
 import styles from './Game.module.css';
 import Tools, { Sheet } from './Tools';
 import Icon from './Icon';
 import Share from './Share';
-import { isLocked, openingOf, solutionOf } from './engine/puzzleId';
+import { openingOf, solutionOf } from './engine/puzzleId';
 import Board from './Board';
-import { Favorites } from './Artwork';
+import { Favorites, Snapshot } from './Artwork';
+import Week, { Repair } from './Week';
 
 const levels = [
   [4, 'Easy'],
@@ -80,6 +82,8 @@ export default function Game({ offline }: { offline: string }) {
   const { phase } = game;
   const setup = phase === 'preview' && !challenge;
   const [summary, setSummary] = useState(() => records(today()));
+  // Read after a Daily victory. The summary keeps the best score from before it.
+  const [after, setAfter] = useState(summary);
   const date = useSyncExternalStore(watchClock, checkedDay);
   // A device set ahead may have opened a future day before the site was asked.
   const tooEarly = (attempt: Attempt | null) => !!date && (attempt?.puzzle.day ?? '') > date;
@@ -88,6 +92,8 @@ export default function Game({ offline }: { offline: string }) {
     // A saved Daily may have reached its day, or turn out to be early.
     if (phase === 'preview' || tooEarly(game)) setSaved(loadAttempt());
   }
+  // A victory may stay open past midnight.
+  if (date && date !== after.today) setAfter(records(date));
   if (tooEarly(challenge)) setChallenge(null);
   if (tooEarly(game)) dispatch({ type: 'reset' });
   const { mode } = challenge ?? game;
@@ -123,14 +129,25 @@ export default function Game({ offline }: { offline: string }) {
         ? 'Restart today’s Daily and replace your saved progress?'
         : `Replace your saved game with a new ${mode} game?`;
   const best = mode === 'Shared' ? undefined : summary.best[puzzle.id];
-  const shownBest = daily ? best : summary.bySize[puzzle.width];
+  const sizeBest = summary.bySize[puzzle.width];
   const zen = mode === 'Zen';
   const moves = history.length;
   const target = zen ? 0 : minimumMoves(openingOf(puzzle));
   const score = phase === 'won' && !zen ? classicScore(target, moves, undos, hints) : null;
   // Only a change of the game saves, so changing a setting after a victory records nothing twice.
-  const sync = useEffectEvent(() => syncProgress(game, patterns, setSaveFailed));
+  const sync = useEffectEvent(() =>
+    syncProgress(game, patterns, (failed) => {
+      setSaveFailed(failed);
+      if (phase === 'won' && daily) setAfter(records(today()));
+    }),
+  );
   useEffect(() => sync(), [game]);
+  const refresh = useEffectEvent(() => {
+    const latest = records(today());
+    setAfter(latest);
+    if (phase !== 'won') setSummary(latest);
+  });
+  useEffect(() => watchSolves(() => refresh()), []);
   const status = useRef<HTMLParagraphElement>(null);
   useLayoutEffect(() => {
     if (phase === 'won') status.current?.scrollIntoView?.({ block: 'nearest' });
@@ -299,25 +316,7 @@ export default function Game({ offline }: { offline: string }) {
                 if (!latest.hint) focusAfter.current = 'board';
               }}
             >
-              <span
-                aria-hidden="true"
-                className={styles.snapshot}
-                style={{
-                  gridTemplateColumns: 'repeat(' + saved.puzzle.width + ',1fr)',
-                  aspectRatio: saved.puzzle.width + ' / ' + saved.puzzle.height,
-                }}
-              >
-                {saved.board.map((id, position) =>
-                  sealed && !isLocked(saved.puzzle, position) ? (
-                    <i key={id} data-hidden />
-                  ) : (
-                    <i
-                      key={id}
-                      style={{ backgroundColor: 'rgb(' + saved.puzzle.colors[id]!.join(',') + ')' }}
-                    />
-                  ),
-                )}
-              </span>
+              <Snapshot puzzle={saved.puzzle} board={saved.board} sealed={sealed} />
               {challenge ? 'Keep my game · ' : 'Continue '}
               {saved.mode === 'Shared' ? 'shared puzzle' : saved.mode} {label(saved)}
             </button>
@@ -367,12 +366,8 @@ export default function Game({ offline }: { offline: string }) {
         )}
 
         <div className={styles.panel}>
-          {completedDaily && (
-            <p id="completion" className={styles.completion}>
-              Completed today <small>Streak: {summary.streak}</small>
-            </p>
-          )}
           {phase === 'preview' && fact && <p className={styles.description}>{fact}</p>}
+          {completedDaily && <Week summary={summary} />}
           {setup && (
             <fieldset className={styles.difficulty}>
               <legend>Mode</legend>
@@ -487,7 +482,8 @@ export default function Game({ offline }: { offline: string }) {
               {zen && 'Play at your own pace without a score or move counter.'}
               {daily && (
                 <>
-                  A new puzzle for everyone each day at midnight UTC. Classic scoring applies.
+                  {!completedDaily && 'A new puzzle for everyone each day at midnight UTC. '}
+                  Classic scoring applies.
                   {cornersOnly && ' On Sundays you see only the corners until you start.'}
                   {savedToday && ' Today’s puzzle is in progress. Use Continue to resume.'}
                   {summary.last &&
@@ -497,9 +493,10 @@ export default function Game({ offline }: { offline: string }) {
               )}
             </p>
           )}
-          {setup && !zen && shownBest !== undefined && (
+          {setup && daily && !solvedToday && <Repair summary={summary} />}
+          {setup && mode === 'Classic' && sizeBest !== undefined && (
             <p className={styles.description}>
-              {daily ? "Today's best" : 'Best on ' + label(game)}: {shownBest}/1000
+              Best on {label(game)}: {sizeBest}/1000
             </p>
           )}
           {setup && <Favorites />}
@@ -561,6 +558,7 @@ export default function Game({ offline }: { offline: string }) {
               Reset game
             </button>
           </div>
+          {daily && after.solved.has(dailyDay) && <Week summary={after} />}
           {zen ? (
             <p>
               Afterglow · {puzzle.width} × {puzzle.height}

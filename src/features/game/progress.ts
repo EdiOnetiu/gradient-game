@@ -117,24 +117,42 @@ function solves() {
   return keys.map((key) => parseSolve(read(key))).filter((solve) => solve !== null);
 }
 
+// Reports solves changed by another tab, or while this page was kept for the Back button.
+export function watchSolves(report: () => void) {
+  const changed = ({ key }: StorageEvent) => {
+    if (key === null || key.startsWith(solvePrefix)) report();
+  };
+  const restored = ({ persisted }: PageTransitionEvent) => {
+    if (persisted) report();
+  };
+  window.addEventListener('storage', changed);
+  window.addEventListener('pageshow', restored);
+  return () => {
+    window.removeEventListener('storage', changed);
+    window.removeEventListener('pageshow', restored);
+  };
+}
+
 // Calculated from the solves on every read. Best scores are kept per puzzle ID.
 // The start screen also shows the highest one for each Classic board size.
 export function records(today: string) {
   const best: Record<string, number> = {};
   const bySize: Record<number, number> = {};
   const daily: DailySolve[] = [];
-  const solved = new Set<string>();
+  // Each solved day with the gradient it had then, because the list may change.
+  const solved = new Map<string, Puzzle>();
   for (const { mode, puzzle, day, at, late, score } of solves()) {
     if (mode === 'Daily') {
       daily.push({ day, at, late });
-      if (day <= today) solved.add(day);
+      if (day <= today) solved.set(day, puzzle);
     } else if (mode === 'Classic') {
       bySize[puzzle.width] = Math.max(bySize[puzzle.width] ?? 0, score);
     } else continue;
     best[puzzle.id] = Math.max(best[puzzle.id] ?? 0, score);
   }
-  const last = [...solved].sort().at(-1);
-  return { best, bySize, solved, last, streak: streakOf(daily, today).current, today };
+  const last = [...solved.keys()].sort().at(-1);
+  const { current: streak, repair } = streakOf(daily, today);
+  return { best, bySize, solved, last, streak, repair, today };
 }
 
 // Every read and write of the saved game goes through here first, so nothing replaces an early Daily.

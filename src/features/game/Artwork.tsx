@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { dailyTitle } from './daily';
+import { isLocked, type Puzzle } from './engine/puzzleId';
 import { favorites, updateFavorite, type Artwork } from './progress';
 import styles from './Game.module.css';
 
@@ -97,6 +98,37 @@ export function Preview({ item }: { item: Artwork }) {
         history.length ? 'Move fingerprint with ' + history.length + ' swaps' : 'Original gradient'
       }
     />
+  );
+}
+
+// A small board. A sealed one shows only its locked tiles.
+export function Snapshot({
+  puzzle,
+  board,
+  sealed = false,
+}: {
+  puzzle: Puzzle;
+  board: readonly number[];
+  sealed?: boolean;
+}) {
+  const { width, height, colors } = puzzle;
+  return (
+    <span
+      aria-hidden="true"
+      className={styles.snapshot}
+      style={{
+        gridTemplateColumns: 'repeat(' + width + ',1fr)',
+        aspectRatio: width + ' / ' + height,
+      }}
+    >
+      {board.map((id, position) =>
+        sealed && !isLocked(puzzle, position) ? (
+          <i key={id} data-hidden />
+        ) : (
+          <i key={id} style={{ backgroundColor: 'rgb(' + colors[id]!.join(',') + ')' }} />
+        ),
+      )}
+    </span>
   );
 }
 

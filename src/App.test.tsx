@@ -3,6 +3,10 @@ import { beforeEach, expect, test, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import App from './App';
+import { dailyOn } from './features/game/daily';
+import { hintFor } from './features/game/engine/classic';
+import { beginAttempt, gameReducer } from './features/game/engine/game';
+import { syncProgress } from './features/game/progress';
 
 beforeEach(() => localStorage.clear());
 
@@ -374,6 +378,141 @@ test('the name of a Daily appears only once it is solved', () => {
     expect(screen.getByText('Made-up fact.')).toBeVisible();
   } finally {
     vi.restoreAllMocks();
+    vi.useRealTimers();
+  }
+});
+
+function recordDaily(day: string, today = day) {
+  vi.setSystemTime(new Date(today + 'T12:00Z'));
+  let game = beginAttempt('Daily', dailyOn(day)!.puzzle, today);
+  while (game.phase === 'playing') {
+    const [from, position] = hintFor(game.board)!;
+    game = gameReducer(game, { type: 'drag', from, position });
+  }
+  syncProgress(game, false, () => {});
+}
+
+test('a solved Daily shows the week and offers the one day that saves the streak', () => {
+  vi.useFakeTimers();
+  try {
+    // Friday to Monday solved on time, Tuesday missed, today is Wednesday.
+    for (const day of ['2026-12-18', '2026-12-19', '2026-12-20', '2026-12-21']) recordDaily(day);
+    vi.setSystemTime(new Date('2026-12-23T12:00Z'));
+    const click = (label: string | RegExp) => fireEvent.click(screen.getByText(label));
+    const play = (container: HTMLElement, day: string, start: string | RegExp) => {
+      const { colors } = dailyOn(day)!.puzzle;
+      click(start);
+      solve(
+        Array.from(container.querySelectorAll<HTMLButtonElement>('[role=gridcell] button')),
+        colors.map((color) => 'rgb(' + color.join(', ') + ')'),
+      );
+    };
+    const days = () =>
+      within(screen.getByRole('region', { name: 'Your week' }))
+        .getAllByRole('listitem')
+        .map((item) => item.querySelector('span')!.textContent);
+
+    const { container, unmount } = render(<App />);
+    expect(screen.queryByRole('link')).toBeNull();
+    fireEvent.click(screen.getByLabelText('Daily'));
+    expect(screen.queryByRole('region', { name: 'Your week' })).toBeNull();
+    expect(screen.getByRole('link')).toHaveTextContent(
+      'Solve 22 December to keep your 5-day streak',
+    );
+    play(container, '2026-12-23', 'Start Daily');
+    const week = [
+      'Monday 21 December, solved',
+      'Tuesday 22 December, not solved',
+      'Wednesday 23 December, solved',
+      'Thursday 24 December, upcoming',
+      'Friday 25 December, upcoming',
+      'Saturday 26 December, upcoming',
+      'Sunday 27 December, upcoming',
+    ];
+    expect(days()).toEqual(week);
+    expect(screen.getByText('Streak: 1')).toBeVisible();
+    click('Reset game');
+    expect(days()).toEqual(week);
+    expect(screen.getAllByRole('listitem')[2]).toHaveAttribute('aria-current', 'date');
+    expect(screen.getByText('Best: 1000/1000')).toBeVisible();
+    expect(screen.getByText('A new gradient arrives at midnight UTC.')).toBeVisible();
+    const link = screen.getByRole('link', { name: 'Solve 22 December to keep your 6-day streak' });
+    expect(link).toHaveAttribute('href', '?daily=2026-12-22');
+    unmount();
+
+    history.replaceState(null, '', link.getAttribute('href'));
+    const late = render(<App />);
+    play(late.container, '2026-12-22', /Play shared Daily/);
+    expect(days()[1]).toBe('Tuesday 22 December, solved');
+    expect(screen.getByText('Streak: 6')).toBeVisible();
+    expect(screen.queryByRole('link')).toBeNull();
+  } finally {
+    history.replaceState(null, '', '/');
+    vi.useRealTimers();
+  }
+});
+
+test('a victory left open past midnight keeps its week and repair offer current', () => {
+  vi.useFakeTimers();
+  try {
+    recordDaily('2026-12-21');
+    vi.setSystemTime(new Date('2026-12-23T23:59:59Z'));
+    const { container } = render(<App />);
+    fireEvent.click(screen.getByLabelText('Daily'));
+    const tiles = Array.from(
+      container.querySelectorAll<HTMLButtonElement>('[role=gridcell] button'),
+    );
+    const target = tiles.map((t) => t.style.backgroundColor);
+    fireEvent.click(screen.getByText('Start Daily'));
+    solve(tiles, target);
+    expect(screen.getByText('Completed today')).toBeVisible();
+    expect(screen.getByRole('link')).toHaveAttribute('href', '?daily=2026-12-22');
+    act(() => {
+      vi.advanceTimersByTime(1000);
+    });
+    expect(screen.getByRole('status')).toHaveTextContent('Perfect gradient!');
+    expect(screen.queryByText('Completed today')).toBeNull();
+    expect(screen.getAllByRole('listitem')[3]).toHaveAttribute('aria-current', 'date');
+    act(() => {
+      vi.advanceTimersByTime(86_400_000);
+    });
+    expect(screen.getByRole('status')).toHaveTextContent('Perfect gradient!');
+    expect(screen.getByRole('link')).toHaveAttribute('href', '?daily=2026-12-24');
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+test.each(['victory', 'start'])('a repair in another tab updates the open %s screen', (view) => {
+  vi.useFakeTimers();
+  try {
+    recordDaily('2026-12-21');
+    vi.setSystemTime(new Date('2026-12-23T12:00Z'));
+    const { container } = render(<App />);
+    fireEvent.click(screen.getByLabelText('Daily'));
+    const tiles = Array.from(
+      container.querySelectorAll<HTMLButtonElement>('[role=gridcell] button'),
+    );
+    const target = tiles.map((t) => t.style.backgroundColor);
+    fireEvent.click(screen.getByText('Start Daily'));
+    solve(tiles, target);
+    if (view === 'start') fireEvent.click(screen.getByText('Reset game'));
+    const status = screen.getByRole('status').textContent;
+    const before = Object.keys(localStorage);
+    recordDaily('2026-12-22', '2026-12-23');
+    const key = Object.keys(localStorage).find((name) => !before.includes(name))!;
+    expect(screen.getByRole('link')).toHaveTextContent('Solve 22 December');
+    fireEvent(window, new StorageEvent('storage', { key }));
+    expect(screen.getByText('Streak: 3')).toBeVisible();
+    expect(screen.queryByRole('link')).toBeNull();
+    // A victory keeps its announcement, also the mention of a new best.
+    expect(screen.getByRole('status').textContent).toBe(status);
+
+    // Going back can restore a page that missed the event.
+    localStorage.removeItem(key);
+    fireEvent(window, new PageTransitionEvent('pageshow', { persisted: true }));
+    expect(screen.getByText('Streak: 1')).toBeVisible();
+  } finally {
     vi.useRealTimers();
   }
 });

@@ -58,14 +58,18 @@ A day counts when its attempt began on that day, even if you finish after
 midnight. Each week from Monday to Sunday, one missed day also counts if you
 solve it within seven days.
 
+After you solve a Daily, a row of seven days shows your week, Monday first.
+Solved days show their gradient. If solving a missed day would save your
+streak, a link offers that day.
+
 The **Continue** button above the board shows a snapshot of your unfinished
 game. It restores your moves, Undo history and hint costs on this browser.
 Starting another puzzle or a shared one asks before replacing the save.
 Reset and victory clear it. Classic and Zen share a
 remembered difficulty. Daily is always 6×6.
 
-Preview shows the best Classic score for the selected difficulty or today's
-Daily best. After a solve, Daily shows the finished artwork and **Completed today**.
+Preview shows the best Classic score for the selected difficulty. After a solve,
+Daily shows the finished artwork, **Completed today**, your streak and best score.
 **Restart Daily** asks before replacing an unfinished attempt at today's puzzle.
 Replays count. **Personal best** appears when you beat your earlier score on
 the same Classic puzzle. Zen keeps no scores. The browser keeps a
