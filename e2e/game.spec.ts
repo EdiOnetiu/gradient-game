@@ -540,46 +540,74 @@ test('a shared puzzle asks before replacing a game saved in another tab', async 
   expect(await save()).toBe(before);
 });
 
-test('two tabs record their own solve and reloading a victory adds none', async ({
+test('two tabs winning at the same moment record both solves and a reload adds none', async ({
   page,
   context,
 }) => {
   const solves = () =>
-    page.evaluate(() => JSON.parse(localStorage.getItem('gradient-game.solves.v1') ?? '[]'));
-  const other = await context.newPage();
-  const tabs = [page, other];
-  const targets: string[][] = [];
-  const colors = (tab: typeof page) =>
-    tab
-      .getByRole('gridcell')
-      .getByRole('button')
-      .evaluateAll((nodes) => nodes.map((node) => node.style.backgroundColor));
-  // Both tabs load the empty list before either one solves.
-  for (const tab of tabs) {
-    await tab.goto('./');
-    await expect(tab.getByRole('gridcell')).toHaveCount(16);
-    targets.push(await colors(tab));
-  }
-  for (const [i, tab] of tabs.entries()) {
-    await tab.getByRole('button', { name: 'Start Classic' }).click();
-    const confirm = tab.getByRole('button', { name: 'Confirm start' });
-    if (await confirm.isVisible()) await confirm.click();
-    for (const [position, color] of targets[i]!.entries()) {
-      const match = (await colors(tab)).indexOf(color);
-      if (match === position) continue;
+    page.evaluate(() =>
+      Object.keys(localStorage)
+        .filter((key) => key.startsWith('gradient-game.solve.v1.'))
+        .sort()
+        .flatMap((key) => JSON.parse(localStorage.getItem(key)!)),
+    );
+  const tabs = [page, await context.newPage()];
+  for (let round = 1; round <= 3; round++) {
+    const last: number[] = [];
+    for (const tab of tabs) {
+      await tab.goto('./');
       const tiles = tab.getByRole('gridcell').getByRole('button');
-      await tiles.nth(position).click();
-      await tiles.nth(match).click();
+      await expect(tiles).toHaveCount(16);
+      const colors = () =>
+        tiles.evaluateAll((nodes) => nodes.map((node) => node.style.backgroundColor));
+      const target = await colors();
+      await tab.getByRole('button', { name: /^Start (new )?Classic/ }).click();
+      const confirm = tab.getByRole('button', { name: 'Confirm start' });
+      if (await confirm.isVisible()) await confirm.click();
+      for (;;) {
+        const now = await colors();
+        const wrong = target.flatMap((color, i) => (color === now[i] ? [] : [i]));
+        const match = now.indexOf(target[wrong[0]!]!);
+        await tiles.nth(wrong[0]!).click();
+        if (wrong.length === 2) {
+          last.push(match);
+          break;
+        }
+        await tiles.nth(match).click();
+      }
     }
-    await expect(tab.getByRole('status')).toContainText('Score: 1000/1000');
+    // Both tabs make their winning swap at the same clock time.
+    const at = Date.now() + 500;
+    await Promise.all(
+      tabs.map((tab, i) =>
+        tab
+          .getByRole('gridcell')
+          .getByRole('button')
+          .nth(last[i]!)
+          .evaluate(
+            (tile, time) =>
+              new Promise<void>((resolve) => {
+                setTimeout(
+                  () => {
+                    while (Date.now() < time);
+                    (tile as HTMLButtonElement).click();
+                    resolve();
+                  },
+                  time - Date.now() - 50,
+                );
+              }),
+            at,
+          ),
+      ),
+    );
+    for (const tab of tabs) await expect(tab.getByRole('status')).toContainText('Score: 1000/1000');
+    await expect.poll(async () => (await solves()).length).toBe(2 * round);
   }
   const recorded = await solves();
-  expect(recorded).toHaveLength(2);
-  expect(recorded[0].id).not.toBe(recorded[1].id);
+  expect(new Set(recorded.map(({ id }) => id)).size).toBe(6);
   for (const tab of tabs) {
     await tab.reload();
-    await expect(tab.getByRole('button', { name: 'Start Classic' })).toBeVisible();
-    await expect(tab.getByText('Personal best: 1000/1000')).toBeVisible();
+    await expect(tab.getByText('Best on Easy: 1000/1000')).toBeVisible();
   }
   expect(await solves()).toEqual(recorded);
 });

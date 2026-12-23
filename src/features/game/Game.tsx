@@ -96,7 +96,8 @@ export default function Game({ offline }: { offline: string }) {
   const best =
     mode === 'Shared'
       ? undefined
-      : summary.best[daily ? dailyPuzzle(day ?? summary.today).id : puzzle.width];
+      : summary.best[daily ? dailyPuzzle(day ?? summary.today).id : puzzle.id];
+  const shownBest = daily ? best : summary.bySize[puzzle.width];
   const zen = mode === 'Zen';
   const moves = history.length;
   const target = zen ? 0 : minimumMoves(openingOf(puzzle));
@@ -449,9 +450,9 @@ export default function Game({ offline }: { offline: string }) {
               )}
             </p>
           )}
-          {setup && !zen && best !== undefined && (
+          {setup && !zen && shownBest !== undefined && (
             <p className={styles.description}>
-              {daily ? "Today's best" : 'Personal best'}: {best}/1000
+              {daily ? "Today's best" : 'Best on ' + label(game)}: {shownBest}/1000
             </p>
           )}
           {setup && <Favorites />}
@@ -481,9 +482,10 @@ export default function Game({ offline }: { offline: string }) {
               <span>
                 Solved in {moves} {moves === 1 ? 'move' : 'moves'}! Score: {score}/1000
               </span>
-              {mode !== 'Shared' && score !== null && score > (best ?? 0) && !saveFailed && (
-                <small>{daily ? 'Daily best' : 'Personal best'}</small>
-              )}
+              {(daily || best !== undefined) &&
+                score !== null &&
+                score > (best ?? 0) &&
+                !saveFailed && <small>{daily ? 'Daily best' : 'Personal best'}</small>}
             </>
           )
         ) : (

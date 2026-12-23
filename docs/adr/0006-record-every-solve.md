@@ -1,4 +1,4 @@
-# 0006 Keep one list of solves
+# 0006 Record every solve
 
 Accepted.
 
@@ -10,8 +10,13 @@ Storing each new statistic separately would let the values disagree.
 
 ## Decision
 
-Store every victory once, in every mode, as an array in local storage under
-`gradient-game.solves.v1`, oldest first. Calculate everything else from it.
+Store every victory once, in every mode. Each solve gets its own local storage
+key, `gradient-game.solve.v1.<at>-<random>`. Calculate everything else from them.
+
+A single array was tried first. Two tabs winning at the same moment both read
+the old array, and the second write dropped the first solve. Browsers do not
+make reading and then writing one key atomic between tabs. With separate keys,
+no solve is ever rewritten.
 
 ```json
 {
@@ -29,7 +34,8 @@ The swaps above are shortened.
 
 - **id** is the [puzzle ID](0005-self-contained-puzzle-ids.md).
 - **mode** is `Classic`, `Zen`, `Daily` or `Shared`.
-- **day** is the UTC puzzle date. Only a Daily has it.
+- **day** is the UTC puzzle date. Only a Daily has it, and it must match the
+  seed in the ID.
 - **at** is the completion time in milliseconds. There is no start time,
   because the game never shows how long a solve took.
 - **swaps** holds two characters per swap, one for each position. The alphabet
@@ -39,7 +45,7 @@ The swaps above are shortened.
 - **late** is `true` when the attempt began after its UTC day had ended, and
   absent otherwise. Finishing after midnight does not make an attempt late.
 
-The score is never stored. Replaying the swaps from the opening proves that
+The score is never stored. A best score belongs to one puzzle ID. Replaying the swaps from the opening proves that
 the entry is a real solve and gives the numbers for the score.
 
 A day counts for the streak if one of its solves is not late. In each Monday to
@@ -49,18 +55,17 @@ unsolved.
 
 ## Reading and writing
 
-- Check each entry when reading. Skip a damaged one and use the rest. Leave it
-  in the list, because a newer version may understand it.
-- If the list itself cannot be read, never overwrite it. Play continues with
-  the warning that progress cannot be saved.
-- Read the list again right before adding a solve, so that tabs do not
-  overwrite each other.
+- Check each entry when reading. Skip a damaged or unreadable one and use the
+  rest. Leave it stored, because a newer version may understand it.
+- Keys come back in no fixed order. Sort by **at** where order matters.
+- If a solve cannot be stored, play continues with the warning that progress
+  cannot be saved.
 - Remove the unfinished game only after its solve is stored.
 
 ## Consequences
 
-New statistics need no new storage. The list grows by about 200 characters per
-solve, so the usual 5 MB hold roughly 20,000. Nothing is deleted to make room.
-Changing the meaning of a field requires a new key. Best scores stored before
+New statistics need no new storage. Each solve takes about 250 characters
+including its key, so the usual 5 MB hold roughly 20,000. Nothing is deleted to make room.
+Changing the meaning of a field requires a new key prefix. Best scores stored before
 this decision are removed without migration, which is acceptable while the game
 is a pre-release.

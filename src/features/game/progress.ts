@@ -1,4 +1,4 @@
-import { beginAttempt, dailyPuzzle, initialState, modes } from './engine/game';
+import { beginAttempt, dailyPuzzle, daySeed, initialState, modes } from './engine/game';
 import type { Size } from './engine/afterglow';
 import { classicScore, hintFor, minimumMoves } from './engine/classic';
 import { isSolved, swap } from './engine/puzzle';
@@ -7,7 +7,8 @@ import { streakOf, type DailySolve } from './engine/streak';
 
 type Game = typeof initialState;
 const attemptsKey = 'gradient-game.attempts.v3';
-const solvesKey = 'gradient-game.solves.v1';
+// Each solve has its own key, so tabs never overwrite each other. See ADR 0006.
+const solvePrefix = 'gradient-game.solve.v1.';
 const sizeKey = 'gradient-game.size.v3';
 
 function read(key: string) {
@@ -61,19 +62,9 @@ function validDay(day: unknown): day is string {
   return Number.isFinite(time) && new Date(time).toISOString().startsWith(day);
 }
 
-// Null when the stored list cannot be read. It must then stay untouched.
-function readList(key: string): any[] | null {
-  try {
-    const saved: unknown = JSON.parse(localStorage.getItem(key) ?? '[]');
-    return Array.isArray(saved) ? saved : null;
-  } catch {
-    return null;
-  }
-}
-
 const isCount = (value: unknown) => Number.isSafeInteger(value) && Number(value) >= 0;
 
-// A swap is stored as two characters, one per position. See ADR 0006.
+// A swap is stored as two characters, one per position.
 const alphabet = '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ-_';
 
 function parseSolve(saved: any) {
@@ -90,7 +81,7 @@ function parseSolve(saved: any) {
   )
     return null;
   const puzzle = parsePuzzle(id);
-  if (!puzzle) return null;
+  if (!puzzle || (day && puzzle.seed !== daySeed(day))) return null;
   const game = beginAttempt(mode, puzzle);
   const pairs = swaps.match(/../g) ?? [];
   const history = pairs.map((pair) => [...pair].map((character) => alphabet.indexOf(character)));
@@ -100,43 +91,50 @@ function parseSolve(saved: any) {
 }
 
 function recordSolve(game: Game, patterns: boolean) {
-  // Read right before writing, because another tab may have added a solve.
-  const list = readList(solvesKey);
-  if (!list) return false;
   const { mode, puzzle, history, hints, undos } = game;
+  const at = Date.now();
   const solve = {
     id: puzzle.id,
     mode,
     day: puzzle.day,
-    at: Date.now(),
+    at,
     swaps: history.map(([a, b]) => alphabet.charAt(a) + alphabet.charAt(b)).join(''),
     hints,
     undos,
     patterns,
     late: game.late || undefined,
   };
-  // Damaged entries are skipped when reading but stay in the list.
-  return write(solvesKey, [...list, solve]);
+  return write(solvePrefix + at + '-' + Math.random().toString(36).slice(2), solve);
 }
 
-// Calculated from the solves on every read. The start screen shows one best
-// score per Daily puzzle and one per Classic board size.
+function solves() {
+  let keys: string[] = [];
+  try {
+    keys = Object.keys(localStorage).filter((key) => key.startsWith(solvePrefix));
+  } catch {
+    // Blocked storage holds no solves.
+  }
+  // Damaged entries are skipped but stay stored.
+  return keys.map((key) => parseSolve(read(key))).filter((solve) => solve !== null);
+}
+
+// Calculated from the solves on every read. Best scores are kept per puzzle ID.
+// The start screen also shows the highest one for each Classic board size.
 export function records(today: string) {
   const best: Record<string, number> = {};
+  const bySize: Record<number, number> = {};
   const daily: DailySolve[] = [];
   let last: string | undefined;
-  for (const saved of readList(solvesKey) ?? []) {
-    const solve = parseSolve(saved);
-    if (!solve) continue;
-    const { mode, puzzle, day, at, late, score } = solve;
+  for (const { mode, puzzle, day, at, late, score } of solves()) {
     if (mode === 'Daily') {
       daily.push({ day, at, late });
       if (day <= today && day > (last ?? '')) last = day;
-    } else if (mode !== 'Classic') continue;
-    const key = mode === 'Daily' ? puzzle.id : puzzle.width;
-    best[key] = Math.max(best[key] ?? 0, score);
+    } else if (mode === 'Classic') {
+      bySize[puzzle.width] = Math.max(bySize[puzzle.width] ?? 0, score);
+    } else continue;
+    best[puzzle.id] = Math.max(best[puzzle.id] ?? 0, score);
   }
-  return { best, last, streak: streakOf(daily, today).current, today };
+  return { best, bySize, last, streak: streakOf(daily, today).current, today };
 }
 
 // One entry per mode. The start screen offers a single unfinished game for now.
@@ -229,18 +227,22 @@ export type Artwork = { puzzle: Puzzle; history: Game['history'] };
 const favoritesKey = 'gradient-game.favorites.v3';
 
 export function favorites(): Artwork[] | null {
-  const saved = readList(favoritesKey);
-  if (!saved) return null;
-  const items: Artwork[] = [];
-  for (const entry of saved) {
-    const { id, history } = entry ?? {};
-    const puzzle = typeof id === 'string' ? parsePuzzle(id) : null;
-    if (!puzzle || !Array.isArray(history)) return null;
-    const game = beginAttempt('Shared', puzzle);
-    if (history.length && !replay(game, history, true)) return null;
-    items.push({ puzzle, history });
+  try {
+    const saved: unknown = JSON.parse(localStorage.getItem(favoritesKey) ?? '[]');
+    if (!Array.isArray(saved)) return null;
+    const items: Artwork[] = [];
+    for (const entry of saved) {
+      const { id, history } = entry ?? {};
+      const puzzle = typeof id === 'string' ? parsePuzzle(id) : null;
+      if (!puzzle || !Array.isArray(history)) return null;
+      const game = beginAttempt('Shared', puzzle);
+      if (history.length && !replay(game, history, true)) return null;
+      items.push({ puzzle, history });
+    }
+    return items;
+  } catch {
+    return null;
   }
-  return items;
 }
 
 export function updateFavorite(item: Artwork, remove = false) {

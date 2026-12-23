@@ -64,7 +64,7 @@ counts toward the score.
 
 **Continue** restores an unfinished **attempt** with its original puzzle and scoring costs.
 
-**Solve** is the stored record of one victory. Best scores and the **streak** are calculated from the list of solves.
+**Solve** is the stored record of one victory. Best scores and the **streak** are calculated from all solves.
 
 **Late** marks an **attempt** at a **Daily** that began after its UTC day had ended.
 

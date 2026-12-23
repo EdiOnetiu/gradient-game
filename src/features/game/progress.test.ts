@@ -78,7 +78,7 @@ test('links open a Daily by date or a shared puzzle by ID', () => {
 
 test('removes only the old keys', () => {
   const old = ['attempt.v2', 'scores', 'size', 'favorites.v1', 'daily', 'scores.v3'];
-  const kept = ['preferences', 'attempts.v3', 'solves.v1', 'size.v3', 'favorites.v3'];
+  const kept = ['preferences', 'attempts.v3', 'solve.v1.1', 'size.v3', 'favorites.v3'];
   for (const name of [...old, ...kept]) localStorage.setItem('gradient-game.' + name, '1');
   localStorage.setItem('other-app', '1');
   removeOldProgress();
@@ -87,8 +87,12 @@ test('removes only the old keys', () => {
   expect(localStorage.getItem('other-app')).toBe('1');
 });
 
-const solvesKey = 'gradient-game.solves.v1';
-const stored = () => JSON.parse(localStorage.getItem(solvesKey)!);
+const solvePrefix = 'gradient-game.solve.v1.';
+const solveKeys = () => Object.keys(localStorage).filter((key) => key.startsWith(solvePrefix));
+const stored = () =>
+  solveKeys()
+    .map((key) => JSON.parse(localStorage.getItem(key)!))
+    .sort((a, b) => a.at - b.at);
 
 function win(game: typeof initialState) {
   while (game.phase === 'playing') {
@@ -113,10 +117,11 @@ const daily = (day: string, today = day) => beginAttempt('Daily', dailyPuzzle(da
 
 test('records every mode once in the agreed format and clears the unfinished game', () => {
   const puzzle = parsePuzzle('v3-8x8-35236fda346627c1c9ffd572-c-7')!;
-  for (const mode of [...modes, 'Shared'] as const) {
+  for (const [minute, mode] of ([...modes, 'Shared'] as const).entries()) {
+    const at = `2026-12-20T12:0${minute}Z`;
     const game = mode === 'Daily' ? daily('2026-12-20') : beginAttempt(mode, puzzle);
     saveAttempt(game);
-    expect(finish({ ...game, hints: 1, undos: 2 }, '2026-12-20T12:00Z', true)).toEqual([[false]]);
+    expect(finish({ ...game, hints: 1, undos: 2 }, at, true)).toEqual([[false]]);
     expect(localStorage.getItem(attemptsKey)).toBeNull();
   }
   expect(stored().map((solve: { mode: string }) => solve.mode)).toEqual([...modes, 'Shared']);
@@ -125,7 +130,7 @@ test('records every mode once in the agreed format and clears the unfinished gam
     id: dailyPuzzle('2026-12-20').id,
     mode: 'Daily',
     day: '2026-12-20',
-    at: Date.parse('2026-12-20T12:00Z'),
+    at: Date.parse('2026-12-20T12:02Z'),
     hints: 1,
     undos: 2,
     patterns: true,
@@ -137,7 +142,7 @@ test('records every mode once in the agreed format and clears the unfinished gam
   expect(swaps).toMatch(/^([0-9a-o]{2})+$/);
 });
 
-test('best scores come from Classic by size and Daily by puzzle', () => {
+test('best scores belong to one puzzle ID, with the highest shown per Classic size', () => {
   const puzzle = parsePuzzle(easy)!;
   finish(beginAttempt('Zen', puzzle));
   finish(beginAttempt('Shared', puzzle));
@@ -146,11 +151,17 @@ test('best scores come from Classic by size and Daily by puzzle', () => {
   const moves = win(game).history.length;
   const worse = Math.round((1000 * moves) / (moves + 2));
   finish({ ...game, hints: 1 });
-  expect(records('2026-12-20').best).toEqual({ 4: worse });
+  expect(records('2026-12-20')).toMatchObject({ best: { [easy]: worse }, bySize: { 4: worse } });
   finish(game);
   finish({ ...game, hints: 1 });
   finish(daily('2026-12-20'));
-  expect(records('2026-12-20').best).toEqual({ 4: 1000, [dailyPuzzle('2026-12-20').id]: 1000 });
+  const other = beginAttempt('Classic', parsePuzzle(easy.replace(/0$/, '1'))!);
+  finish({ ...other, undos: 1 });
+  const { best, bySize } = records('2026-12-20');
+  expect(Object.keys(best)).toHaveLength(3);
+  expect(best).toMatchObject({ [easy]: 1000, [dailyPuzzle('2026-12-20').id]: 1000 });
+  expect(best[other.puzzle.id]).toBeLessThan(1000);
+  expect(bySize).toEqual({ 4: 1000 });
 });
 
 test('a Daily finished after midnight counts, one begun late is marked and only repairs', () => {
@@ -196,6 +207,7 @@ test('skips damaged solves, keeps the good ones and deletes nothing', () => {
       { mode: 'Classic' },
       { day: undefined },
       { day: '2026-02-29' },
+      { day: '2026-12-19' },
       { at: '1' },
       { at: -1 },
       { swaps: '' },
@@ -211,27 +223,22 @@ test('skips damaged solves, keeps the good ones and deletes nothing', () => {
     ].map((change) => ({ ...good, ...change })),
   ];
   for (const entry of damaged) {
-    localStorage.setItem(solvesKey, JSON.stringify([entry]));
+    localStorage.clear();
+    localStorage.setItem(solvePrefix + '1', JSON.stringify(entry));
     expect(records('2026-12-20')).toMatchObject({ best: {}, last: undefined, streak: 0 });
   }
-  const list = JSON.parse(JSON.stringify([...damaged, good]));
-  localStorage.setItem(solvesKey, JSON.stringify(list));
+  localStorage.clear();
+  const raw = ['{', ...[...damaged, good].map((entry) => JSON.stringify(entry))];
+  raw.forEach((text, i) => localStorage.setItem(solvePrefix + i, text));
   expect(records('2026-12-20')).toMatchObject({ last: '2026-12-20', streak: 1 });
   finish(beginAttempt('Zen', parsePuzzle(easy)!));
-  expect(stored().slice(0, -1)).toEqual(list);
+  expect(solveKeys()).toHaveLength(raw.length + 1);
+  expect(raw.map((_, i) => localStorage.getItem(solvePrefix + i))).toEqual(raw);
 });
 
-test('an unreadable or unwritable list is left alone and keeps the unfinished game', () => {
+test('a solve that cannot be stored keeps the unfinished game', () => {
   const game = beginAttempt('Classic', parsePuzzle(easy)!);
-  for (const raw of ['{', '{}', 'null']) {
-    localStorage.setItem(solvesKey, raw);
-    saveAttempt(game);
-    expect(finish(game)).toEqual([[true]]);
-    expect(localStorage.getItem(solvesKey)).toBe(raw);
-    expect(records('2026-12-20')).toMatchObject({ best: {}, streak: 0 });
-    expect(loadAttempt()).toEqual(game);
-  }
-  localStorage.removeItem(solvesKey);
+  saveAttempt(game);
   const full = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
     throw Error('full');
   });

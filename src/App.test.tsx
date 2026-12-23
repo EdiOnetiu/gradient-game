@@ -31,7 +31,11 @@ test('start, swap two movable tiles, and reset the original board', async () => 
   expect(screen.getByText('Start Classic')).toBeInTheDocument();
 });
 
-const solves = () => JSON.parse(localStorage.getItem('gradient-game.solves.v1') ?? '[]');
+const solves = () =>
+  Object.keys(localStorage)
+    .filter((key) => key.startsWith('gradient-game.solve.v1.'))
+    .map((key) => JSON.parse(localStorage.getItem(key)!))
+    .sort((a, b) => a.at - b.at);
 
 function solve(tiles: HTMLButtonElement[], target: string[]) {
   let moves = 0;
@@ -395,12 +399,15 @@ test('Classic replays improve the best only for their difficulty', () => {
   click('Start Classic');
   click('Hint');
   solve(tiles, target);
+  // A first solve has nothing to beat.
+  expect(screen.queryByText('Personal best')).toBeNull();
   click('Play again');
   solve(tiles, target);
+  expect(screen.getByText('Personal best')).toBeVisible();
   click('Reset game');
-  expect(screen.getByText('Personal best: 1000/1000')).toBeVisible();
+  expect(screen.getByText('Best on Easy: 1000/1000')).toBeVisible();
   click('Medium');
-  expect(screen.queryByText(/Personal best/)).toBeNull();
+  expect(screen.queryByText(/Best on/)).toBeNull();
 });
 
 test('native sharing respects cancellation and falls back to copying an unscored Zen result', async () => {

@@ -62,9 +62,10 @@ remembered difficulty. Daily always uses Medium.
 Preview shows the best Classic score for the selected difficulty or today's
 Daily best. After a solve, Daily shows the finished artwork and **Completed today**.
 **Restart Daily** asks before replacing an unfinished attempt at today's puzzle.
-Replays count, and only higher scores replace a best. Zen keeps
-no scores. The browser keeps a [list of your solves](docs/adr/0006-one-list-of-solves.md)
-and calculates best scores and the streak from it. Clearing site data removes
+Replays count. **Personal best** appears when you beat your earlier score on
+the same Classic puzzle. Zen keeps no scores. The browser keeps a
+[record of every solve](docs/adr/0006-record-every-solve.md) and calculates best
+scores and the streak from them. Clearing site data removes
 these local records and progress.
 If browser storage is blocked or full, play can continue without saving.
 

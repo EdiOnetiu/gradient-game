@@ -60,8 +60,10 @@ export function beginAttempt(
   return { ...preview(mode, puzzle), puzzle, board: openingOf(puzzle), phase: 'playing', late };
 }
 
+export const daySeed = (day: string) => Number(day.replaceAll('-', ''));
+
 export function dailyPuzzle(day: string): GameState['puzzle'] {
-  return { ...createAfterglow(5, Number(day.replaceAll('-', ''))), day };
+  return { ...createAfterglow(5, daySeed(day)), day };
 }
 
 export function gameReducer(state: GameState, action: Action): GameState {
