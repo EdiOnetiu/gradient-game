@@ -91,6 +91,8 @@ export default function Game({ offline }: { offline: string }) {
     // A saved Daily may have reached its day, or turn out to be early.
     if (phase === 'preview' || tooEarly(game)) setSaved(loadAttempt());
   }
+  // A victory may stay open past midnight.
+  if (date && date !== after.today) setAfter(records(date));
   if (tooEarly(challenge)) setChallenge(null);
   if (tooEarly(game)) dispatch({ type: 'reset' });
   const { mode } = challenge ?? game;

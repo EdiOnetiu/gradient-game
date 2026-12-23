@@ -380,19 +380,21 @@ test('the name of a Daily appears only once it is solved', () => {
   }
 });
 
+function recordDaily(day: string) {
+  vi.setSystemTime(new Date(day + 'T12:00Z'));
+  let game = beginAttempt('Daily', dailyOn(day)!.puzzle, day);
+  while (game.phase === 'playing') {
+    const [from, position] = hintFor(game.board)!;
+    game = gameReducer(game, { type: 'drag', from, position });
+  }
+  syncProgress(game, false, () => {});
+}
+
 test('a solved Daily shows the week and offers the one day that saves the streak', () => {
   vi.useFakeTimers();
   try {
     // Friday to Monday solved on time, Tuesday missed, today is Wednesday.
-    for (const day of ['2026-12-18', '2026-12-19', '2026-12-20', '2026-12-21']) {
-      vi.setSystemTime(new Date(day + 'T12:00Z'));
-      let game = beginAttempt('Daily', dailyOn(day)!.puzzle, day);
-      while (game.phase === 'playing') {
-        const [from, position] = hintFor(game.board)!;
-        game = gameReducer(game, { type: 'drag', from, position });
-      }
-      syncProgress(game, false, () => {});
-    }
+    ['2026-12-18', '2026-12-19', '2026-12-20', '2026-12-21'].forEach(recordDaily);
     vi.setSystemTime(new Date('2026-12-23T12:00Z'));
     const click = (label: string | RegExp) => fireEvent.click(screen.getByText(label));
     const play = (container: HTMLElement, day: string, start: string | RegExp) => {
@@ -444,6 +446,37 @@ test('a solved Daily shows the week and offers the one day that saves the streak
     expect(screen.queryByRole('link')).toBeNull();
   } finally {
     history.replaceState(null, '', '/');
+    vi.useRealTimers();
+  }
+});
+
+test('a victory left open past midnight keeps its week and repair offer current', () => {
+  vi.useFakeTimers();
+  try {
+    recordDaily('2026-12-21');
+    vi.setSystemTime(new Date('2026-12-23T23:59:59Z'));
+    const { container } = render(<App />);
+    fireEvent.click(screen.getByLabelText('Daily'));
+    const tiles = Array.from(
+      container.querySelectorAll<HTMLButtonElement>('[role=gridcell] button'),
+    );
+    const target = tiles.map((t) => t.style.backgroundColor);
+    fireEvent.click(screen.getByText('Start Daily'));
+    solve(tiles, target);
+    expect(screen.getByText('Completed today')).toBeVisible();
+    expect(screen.getByRole('link')).toHaveAttribute('href', '?daily=2026-12-22');
+    act(() => {
+      vi.advanceTimersByTime(1000);
+    });
+    expect(screen.getByRole('status')).toHaveTextContent('Perfect gradient!');
+    expect(screen.queryByText('Completed today')).toBeNull();
+    expect(screen.getAllByRole('listitem')[3]).toHaveAttribute('aria-current', 'date');
+    act(() => {
+      vi.advanceTimersByTime(86_400_000);
+    });
+    expect(screen.getByRole('status')).toHaveTextContent('Perfect gradient!');
+    expect(screen.getByRole('link')).toHaveAttribute('href', '?daily=2026-12-24');
+  } finally {
     vi.useRealTimers();
   }
 });
