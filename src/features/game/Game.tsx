@@ -109,6 +109,7 @@ export default function Game({ offline }: { offline: string }) {
   const noDaily = setup && daily && !entry;
   const revealed = phase === 'won' || summary.solved.has(dailyDay);
   const name = revealed ? entry?.name : undefined;
+  const fact = revealed ? entry?.fact : undefined;
   const savedDay = saved?.puzzle.day;
   const sealed = !!savedDay && isSunday(savedDay) && !summary.solved.has(savedDay);
   const cornersOnly = phase === 'preview' && !revealed && !!entry?.cornersOnly;
@@ -365,6 +366,7 @@ export default function Game({ offline }: { offline: string }) {
         )}
 
         <div className={styles.panel}>
+          {phase === 'preview' && fact && <p className={styles.description}>{fact}</p>}
           {completedDaily && <Week summary={summary} />}
           {setup && (
             <fieldset className={styles.difficulty}>
@@ -539,6 +541,7 @@ export default function Game({ offline }: { offline: string }) {
 
       {phase === 'won' && (
         <section aria-label="Completed puzzle" className={styles.finish}>
+          {fact && <p>{fact}</p>}
           <div className={styles.controls}>
             <button className={styles.start} onClick={() => perform('restart')}>
               <Icon name="play" />

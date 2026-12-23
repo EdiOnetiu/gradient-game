@@ -19,6 +19,8 @@ whole weeks of gradients and a few special dates.
   is ever empty. The start is a Monday, which keeps each weekday's style.
 - Every Daily is 6×6 with corner locks. Its seed is the date as YYYYMMDD.
 - On Sundays the preview hides every color except the corners.
+- An entry may carry a short fact about color with a link to its source. The game
+  shows the text once the day is solved. The link stays in the data for checking.
 
 Each entry is scrambled with its own salt. This prevents accidental spoilers in
 the code and search results. It is not encryption. The game decodes only the
