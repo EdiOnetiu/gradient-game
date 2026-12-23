@@ -1,7 +1,8 @@
-import { useRef, type ReactNode, type RefObject } from 'react';
+import { useRef, type ComponentProps, type ReactNode, type RefObject } from 'react';
 import Icon from './Icon';
 import { Marks } from './Board';
 import styles from './Game.module.css';
+import { ScreenLinks } from './Screens';
 import type { preferences } from './progress';
 
 export function Sheet({
@@ -32,11 +33,15 @@ export default function Tools({
   change,
   offline,
   zen,
+  screen,
+  heading,
 }: {
   options: Options;
   change: (value: Partial<Options>) => void;
   offline: string;
   zen: boolean;
+  screen: ComponentProps<typeof ScreenLinks>['screen'];
+  heading: RefObject<HTMLHeadingElement | null>;
 }) {
   const settings = useRef<HTMLDialogElement>(null);
   const help = useRef<HTMLDialogElement>(null);
@@ -46,7 +51,11 @@ export default function Tools({
   return (
     <>
       <header className={styles.bar}>
-        <h1 className={styles.title}>Gradient Game</h1>
+        {/* Another screen has its own heading for the focus. */}
+        <h1 ref={screen ? undefined : heading} tabIndex={-1} className={styles.title}>
+          <span>Gradient Game</span>
+        </h1>
+        <ScreenLinks screen={screen} />
         <button aria-label={label} title={label} onClick={() => change({ theme: next })}>
           <Icon name={theme === 'system' ? 'device' : theme === 'light' ? 'sun' : 'moon'} />
         </button>

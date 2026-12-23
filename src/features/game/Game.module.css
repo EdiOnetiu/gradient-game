@@ -101,7 +101,10 @@ body {
   margin: 0 auto 0 0;
   text-align: left;
 }
-.bar button {
+.bar nav {
+  display: flex;
+}
+.bar :is(button, a) {
   display: grid;
   place-items: center;
   min-width: 44px;
@@ -112,8 +115,11 @@ body {
   border-radius: 12px;
   cursor: pointer;
 }
-.bar button:hover {
-  background: var(--panel);
+.bar :is(button, a):hover {
+  background-color: var(--panel);
+}
+.bar [aria-current] {
+  background: linear-gradient(var(--accent) 0 0) center bottom 4px / 20px 3px no-repeat;
 }
 .sheet,
 .confirm {
@@ -288,7 +294,7 @@ body {
 .sheet .controls button {
   justify-content: flex-start;
 }
-.container :is(.bar button, summary, input, select, a):focus-visible {
+.container :is(.bar button, .title, h2, summary, input, select, a):focus-visible {
   outline: 3px solid var(--accent);
   outline-offset: 1px;
 }
@@ -511,6 +517,17 @@ body {
 
 .difficulty small {
   font-weight: 400;
+}
+
+/* The name does not fit beside the screen links here, so the mark stands for it. */
+@container (17rem < width <= 30rem) {
+  .title:has(+ nav) span {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
 }
 
 @container (max-width: 17rem) {
