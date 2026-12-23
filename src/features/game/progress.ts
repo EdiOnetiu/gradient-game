@@ -10,6 +10,8 @@ import { streakOf, type DailySolve } from './engine/streak';
 
 type Game = typeof initialState;
 const attemptsKey = 'gradient-game.attempts.v3';
+// An unfinished Daily whose day has not begun, one key per date. See ADR 0007.
+const waitingPrefix = 'gradient-game.waiting.v1.';
 // Each solve has its own key, so tabs never overwrite each other. See ADR 0006.
 const solvePrefix = 'gradient-game.solve.v1.';
 const sizeKey = 'gradient-game.size.v3';
@@ -135,11 +137,37 @@ export function records(today: string) {
   return { best, bySize, solved, last, streak: streakOf(daily, today).current, today };
 }
 
+// Every read and write of the saved game goes through here first, so nothing replaces an early Daily.
+function setAsideEarly() {
+  const saved = read(attemptsKey)?.Daily;
+  const day = restore('Daily', saved)?.puzzle.day;
+  if (!day || day <= today()) return true;
+  return write(waitingPrefix + day, saved) && write(attemptsKey, null);
+}
+
+export const waitingAttempt = (day: string) => restore('Daily', read(waitingPrefix + day));
+
+// The latest waiting Daily whose day has begun.
+function arrivedAttempt() {
+  let days: string[] = [];
+  try {
+    days = Object.keys(localStorage)
+      .filter((key) => key.startsWith(waitingPrefix))
+      .map((key) => key.slice(waitingPrefix.length));
+  } catch {
+    // Blocked storage holds no games.
+  }
+  const now = today();
+  const arrived = days.filter((day) => day <= now).sort();
+  return arrived.reverse().map(waitingAttempt).find(Boolean) ?? null;
+}
+
 // One entry per mode. The start screen offers a single unfinished game for now.
 export function saveAttempt(game: Game) {
+  if (!setAsideEarly()) return false;
   const { mode, puzzle, history, hints, undos, hint } = game;
   const late = game.late || undefined;
-  return write(
+  const stored = write(
     attemptsKey,
     game.phase === 'playing'
       ? {
@@ -155,6 +183,9 @@ export function saveAttempt(game: Game) {
         }
       : null,
   );
+  // From here on this Daily is an ordinary saved game.
+  if (stored && puzzle.day) write(waitingPrefix + puzzle.day, null);
+  return stored;
 }
 
 // ?daily=<date> or ?puzzle=<ID>. Anything invalid is ignored.
@@ -168,20 +199,17 @@ export function challengeFromUrl(url: URL, today: string): Game | null {
   return puzzle && beginAttempt('Shared', puzzle);
 }
 
-// Includes a Daily whose day has not begun. Ask before replacing it.
-export function storedAttempt(): Game | null {
+// A Daily dated after today waits for its day. Then it takes the free place of the saved game.
+export function loadAttempt(): Game | null {
+  setAsideEarly();
   const saved = read(attemptsKey);
   for (const mode of [...modes, 'Shared'] as const) {
     const game = restore(mode, saved?.[mode]);
-    if (game) return game;
+    if (game) return (game.puzzle.day ?? '') <= today() ? game : null;
   }
-  return null;
-}
-
-// A Daily dated after today waits for its day.
-export function loadAttempt() {
-  const game = storedAttempt();
-  return game && (game.puzzle.day ?? '') <= today() ? game : null;
+  const arrived = arrivedAttempt();
+  if (arrived) saveAttempt(arrived);
+  return arrived;
 }
 
 function restore(mode: Game['mode'], saved: any): Game | null {

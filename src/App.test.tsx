@@ -418,7 +418,9 @@ test('a future Daily opened offline cannot be started or continued once the site
       expect(screen.getByRole('button', { name: /^Start/ })).toBeEnabled();
       // The saved game waits for its day.
       if (stage === 'playing' || stage === 'saved')
-        expect(localStorage.getItem('gradient-game.attempts.v3')).toBe(unfinished);
+        expect(localStorage.getItem('gradient-game.waiting.v1.' + day)).toBe(
+          JSON.stringify(JSON.parse(unfinished).Daily),
+        );
       await online(offline);
       cleanup();
     }
@@ -433,47 +435,73 @@ test('a future Daily opened offline cannot be started or continued once the site
   }
 });
 
-test('a hidden Daily save is replaced only after a question and returns on its day', async () => {
+test('no action in any tab replaces a hidden Daily, and it returns on its day', async () => {
   const key = 'gradient-game.attempts.v3';
+  const play = (mode: string) => {
+    fireEvent.click(screen.getByLabelText(mode));
+    fireEvent.click(screen.getByText('Start ' + mode));
+    fireEvent.click(screen.getByText('Hint'));
+  };
+  const visit = (query = '') => {
+    cleanup();
+    history.replaceState(null, '', '/' + query);
+    render(<App />);
+  };
   vi.useFakeTimers({ now: new Date('2026-12-19T12:00Z') });
   try {
-    const first = render(<App />);
-    fireEvent.click(screen.getByLabelText('Daily'));
-    fireEvent.click(screen.getByText('Start Daily'));
-    fireEvent.click(screen.getByText('Hint'));
-    first.unmount();
-    const hidden = localStorage.getItem(key);
-    vi.setSystemTime(new Date('2026-12-18T23:59:59Z'));
-    for (const [query, mode, label] of [
-      ['?daily=2026-12-18', '', /Play shared Daily/],
-      ['?puzzle=v3-4x4-35236fda346627c1c9ffd572-c-42', '', /Play shared puzzle/],
-      ['', 'Classic', /^Start Classic$/],
-      ['', 'Zen', /^Start Zen$/],
-      ['', 'Daily', /^Start Daily$/],
-    ] as const) {
-      history.replaceState(null, '', '/' + query);
-      const { unmount } = render(<App />);
-      if (mode) fireEvent.click(screen.getByLabelText(mode));
-      expect(screen.queryByText(/Continue|Keep my game/)).toBeNull();
-      fireEvent.click(screen.getByText(label));
-      expect(screen.getByRole('dialog')).toHaveAccessibleName(
-        'Replace your saved Daily from a later date?',
-      );
-      expect(localStorage.getItem(key)).toBe(hidden);
-      fireEvent.click(screen.getByText('Cancel'));
-      expect(localStorage.getItem(key)).toBe(hidden);
-      unmount();
-    }
-    history.replaceState(null, '', '/');
-    render(<App />);
-    await act(() => vi.advanceTimersByTimeAsync(1000));
-    expect(screen.getByText('Continue Daily 2026-12-19')).toBeVisible();
-    cleanup();
+    visit();
+    play('Daily');
+    const hidden = localStorage.getItem(key)!;
     vi.setSystemTime(new Date('2026-12-18T12:00Z'));
-    render(<App />);
-    fireEvent.click(screen.getByText('Start Classic'));
-    fireEvent.click(screen.getByText('Confirm start'));
-    expect(localStorage.getItem(key)).toMatch(/^{"Classic"/);
+    const open = () => {
+      visit();
+      play('Classic');
+    };
+    // Each case: what this tab shows, then what it does after another tab saved the Daily.
+    for (const [prepare, label] of [
+      [() => visit('?daily=2026-12-18'), /Play shared Daily/],
+      [() => visit('?puzzle=v3-4x4-35236fda346627c1c9ffd572-c-42'), /Play shared puzzle/],
+      [visit, 'Start Classic'],
+      [() => (visit(), fireEvent.click(screen.getByLabelText('Zen'))), 'Start Zen'],
+      [() => (visit(), fireEvent.click(screen.getByLabelText('Daily'))), 'Start Daily'],
+      [() => (open(), visit()), /Continue Classic/],
+      [open, 'Undo'],
+      [open, 'Reset game'],
+    ] as const) {
+      localStorage.clear();
+      prepare();
+      localStorage.setItem(key, hidden);
+      fireEvent.click(screen.getAllByText(label)[0]!);
+      const question = screen.queryByRole('dialog');
+      if (question) fireEvent.click(screen.getByText(/^Confirm /));
+      visit();
+      expect(screen.queryByText(/Continue Daily 2026-12-19/)).toBeNull();
+      expect(JSON.stringify({ ...localStorage })).toContain('2026-12-19');
+      // Its day begins while the page is open and no other game is saved.
+      localStorage.removeItem(key);
+      vi.setSystemTime(new Date('2026-12-18T23:59:59Z'));
+      visit();
+      await act(() => vi.advanceTimersByTimeAsync(1000));
+      fireEvent.click(screen.getByText('Continue Daily 2026-12-19'));
+      expect(localStorage.getItem(key)).toBe(hidden);
+      vi.setSystemTime(new Date('2026-12-18T12:00Z'));
+    }
+
+    // Behind another saved game, starting that Daily goes on where it stopped.
+    for (const query of ['', '?daily=2026-12-19']) {
+      localStorage.clear();
+      localStorage.setItem(key, hidden);
+      vi.setSystemTime(new Date('2026-12-18T12:00Z'));
+      open();
+      vi.setSystemTime(new Date('2026-12-19T12:00Z'));
+      visit(query);
+      expect(screen.getByText(/(Continue|Keep my game ·) Classic/)).toBeVisible();
+      if (!query) fireEvent.click(screen.getByLabelText('Daily'));
+      fireEvent.click(screen.getByText(query ? /Play shared Daily/ : 'Start Daily'));
+      fireEvent.click(screen.getByText(/^Confirm /));
+      expect(localStorage.getItem(key)).toBe(hidden);
+      expect(localStorage).toHaveLength(1);
+    }
   } finally {
     history.replaceState(null, '', '/');
     vi.useRealTimers();

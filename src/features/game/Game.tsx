@@ -17,7 +17,7 @@ import {
   challengeFromUrl,
   loadAttempt,
   saveAttempt,
-  storedAttempt,
+  waitingAttempt,
   preferences,
   savePreferences,
   preferredSize,
@@ -81,13 +81,13 @@ export default function Game({ offline }: { offline: string }) {
   const setup = phase === 'preview' && !challenge;
   const [summary, setSummary] = useState(() => records(today()));
   const date = useSyncExternalStore(watchClock, checkedDay);
+  // A device set ahead may have opened a future day before the site was asked.
+  const tooEarly = (attempt: Attempt | null) => !!date && (attempt?.puzzle.day ?? '') > date;
   if (date && date !== summary.today) {
     setSummary(records(date));
     // A saved Daily may have reached its day, or turn out to be early.
-    if (phase === 'preview') setSaved(loadAttempt());
+    if (phase === 'preview' || tooEarly(game)) setSaved(loadAttempt());
   }
-  // A device set ahead may have opened a future day before the site was asked.
-  const tooEarly = (attempt: Attempt | null) => !!date && (attempt?.puzzle.day ?? '') > date;
   if (tooEarly(challenge)) setChallenge(null);
   if (tooEarly(game)) dispatch({ type: 'reset' });
   const { mode } = challenge ?? game;
@@ -115,10 +115,8 @@ export default function Game({ offline }: { offline: string }) {
       ? 'Replay Daily'
       : 'Start Daily';
   const startLabel = daily ? dailyAction : (saved ? 'Start new ' : 'Start ') + mode;
-  // Only a Daily waiting for its day needs a question without being offered as saved.
-  const replaceQuestion = !saved
-    ? 'Replace your saved Daily from a later date?'
-    : pending === 'challenge'
+  const replaceQuestion =
+    pending === 'challenge'
       ? `Replace your saved game with this shared ${daily ? 'Daily' : 'puzzle'}?`
       : savedToday
         ? 'Restart today’s Daily and replace your saved progress?'
@@ -158,8 +156,9 @@ export default function Game({ offline }: { offline: string }) {
     let atRisk = phase === 'playing' && moves > 0;
     if (action === 'start' || action === 'challenge') {
       // Another tab may have saved or finished a game since this page loaded.
-      setSaved(loadAttempt());
-      atRisk = storedAttempt() !== null;
+      const latest = loadAttempt();
+      setSaved(latest);
+      atRisk = latest !== null;
     }
     if (atRisk) {
       trigger.current = button;
@@ -182,11 +181,17 @@ export default function Game({ offline }: { offline: string }) {
     setChallenge(null);
   }
 
+  // A Daily started early that still waits behind another saved game goes on where it stopped.
+  const kept = (day: string | undefined) => (day ? waitingAttempt(day) : null);
+
   function perform(action: DiscardAction | 'undo') {
     confirm.current?.close();
     more.current?.close();
     setPending(null);
-    if (action === 'reset') setSaveFailed(!saveAttempt(initialState));
+    if (action === 'reset') {
+      setSaveFailed(!saveAttempt(initialState));
+      setSaved(loadAttempt());
+    }
     if (action === 'reset' || phase === 'won') setSummary(records(today()));
     if (action === 'start' || action === 'challenge') {
       setSaved(null);
@@ -194,7 +199,8 @@ export default function Game({ offline }: { offline: string }) {
     }
     if (action === 'challenge') {
       if (challenge) {
-        const attempt = beginAttempt(challenge.mode, challenge.puzzle, today());
+        const attempt =
+          kept(challenge.puzzle.day) ?? beginAttempt(challenge.mode, challenge.puzzle, today());
         dispatch({ type: 'continue', attempt });
         focusAfter.current = 'board';
         setMessage('Challenge started.');
@@ -204,7 +210,8 @@ export default function Game({ offline }: { offline: string }) {
     if (action === 'start' && daily) {
       const next = dailyOn(today());
       if (!next) return setSummary(records(today()));
-      dispatch({ type: 'daily', puzzle: next.puzzle });
+      const attempt = kept(next.puzzle.day);
+      dispatch(attempt ? { type: 'continue', attempt } : { type: 'daily', puzzle: next.puzzle });
     } else if (action === 'start' || action === 'shuffle') {
       dispatch({ type: action, seed: Math.floor(Math.random() * 2 ** 32) });
     } else dispatch({ type: action, today: today() });

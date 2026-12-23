@@ -38,8 +38,12 @@ when it returns to the foreground and when the connection comes back.
 If the request fails or takes longer than three seconds, the game trusts the
 device. A player who is offline and changes the clock can look ahead. We accept
 that, because the alternative would block offline play. Once the site answers,
-the game closes any Daily whose day has not begun. An unfinished one stays saved
-until its day, and starting another game asks before replacing it.
+the game closes any Daily whose day has not begun. An unfinished one moves
+to its own key, `gradient-game.waiting.v1.<date>`, before anything reads or
+writes the saved game. No other game or tab replaces it there. When its day
+begins and no other game is saved, it becomes the saved game again. Asking
+before each replacement was tried first, but a second tab could still write
+without asking.
 
 ## Consequences
 

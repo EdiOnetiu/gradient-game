@@ -12,7 +12,6 @@ import {
   records,
   removeOldProgress,
   saveAttempt,
-  storedAttempt,
   syncProgress,
 } from './progress';
 
@@ -196,19 +195,53 @@ test('an unfinished game remembers that it began late', () => {
   expect(challengeFromUrl(url, '2026-12-19')?.late).toBe(false);
 });
 
-test('a saved Daily waits until its day arrives', () => {
-  const day = '2026-12-19';
-  saveAttempt(daily(day));
-  const saved = localStorage.getItem(attemptsKey);
-  vi.useFakeTimers({ now: new Date('2026-12-18T23:59Z') });
+const classic = beginAttempt('Classic', parsePuzzle('v3-4x4-35236fda346627c1c9ffd572-c-42')!);
+
+test('a saved Daily waits in its own key until its day arrives and the place is free', () => {
+  const [day, next] = ['2026-12-19', '2026-12-20'] as const;
+  const keys = () => Object.keys(localStorage).sort();
+  vi.useFakeTimers({ now: new Date(next) });
   try {
-    expect(loadAttempt()).toBeNull();
-    expect(storedAttempt()?.puzzle.day).toBe(day);
-    expect(dailyOn(day)).toBeNull();
+    saveAttempt(daily(next));
     vi.setSystemTime(new Date(day));
+    saveAttempt(daily(day));
+    vi.setSystemTime(new Date('2026-12-18T23:59Z'));
+    expect(loadAttempt()).toBeNull();
+    expect(dailyOn(day)).toBeNull();
+    const both = [day, next].map((d) => 'gradient-game.waiting.v1.' + d);
+    expect(keys()).toEqual(both);
+    saveAttempt(classic);
+    saveAttempt(initialState);
+    expect(keys()).toEqual(both);
+    saveAttempt(classic);
+    vi.setSystemTime(new Date(day));
+    expect(loadAttempt()?.mode).toBe('Classic');
+    saveAttempt(initialState);
     expect(loadAttempt()?.puzzle.day).toBe(day);
+    expect(keys()).toEqual([attemptsKey, both[1]]);
+    localStorage.setItem('gradient-game.waiting.v1.' + day, '{"id":7}');
+    saveAttempt(initialState);
+    expect(loadAttempt()).toBeNull();
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+test('nothing replaces an early Daily when it cannot be set aside', () => {
+  vi.useFakeTimers({ now: new Date('2026-12-19') });
+  const setItem = vi.spyOn(Storage.prototype, 'setItem');
+  try {
+    saveAttempt(daily('2026-12-19'));
+    const saved = localStorage.getItem(attemptsKey);
+    vi.setSystemTime(new Date('2026-12-18'));
+    setItem.mockImplementation(() => {
+      throw new DOMException('full', 'QuotaExceededError');
+    });
+    expect(saveAttempt(classic)).toBe(false);
+    expect(loadAttempt()).toBeNull();
     expect(localStorage.getItem(attemptsKey)).toBe(saved);
   } finally {
+    setItem.mockRestore();
     vi.useRealTimers();
   }
 });
