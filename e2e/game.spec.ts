@@ -1145,6 +1145,19 @@ test('the star of a narrow level sits on its picture', async ({ page }) => {
   expect(star.y).toBeGreaterThan(picture.y);
 });
 
+test('the gradients of a streak fill their place on Me', async ({ page }) => {
+  await page.goto('./');
+  await page.evaluate(() =>
+    localStorage.setItem('gradient-game.seen.v1', JSON.stringify({ gradients: [7, 30, 100] })),
+  );
+  await page.goto('./#me');
+  await page.reload();
+  const pictures = page.getByRole('region', { name: 'Streak' }).locator('canvas');
+  await expect(pictures).toHaveCount(3);
+  for (const picture of await pictures.all())
+    expect((await picture.boundingBox())!.width).toBeGreaterThan(80);
+});
+
 test('the link above a page leads back to the place on Me', async ({ page }) => {
   await page.goto('./#me');
   const all = page.getByRole('link', { name: /^See all .* badges/ });
