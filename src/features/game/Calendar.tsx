@@ -43,7 +43,9 @@ export default function Calendar({ play, full }: { play: Play; full: boolean }) 
     const column = days.indexOf(day) % 7;
     const step =
       event.key === 'Home' ? -column : event.key === 'End' ? 6 - column : steps[event.key];
-    if (step === undefined || today < firstDay) return;
+    // With Alt the arrow keys belong to the browser.
+    const modified = event.altKey || event.ctrlKey || event.metaKey;
+    if (step === undefined || modified || today < firstDay) return;
     event.preventDefault();
     const next = limit(addDays(day, step));
     moved.current = next !== day;

@@ -747,6 +747,27 @@ test('the calendar opens every day since the first one and moves with the arrow 
   }
 });
 
+test('an ended streak is mentioned to someone who plays on every day', () => {
+  vi.useFakeTimers();
+  const day = (n: number) => isoDay(Date.parse('2027-01-04') + n * 86_400_000);
+  const mentions = (n: number) => {
+    recordDaily(day(n));
+    const { unmount } = render(<App />);
+    const found = screen.queryAllByText(/^Your longest streak so far/).length;
+    unmount();
+    return found;
+  };
+  try {
+    for (let n = 0; n < 5; n++) expect(mentions(n)).toBe(0);
+    // Day 5 is missed. It can be repaired for a week.
+    const shown = Array.from({ length: 12 }, (_, i) => mentions(6 + i));
+    expect(shown.slice(0, 5)).toEqual([0, 0, 0, 0, 0]);
+    expect(shown.reduce((sum, one) => sum + one)).toBe(1);
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
 test('seven days in a row open a gradient, and an ended streak is shown once', () => {
   vi.useFakeTimers();
   const start = Date.parse('2027-01-04');
@@ -785,6 +806,12 @@ test('seven days in a row open a gradient, and an ended streak is shown once', (
     leave = show();
     expect(screen.getByText('Your longest streak so far: 7 days')).toBeVisible();
     leave();
+    leave = show();
+    expect(screen.queryByText(/longest streak/)).toBeNull();
+    // A single day later is no streak, so its end says nothing.
+    leave();
+    recordDaily(nth(21));
+    vi.setSystemTime(new Date(nth(30) + 'T12:00Z'));
     leave = show();
     expect(screen.queryByText(/longest streak/)).toBeNull();
     // The gradient stays.

@@ -32,6 +32,12 @@ test('gradients open at exactly 7, 30 and 100 days and survive an import', () =>
     expect(reached()).toEqual([]);
     addProgress(file as Record<string, unknown>, true);
     expect(reached()).toEqual([7, 30, 100]);
+
+    // What a file has reached also joins what this device has already seen.
+    localStorage.clear();
+    localStorage.setItem('gradient-game.seen.v1', '{"ended":"2026-12-20"}');
+    addProgress({ 'gradient-game.seen.v1': { gradients: [30] } }, false);
+    expect(reached()).toEqual([30]);
   } finally {
     vi.useRealTimers();
   }

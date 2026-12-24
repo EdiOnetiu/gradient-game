@@ -15,11 +15,10 @@ function LongestOnce({ end, longest }: { end: string; longest: number }) {
   return show && <p>Your longest streak so far: {longest} days</p>;
 }
 
-// After a streak has ended for good, its record shows once. Then the card stays quiet.
-export function Ended({ summary: { streak, repair, run, longest } }: { summary: Summary }) {
-  const end = run.at(-1)?.day;
-  if (streak || repair || !end || longest < 2) return null;
-  return <LongestOnce key={end} end={end} longest={longest} />;
+// After a streak has ended for good, the record shows once, also while a new one grows.
+export function Ended({ summary: { repair, ended, longest } }: { summary: Summary }) {
+  if (repair || !ended) return null;
+  return <LongestOnce key={ended} end={ended} longest={longest} />;
 }
 
 // Offers a special gradient until it is started. Me keeps it.

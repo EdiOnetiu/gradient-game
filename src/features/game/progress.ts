@@ -172,8 +172,8 @@ function recordSolve(game: Game, patterns: boolean) {
 }
 
 // Once reached they stay, even if an import later changes which day was repaired.
-function keepGradients() {
-  const gradients = records(today()).reached.map(({ days }) => days);
+function keepGradients(more: number[] = []) {
+  const gradients = [...records(today()).reached.map(({ days }) => days), ...more];
   if (gradients.length) saveSeen({ gradients });
 }
 
@@ -271,14 +271,14 @@ export function records(today: string) {
     best[puzzle.id] = Math.max(best[puzzle.id] ?? 0, score);
   }
   const last = [...solved.keys()].sort().at(-1);
-  const { current: streak, best: longest, repair, run } = streakOf(daily, today);
+  const { current: streak, best: longest, repair, run, ended } = streakOf(daily, today);
   const { gradients = [] } = savedSeen();
   const reached = rewards.filter(({ days }) => longest >= days || gradients.includes(days));
   const gallery = [...pieces.values()].sort((a, b) => b.at - a.at);
   const favorites = new Set(
     keysWith(favoritePrefix).map((key) => key.slice(favoritePrefix.length)),
   );
-  const streaks = { streak, longest, repair, run, reached };
+  const streaks = { streak, longest, repair, run, ended, reached };
   return { best, solved, last, ...streaks, gallery, favorites, since, today };
 }
 
@@ -498,7 +498,7 @@ export function addProgress(entries: Record<string, unknown>, theirProfile: bool
     }
     added.push(key);
   }
-  keepGradients();
+  keepGradients(parseSeen(entries[seenKey]).gradients);
   return added.filter((key) => key.startsWith(solvePrefix)).length;
 }
 
