@@ -201,6 +201,7 @@ function arrivedAttempt() {
 const own: Partial<Record<Mode, string>> = {};
 // Games that could not be stored stay available while the tab is open.
 const unsaved: Partial<Record<Mode, Game>> = {};
+export const hasUnsaved = () => Object.keys(unsaved).length > 0;
 
 export function saveAttempt(game: Game) {
   const { mode, puzzle, history, hints, undos, hint } = game;
@@ -307,7 +308,7 @@ export function syncProgress(game: Game, patterns: boolean, report: (failed: boo
   if (game.phase === 'preview') return;
   // Clear the unfinished game only once its solve is stored.
   const recorded = game.phase !== 'won' || recordSolve(game, patterns);
-  report(!recorded || !saveAttempt(game));
+  report(!recorded || !saveAttempt(game) || hasUnsaved());
 }
 
 export type Artwork = { puzzle: Puzzle; history: Game['history'] };

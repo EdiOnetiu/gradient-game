@@ -17,6 +17,7 @@ import { openingOf, reseed, solutionOf } from './engine/puzzleId';
 import {
   challengeFromUrl,
   clearAttempt,
+  hasUnsaved,
   loadAttempts,
   movesAtRisk,
   waitingAttempt,
@@ -68,7 +69,11 @@ export function useGame() {
     challengeFromUrl(new URL(location.href), today()),
   );
   const [saved, setSaved] = useState(loadAttempts);
-  const [pending, setPending] = useState<{ action: DiscardAction; mode: Mode } | null>(null);
+  const [pending, setPending] = useState<{
+    action: DiscardAction;
+    mode: Mode;
+    replaces: boolean;
+  } | null>(null);
   const [game, dispatch] = useReducer(gameReducer, initialState);
   const { phase } = game;
   const setup = phase === 'preview' && !challenge;
@@ -146,15 +151,16 @@ export function useGame() {
   function request(action: DiscardAction, button: HTMLButtonElement, target = mode) {
     const played = phase === 'playing' && moves > 0;
     // Leaving keeps the moves on the board.
-    let atRisk = played && action !== 'leave';
+    const loses = played && action !== 'leave';
+    let replaces = false;
     if (action !== 'reset' && (action !== 'leave' || played)) {
       // Another tab may have saved or finished a game in this mode since this page read it.
       if (phase === 'preview') setSaved(loadAttempts());
-      atRisk ||= movesAtRisk(target, phase === 'preview') > 0;
+      replaces = movesAtRisk(target, phase === 'preview') > 0;
     }
-    if (atRisk) {
+    if (loses || replaces) {
       trigger.current = button;
-      setPending({ action, mode: target });
+      setPending({ action, mode: target, replaces });
     } else perform(action, target);
   }
 
@@ -183,10 +189,10 @@ export function useGame() {
     more.current?.close();
     setPending(null);
     const leaves = action === 'reset' || action === 'leave';
-    if (action === 'reset') setSaveFailed(!clearAttempt(mode));
+    if (action === 'reset') setSaveFailed(!clearAttempt(mode) || hasUnsaved());
     // Another tab may have replaced or removed the saved game since the last move.
     if (action === 'leave' && (moves || !movesAtRisk(mode, false)))
-      setSaveFailed(!saveAttempt(game));
+      setSaveFailed(!saveAttempt(game) || hasUnsaved());
     if (leaves) setSaved(loadAttempts());
     if (leaves || phase === 'won') setSummary(records(today()));
     if (action === 'challenge') {

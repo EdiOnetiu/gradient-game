@@ -888,6 +888,49 @@ test('Daily remains playable when browser storage is blocked', () => {
   }
 });
 
+test('the warning stays while a game of another mode is unsaved', () => {
+  const click = (label: string | RegExp) => fireEvent.click(screen.getByText(label));
+  render(<App />);
+  begin('Daily');
+  const full = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+    throw Error('full');
+  });
+  try {
+    fireEvent.click(boardTiles()[1]!);
+    fireEvent.click(boardTiles()[2]!);
+  } finally {
+    full.mockRestore();
+  }
+  const alert = () => screen.queryByRole('alert');
+  expect(alert()).toHaveTextContent('save your progress');
+  const blocked = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+    throw Error('full');
+  });
+  click('Back to start');
+  blocked.mockRestore();
+  click('Start Zen');
+  expect(alert()).toBeVisible();
+  click('Reset game');
+  expect(alert()).toBeVisible();
+  click(/Continue Daily/);
+  expect(screen.getByText('Total moves: 1')).toBeVisible();
+  expect(alert()).toBeNull();
+});
+
+test('Restart names a game from another tab beside the moves on screen', () => {
+  render(<App />);
+  begin('Classic');
+  fireEvent.click(boardTiles()[1]!);
+  fireEvent.click(boardTiles()[2]!);
+  const id = 'v3-4x4-35236fda346627c1c9ffd572-c-42';
+  const other = { id, history: [[1, 2]], hints: 0, undos: 0, activeHint: false };
+  localStorage.setItem(attemptKey('Classic'), JSON.stringify(other));
+  fireEvent.click(screen.getByText('Restart'));
+  expect(screen.getByRole('dialog')).toHaveTextContent(
+    'lose 1 move. Restart this puzzle? This also replaces a game saved in another tab.',
+  );
+});
+
 test('Continue keeps the Daily opening, date and assistance after undo to zero', () => {
   vi.useFakeTimers();
   try {

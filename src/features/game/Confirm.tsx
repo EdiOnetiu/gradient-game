@@ -10,7 +10,7 @@ const warning = {
 export default function Confirm({ play }: { play: Play }) {
   const { pending, phase, savedToday, moves, confirm, cancelButton, cancel, perform } = play;
   if (!pending) return null;
-  const { action, mode } = pending;
+  const { action, mode, replaces } = pending;
   // Otherwise the game at risk is the saved one, which another tab may have stored.
   const losesMoves = phase === 'playing' && moves > 0;
   const replaceQuestion =
@@ -39,7 +39,7 @@ export default function Confirm({ play }: { play: Play }) {
     >
       <p id="question">
         {losesMoves && action in warning
-          ? `You’ll lose ${moves} ${moves === 1 ? 'move' : 'moves'}. ${warning[action as keyof typeof warning]}`
+          ? `You’ll lose ${moves} ${moves === 1 ? 'move' : 'moves'}. ${warning[action as keyof typeof warning]}${replaces ? ' This also replaces a game saved in another tab.' : ''}`
           : replaceQuestion}
       </p>
       <div className={styles.controls}>

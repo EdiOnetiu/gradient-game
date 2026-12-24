@@ -267,8 +267,11 @@ for (const [mode, level, size] of [
     );
     const start = page.getByRole('button', { name: 'Start ' + mode });
     const key = (name: string) => page.keyboard.press(name);
+    // Daily waits for the date check.
+    await expect(start).toBeEnabled();
     if (hasTouch) await start.tap();
     else await start.press('Enter');
+    await expect(page.getByRole('button', { name: 'Undo' })).toBeVisible();
     await expect(tiles).toHaveCount(size * size);
     const target = await solvedColors(page, mode);
     let current = 1;
