@@ -4,7 +4,7 @@ import styles from './Game.module.css';
 import Icon from './Icon';
 import { Picture } from './Profile';
 import { savedSeen } from './progress';
-import { Sheet } from './Tools';
+import { Sheet } from './Sheet';
 import type { Play } from './useGame';
 
 const nameOf = ({ secret, step, name }: Badge) => (secret && !step ? 'Secret' : name);

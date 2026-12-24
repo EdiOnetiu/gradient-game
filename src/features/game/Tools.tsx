@@ -1,34 +1,11 @@
-import { useRef, type ReactNode, type RefObject } from 'react';
+import { useRef, type RefObject } from 'react';
 import Icon from './Icon';
 import { Marks } from './Board';
 import styles from './Game.module.css';
 import { Picture } from './Profile';
+import { Sheet } from './Sheet';
 import Transfer from './Transfer';
 import type { preferences } from './progress';
-
-export function Sheet({
-  title,
-  dialog,
-  onClose,
-  children,
-}: {
-  title: string;
-  dialog: RefObject<HTMLDialogElement | null>;
-  onClose?: () => void;
-  children: ReactNode;
-}) {
-  return (
-    <dialog ref={dialog} aria-label={title} className={styles.sheet} onClose={onClose}>
-      <div className={styles.bar}>
-        <h2>{title}</h2>
-        <button aria-label={'Close ' + title} onClick={() => dialog.current?.close()}>
-          <Icon name="close" />
-        </button>
-      </div>
-      {children}
-    </dialog>
-  );
-}
 
 type Options = ReturnType<typeof preferences>;
 export default function Tools({
@@ -99,38 +76,37 @@ export default function Tools({
         <h3>Appearance</h3>
         <label>
           Theme{' '}
-          <select
-            value={theme}
-            onChange={(e) => change({ theme: e.target.value as Options['theme'] })}
-          >
-            <option value="system">System</option>
-            <option value="light">Light</option>
-            <option value="dark">Dark</option>
-          </select>
+          <span className={styles.select}>
+            <select
+              value={theme}
+              onChange={(e) => change({ theme: e.target.value as Options['theme'] })}
+            >
+              <option value="system">System</option>
+              <option value="light">Light</option>
+              <option value="dark">Dark</option>
+            </select>
+            <Icon name="down" />
+          </span>
         </label>
         <label>
           Reduce motion
           <input
             type="checkbox"
+            role="switch"
             checked={reduced}
             onChange={(e) => change({ reduced: e.target.checked })}
           />
         </label>
         <h3>Board</h3>
-        <fieldset className={styles.patternChoice}>
-          <legend>Show tile patterns</legend>
-          {[false, true].map((on) => (
-            <label key={String(on)}>
-              <input
-                type="radio"
-                name="patterns"
-                checked={patterns === on}
-                onChange={() => change({ patterns: on })}
-              />
-              {on ? 'On' : 'Off'}
-            </label>
-          ))}
-        </fieldset>
+        <label>
+          Show tile patterns
+          <input
+            type="checkbox"
+            role="switch"
+            checked={patterns}
+            onChange={(e) => change({ patterns: e.target.checked })}
+          />
+        </label>
         <p>Dots count columns from the left. Bars count rows from the top.</p>
         <details>
           <summary>How to read a tile</summary>

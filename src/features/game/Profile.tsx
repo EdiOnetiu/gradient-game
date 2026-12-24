@@ -4,7 +4,7 @@ import { createAfterglow } from './engine/afterglow';
 import styles from './Game.module.css';
 import { cornersOf } from './progress';
 import Streak from './Streak';
-import { Sheet } from './Tools';
+import { Sheet } from './Sheet';
 import type { Play } from './useGame';
 
 const month = new Intl.DateTimeFormat('en-GB', { month: 'long' });

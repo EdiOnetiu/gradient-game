@@ -103,6 +103,7 @@ const icons = {
     </>
   ),
   back: <path d="m15 18-6-6 6-6" />,
+  down: <path d="m6 9 6 6 6-6" />,
   forward: <path d="m9 18 6-6-6-6" />,
   lock: (
     <>

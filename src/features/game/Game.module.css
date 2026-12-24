@@ -346,20 +346,6 @@ body {
 .sheet label + label {
   border-top: 1px solid color-mix(in srgb, var(--edge) 32%, transparent);
 }
-.patternChoice {
-  border: 0;
-  padding: 0;
-  margin: 0;
-  min-width: 0;
-  display: flex;
-  gap: 20px;
-}
-.patternChoice legend {
-  padding: 0;
-}
-.patternChoice label + label {
-  border: 0;
-}
 .lesson {
   display: flex;
   align-items: center;
@@ -394,10 +380,81 @@ body {
   max-width: 76px;
   border: 1px solid var(--edge);
 }
-.sheet input:not([type='text']) {
-  width: 22px;
-  height: 22px;
-  accent-color: var(--accent);
+.sheet [role='switch'] {
+  appearance: none;
+  flex: none;
+  box-sizing: border-box;
+  width: 52px;
+  height: 32px;
+  margin: 0;
+  padding: 2px;
+  border: 2px solid var(--muted);
+  border-radius: 16px;
+  background: var(--panel);
+  cursor: inherit;
+}
+.sheet [role='switch']::before {
+  content: '';
+  display: block;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--muted);
+}
+.sheet [role='switch']:checked {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+.sheet [role='switch']:checked::before {
+  translate: 20px;
+  background: var(--paper);
+}
+.select {
+  position: relative;
+}
+.sheet label .select select {
+  appearance: none;
+  padding-inline: 14px 40px;
+}
+.select svg {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  width: 18px;
+  height: 18px;
+  translate: 0 -50%;
+  pointer-events: none;
+}
+/* The handle and the title. Both can be pulled down. */
+.grip {
+  margin: -20px -20px 0;
+  padding: 8px 20px 0;
+  touch-action: none;
+}
+.grip::before {
+  content: '';
+  display: block;
+  width: 36px;
+  height: 5px;
+  margin: 0 auto 7px;
+  border-radius: 3px;
+  background: var(--edge);
+}
+@media (forced-colors: active) {
+  .grip::before {
+    background: ButtonText;
+  }
+  .sheet [role='switch']::before {
+    background: ButtonText;
+  }
+  .sheet [role='switch']:checked {
+    forced-color-adjust: none;
+    border-color: Highlight;
+    background: Highlight;
+  }
+  .sheet [role='switch']:checked::before {
+    background: HighlightText;
+  }
 }
 .sheet :is(select, input[type='text']) {
   min-width: 0;
@@ -428,6 +485,15 @@ body {
   display: grid;
   grid-template-columns: auto 1fr;
   gap: 10px;
+}
+.sheet details {
+  container-type: inline-size;
+}
+/* With large text the two columns become one. */
+@container (max-width: 14em) {
+  .sheet dl {
+    grid-template-columns: 1fr;
+  }
 }
 .sheet dd {
   margin: 0;
@@ -748,8 +814,8 @@ body {
   mask: linear-gradient(transparent, black);
 }
 .profile {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 12px;
   margin-top: 8px;
@@ -824,10 +890,6 @@ body {
   background: none;
   text-decoration: underline;
 }
-.stats {
-  max-width: 26rem;
-  margin-inline: auto;
-}
 .stats :is(p, ul, dl, dd) {
   margin: 0;
   padding: 0;
@@ -845,7 +907,7 @@ body {
 }
 .pair {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8em), 1fr));
   gap: 12px;
 }
 .pair p {
@@ -884,13 +946,19 @@ body {
   padding-block: 10px;
   border-top: 1px solid var(--edge);
 }
+.stats dt {
+  text-align: start;
+}
 .stats dd {
+  white-space: nowrap;
   font-weight: 600;
 }
 .badges {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  /* Four across, fewer with large text so that no word breaks. */
+  grid-template-columns: repeat(auto-fill, minmax(max(25% - 6px, 4.9em), 1fr));
   gap: 16px 8px;
+  font-size: 0.8125rem;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -908,10 +976,8 @@ body {
   background: none;
   color: inherit;
   font: inherit;
-  font-size: 0.8125rem;
   line-height: 1.2;
   overflow-wrap: anywhere;
-  hyphens: auto;
   cursor: pointer;
 }
 .badges button[data-earned='false'] {
@@ -960,7 +1026,10 @@ body {
   width: 18px;
   height: 18px;
 }
-.calendar {
+/* On Me the headings line up with the other parts. */
+.calendar:not(:has(.part > a)),
+.calendar table,
+.stats > :not(.part) {
   max-width: 26rem;
   margin-inline: auto;
 }
@@ -977,7 +1046,13 @@ body {
   opacity: 0.35;
   cursor: default;
 }
+.profile > div {
+  flex: 1 1 7em;
+}
 .calendar table {
+  /* Seven columns leave little room for large text. */
+  font-size: min(1rem, 6vw);
+  white-space: nowrap;
   width: 100%;
   table-layout: fixed;
   border-spacing: 2px;
@@ -985,7 +1060,7 @@ body {
 }
 .calendar th {
   color: var(--muted);
-  font-size: 0.875rem;
+  font-size: 0.875em;
   font-weight: 500;
 }
 .calendar td {
@@ -1056,7 +1131,7 @@ body {
 }
 .gallery {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(max(33.3% - 8px, 5.8em), 1fr));
   gap: 16px 12px;
   margin: 0;
   padding: 0;
@@ -1066,7 +1141,7 @@ body {
 }
 .gallery li a {
   display: block;
-  padding: 4px;
+  padding-block: 4px;
   color: inherit;
   text-decoration: none;
 }
@@ -1084,8 +1159,15 @@ body {
   margin-bottom: 6px;
   image-rendering: pixelated;
 }
+.gallery:has(> p) {
+  display: flex;
+  flex-wrap: wrap;
+}
+.gallery:has(> p) > :not(p) {
+  flex: 0 0 max(33.3% - 8px, 5.8em);
+}
 .gallery > p {
-  grid-column: 2 / -1;
+  flex: 1 1 7em;
   align-self: center;
   margin: 0;
   font-size: 1rem;
@@ -1476,9 +1558,22 @@ body {
     animation: turn 320ms ease-out;
   }
 
-  .sheet[open],
   .victory {
     animation: reveal 320ms ease-out;
+  }
+
+  .sheet[open] {
+    animation: slide 320ms cubic-bezier(0.32, 0.72, 0, 1);
+  }
+
+  .sheet [role='switch']::before {
+    transition: translate 160ms ease-out;
+  }
+}
+
+@keyframes slide {
+  from {
+    translate: 0 100%;
   }
 }
 
@@ -1516,4 +1611,7 @@ body {
 
 [data-reduced='true'] :is(.grid, .turn, .victory, .sheet[open]) {
   animation: none;
+}
+[data-reduced='true'] .sheet [role='switch']::before {
+  transition: none;
 }

@@ -10,7 +10,7 @@ import Icon from './Icon';
 import { Picture } from './Profile';
 import { cornersOf, type Piece } from './progress';
 import { Thumb } from './Thumb';
-import { Sheet } from './Tools';
+import { Sheet } from './Sheet';
 import type { Play } from './useGame';
 
 const localDate = new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium' });
