@@ -1,7 +1,9 @@
 import chapter1 from './chapter-1.json';
+import chapter2 from './chapter-2.json';
+import chapter3 from './chapter-3.json';
 import { parsePuzzle } from './engine/puzzleId';
 
-export const chapters = [chapter1].map((chapter) => ({
+export const chapters = [chapter1, chapter2, chapter3].map((chapter) => ({
   name: chapter.name,
   levels: chapter.levels.map(({ name, id }, i) => ({
     name,

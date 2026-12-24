@@ -41,7 +41,7 @@ See the [game glossary](GLOSSARY.md) and [puzzle state decision](docs/adr/0001-p
 The start screen shows the Daily in a large card and Classic and Zen in a row each.
 **Back to start** under **More** keeps your game there.
 
-- **Classic** is a chapter of twelve levels. Solving a level opens the next, and a level cannot
+- **Classic** has three chapters of twelve levels. Solving a level opens the next, and a level cannot
   be failed. Your solution is scored against the fewest possible swaps.
 - **Zen** hides scores and counters. Hint, Undo and Shuffle remain available.
 - **Daily** gives everyone the same new 6×6 gradient for each UTC date with
@@ -86,9 +86,11 @@ A file adds what is missing and never replaces an unfinished game. **Start over*
 your solves, or everything, after a question.
 If browser storage is blocked or full, play can continue without saving.
 
-In Zen, choose **Easy** (4×4), **Medium** (5×5) or **Hard** (6×6). All three use the
-[Afterglow gradient](docs/adr/0005-self-contained-puzzle-ids.md). The start screen
-remembers the size.
+Zen comes in 4×4, 4×6, 5×5, 6×6 and 7×7, and the start screen remembers the size. Every game
+gets a new random gradient with colors that can be told apart. If your device needs too long to
+find one, and always for 7×7, the game takes a prepared gradient, turned or mirrored.
+Its [puzzle ID](docs/adr/0005-self-contained-puzzle-ids.md) holds the colors, so a link
+shows the same gradient.
 
 **Share puzzle** sends a link to the same gradient and opening. It opens as a
 shared puzzle with Classic scoring, without changing your personal bests.
@@ -124,8 +126,8 @@ Select **Start Daily** or **Start Classic**, or choose a size and select **Start
 Open **Help** for scoring and keyboard controls. Select two tiles to swap
 them. Tiles with a lock stay in place. Select the same tile twice to cancel.
 When you finish, the tiles join and the locks disappear. **Play again** repeats
-the same opening. **New puzzle** starts a fresh shuffle in the same mode
-and size. For a shared puzzle it keeps the gradient. Daily and Classic have no New puzzle. Every mode except Zen shows a score breakdown. Zen leaves the
+the same opening. **New gradient** in Zen starts another one
+of the same size. **New puzzle** shuffles a shared puzzle again. Every mode except Zen shows a score breakdown. Zen leaves the
 artwork unscored.
 
 The theme button cycles through System, Light and Dark. **Settings** stores
@@ -145,7 +147,8 @@ panel and win animations.
   Home and End go to the ends of the current row. Enter or Space selects
   a tile. Escape cancels a selection or a confirmation.
 - **Hint** clears your selection and marks two tiles with dashed outlines.
-  Swap them to get one move closer to the solution. You can also choose
+  Swap them to get one move closer to the solution. If one of them clearly stands out from
+  its row, column or neighbors, a sentence says how. You can also choose
   any other swap. The hint clears when the board changes.
 - **Undo** reverses one swap at a time, back to the opening, until you win.
 - **More** opens Restart, Back to start, Share puzzle and, in Zen and shared puzzles, Shuffle Tiles.

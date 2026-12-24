@@ -78,9 +78,9 @@ export default function Victory({ play }: { play: Play }) {
           Play again
         </button>
         {!daily && !classic && (
-          <button onClick={(e) => request('shuffle', e.currentTarget)}>
+          <button onClick={(e) => request(zen ? 'start' : 'shuffle', e.currentTarget)}>
             <Icon name="shuffle" />
-            New puzzle
+            {zen ? 'New gradient' : 'New puzzle'}
           </button>
         )}
         <button onClick={() => perform('leave')}>
@@ -96,7 +96,7 @@ export default function Victory({ play }: { play: Play }) {
       )}
       {zen ? (
         <p>
-          Afterglow · {puzzle.width} × {puzzle.height}
+          {puzzle.width} × {puzzle.height}
         </p>
       ) : (
         <details>

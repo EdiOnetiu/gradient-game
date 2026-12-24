@@ -3,9 +3,10 @@ import { Snapshot } from './Artwork';
 import { chapterOf, levelOf, openLevel } from './levels';
 import { createAfterglow } from './engine/afterglow';
 import { isSunday } from './engine/daily';
+import { sizes } from './engine/generate';
 import { openingOf, solutionOf } from './engine/puzzleId';
 import styles from './Game.module.css';
-import { cardButton, label, sizes, type Play } from './useGame';
+import { cardButton, label, type Play } from './useGame';
 import Week, { Repair } from './Week';
 
 type Mode = Play['mode'];
@@ -61,7 +62,7 @@ export function Challenge({ play }: { play: Play }) {
 
 // One line with one main button. A new game beside an unfinished one starts from a quiet link.
 function Row({ play, mode }: { play: Play; mode: 'Classic' | 'Zen' | 'Shared' }) {
-  const { saved, summary, freeSize, request, resume } = play;
+  const { saved, summary, freeSize, chooseSize, request, resume } = play;
   const game = saved[mode];
   const classic = mode === 'Classic';
   const open = classic ? openLevel(summary.best) : undefined;
@@ -69,7 +70,7 @@ function Row({ play, mode }: { play: Play; mode: 'Classic' | 'Zen' | 'Shared' })
   const target = game?.puzzle ?? open?.puzzle ?? createAfterglow(freeSize, 0);
   const board = game?.board ?? (open ? openingOf(target) : solutionOf(target));
   const about = level
-    ? `Level ${level.number} of ${chapterOf(level).levels.length}`
+    ? `${chapterOf(level).name} · ${level.number} of ${chapterOf(level).levels.length}`
     : classic && !game
       ? 'Every level solved'
       : mode === 'Zen'
@@ -120,13 +121,29 @@ function Row({ play, mode }: { play: Play; mode: 'Classic' | 'Zen' | 'Shared' })
           </button>
         )}
       </div>
+      {mode === 'Zen' && (
+        <fieldset className={styles.difficulty}>
+          <legend>Size for a new Zen game</legend>
+          {sizes.map((size) => (
+            <label key={size}>
+              <input
+                type="radio"
+                name="size"
+                checked={freeSize === size}
+                onChange={() => chooseSize(size)}
+              />
+              <span>{size.replace('x', '×')}</span>
+            </label>
+          ))}
+        </fieldset>
+      )}
     </section>
   );
 }
 
 // The large Daily, then a row per mode. The children show today's Daily. The rules are in Help.
 export default function Start({ play, children }: { play: Play; children: ReactNode }) {
-  const { summary, saved, fact, noDaily, cornersOnly, pending, freeSize, chooseSize } = play;
+  const { summary, saved, fact, noDaily, cornersOnly, pending } = play;
   const { completedDaily, savedToday, solvedToday, request } = play;
   const streak = !solvedToday && summary.streak > 0;
   const dailyAction = savedToday ? 'Restart' : completedDaily ? 'Replay' : 'Start';
@@ -164,25 +181,6 @@ export default function Start({ play, children }: { play: Play; children: ReactN
       <Row play={play} mode="Classic" />
       <Row play={play} mode="Zen" />
       {saved.Shared && <Row play={play} mode="Shared" />}
-      <fieldset className={styles.difficulty}>
-        <legend>Size for Zen</legend>
-        {sizes.map(([n, label]) => (
-          <label key={n}>
-            <input
-              type="radio"
-              name="difficulty"
-              checked={freeSize === n}
-              onChange={() => chooseSize(n)}
-            />
-            <span>
-              {label}
-              <small>
-                {n}×{n}
-              </small>
-            </span>
-          </label>
-        ))}
-      </fieldset>
     </div>
   );
 }

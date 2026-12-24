@@ -1,0 +1,17 @@
+{
+  "name": "Bold Color",
+  "levels": [
+    { "name": "Red Roofs", "id": "v3-4x4-d6262dffb63a572689e984fd-c-201" },
+    { "name": "Green Shadow", "id": "v3-4x4-086a47a2d90433a8d2f8fde6-c-202" },
+    { "name": "Orange Boats", "id": "v3-4x4-fb7501f9e27dc02879f6bcff-c-203" },
+    { "name": "Violet Hills", "id": "v3-4x6-521385856afdea4793fdcbed-c-204" },
+    { "name": "Blue Window", "id": "v3-5x5-192daa12c1f19c58eaf1f6fe-c-205" },
+    { "name": "Yellow Chair", "id": "v3-5x5-f4b900fafff4f54825fc9cdd-e-206" },
+    { "name": "Pink Road", "id": "v3-4x6-cd0e60fb64546569fcf9dff9-c-207" },
+    { "name": "Turquoise Door", "id": "v3-5x5-1f927e36ed7a335ce3c9e9fe-c-208" },
+    { "name": "Cherry Trees", "id": "v3-6x6-b50c3aff88bd33248927ceff-e-209" },
+    { "name": "Cobalt Harbor", "id": "v3-6x6-162a9f11b6e6a14cdcfed9fe-c-210" },
+    { "name": "Coral Sky", "id": "v3-6x6-fb5a0ef8e235ae28a0feb8f3-c-211" },
+    { "name": "Last Canvas", "id": "v3-7x7-390ba807c4c5e02c67fef200-c-212" }
+  ]
+}

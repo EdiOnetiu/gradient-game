@@ -1,10 +1,11 @@
 import { expect, test } from 'vitest';
+import { isClean } from './engine/generate';
 import { chapters, levelAfter, openLevel } from './levels';
 
 test('every chapter has twelve different, readable levels', () => {
   const all = chapters.flatMap(({ levels }) => levels);
   for (const { levels } of chapters) expect(levels).toHaveLength(12);
-  expect(all.every(({ puzzle }) => puzzle)).toBe(true);
+  for (const { name, puzzle } of all) expect(puzzle && isClean(puzzle), name).toBe(true);
   expect(new Set(all.map(({ puzzle }) => puzzle.id)).size).toBe(all.length);
   expect(new Set(all.map(({ name }) => name)).size).toBe(all.length);
 });
