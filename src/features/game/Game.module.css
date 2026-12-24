@@ -7,7 +7,6 @@
   --edge: light-dark(#767b87, #9894ad);
   --accent: light-dark(#272636, #eeedf5);
   --on-accent: light-dark(white, #272636);
-  --space: 0.75rem;
 }
 
 body {
@@ -389,6 +388,10 @@ body {
   gap: 12px;
   min-height: 48px;
   cursor: pointer;
+}
+/* With large text the menu moves below its name, so that no word breaks. */
+.sheet label:has(select) {
+  flex-wrap: wrap;
 }
 .sheet label + label {
   border-top: 1px solid color-mix(in srgb, var(--edge) 32%, transparent);

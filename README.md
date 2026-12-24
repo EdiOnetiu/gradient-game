@@ -137,11 +137,11 @@ Open **Help** for scoring and keyboard controls. Select two tiles to swap
 them. Tiles with a lock stay in place. Select the same tile twice to cancel.
 When you finish, the tiles join and the locks disappear. **Play again** repeats
 the same opening. **New gradient** in Zen starts another one
-of the same size. **New puzzle** shuffles a shared puzzle again. Every mode except Zen shows a score breakdown. Zen leaves the
+of the same size. **Shuffle** mixes a shared puzzle again. Every mode except Zen shows a score breakdown. Zen leaves the
 artwork unscored.
 
-The theme button cycles through System, Light and Dark. **Settings** stores
-your theme, pattern and motion preferences in this browser. Tiles glide for
+**Settings** has five groups: You, Look, Help with colors, Your progress and On this
+device. The theme is System, Light or Dark. Your choices stay in this browser. Tiles glide for
 300 ms after a swap or Undo. You can make your next move immediately.
 Reduced motion in Settings or your operating system turns off the glide,
 panel and win animations.
@@ -170,12 +170,12 @@ when the move count is above zero. Cancel keeps your progress and selection.
 
 ### Classic scoring
 
-Take as long as you like. **Minimum** is the fewest swaps needed to solve
-your opening. Match it without help to earn 1000 points on any size.
+Take as long as you like. Every opening has a fewest number of swaps that solves it.
+Match it without help to earn 1000 points on any size.
 
-Divide 1000 times the minimum by all swaps made (including undone swaps)
+Divide 1000 times that number by all swaps made (including undone swaps)
 plus two per hint. Round to the nearest point. For example, an opening
-with a minimum of 8, solved in 9 moves with 1 Undo and 1 Hint, earns
+that needs at least 8 swaps, solved in 9 moves with 1 Undo and 1 Hint, earns
 667 points (8000 divided by 12). Restart and Shuffle clear all counts.
 
 ## Local development

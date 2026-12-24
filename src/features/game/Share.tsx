@@ -119,8 +119,11 @@ export default function Share({
           </>
         )}
       </div>
-      <p aria-live="polite" className={styles.description}>
-        {notice.endsWith('copied.') ? '' : notice}
+      <p
+        aria-live="polite"
+        className={notice.endsWith('copied.') ? styles.spoken : styles.description}
+      >
+        {notice}
       </p>
       {manual && (
         <textarea

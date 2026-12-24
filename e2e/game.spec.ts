@@ -869,7 +869,7 @@ test('download solved colors as a square PNG and copy a scored result', async ({
   await page.getByText('Share result').click();
   await expect(grid).toHaveCSS('gap', '0px');
   await expect(tile).toHaveCSS('border-radius', '0px');
-  await expect(page.getByText('Result copied.')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Result copied.' })).toBeVisible();
   expect(await page.evaluate(() => sessionStorage.getItem('copy'))).toMatch(
     /Classic .*333\/1000 .*Moves: .*Hints: .*Undos: 0/,
   );
