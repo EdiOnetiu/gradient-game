@@ -1324,6 +1324,27 @@ test('older days open from the Daily card, by keyboard and back', async ({ page 
   await expect(page.getByRole('heading', { name: 'Calendar' })).toBeVisible();
 });
 
+test('Back from a part of Me returns to the same place', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 664 });
+  await page.goto('./');
+  await store(page, [perfectSolve('v3-6x6-35236fda346627c1c9ffd572-c-1', 1)]);
+  await page.goto('./#me');
+  await page.reload();
+  const top = () => page.evaluate(() => Math.round(scrollY));
+  for (const part of ['calendar', 'stats', 'badges']) {
+    const link = page.locator(`main a[href="#me/${part}"]`);
+    await link.scrollIntoViewIfNeeded();
+    await link.evaluate((node) => node.scrollIntoView({ block: 'center' }));
+    const before = await top();
+    expect(before).toBeGreaterThan(0);
+    await link.click();
+    await expect(page.getByRole('heading', { level: 2, name: part })).toBeFocused();
+    await expect.poll(top).toBe(0);
+    await page.goBack();
+    await expect.poll(top).toBe(before);
+  }
+});
+
 test('stats and badges fit a narrow screen and a badge opens by keyboard', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 });
   await page.goto('./#me/stats');
@@ -1346,12 +1367,12 @@ test('stats and badges fit a narrow screen and a badge opens by keyboard', async
 test('a sheet closes when pulled down or when tapped outside', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 700 });
   await page.goto('./');
-  const settings = page.getByRole('button', { name: 'Settings', exact: true });
-  const sheet = page.getByRole('dialog', { name: 'Settings' });
+  const open = page.getByRole('button', { name: 'Help', exact: true });
+  const sheet = page.getByRole('dialog', { name: 'How to play' });
   const pull = async (distance: number, steps: number) => {
     // The opening animation moves the title.
     await sheet.evaluate((node) => Promise.all(node.getAnimations().map((one) => one.finished)));
-    const box = (await sheet.getByRole('heading', { name: 'Settings' }).boundingBox())!;
+    const box = (await sheet.getByRole('heading', { name: 'How to play' }).boundingBox())!;
     await page.mouse.move(box.x + 20, box.y + 10);
     await page.mouse.down();
     await page.mouse.move(box.x + 20, box.y + 10 + distance, { steps });
@@ -1359,23 +1380,23 @@ test('a sheet closes when pulled down or when tapped outside', async ({ page }) 
     await page.waitForTimeout(400);
     await page.mouse.up();
   };
-  await settings.click();
+  await open.click();
   await pull(40, 4);
   await expect(sheet).toBeVisible();
   await expect(sheet).toHaveCSS('translate', 'none');
   await pull(200, 4);
   await expect(sheet).toBeHidden();
-  await settings.click();
+  await open.click();
   await page.mouse.click(195, 10);
   await expect(sheet).toBeHidden();
   // A press on the sheet itself does nothing.
-  await settings.click();
-  await sheet.getByText('Appearance').click();
+  await open.click();
+  await sheet.getByText('Restore a smooth gradient').click();
   await expect(sheet).toBeVisible();
   // Neither does a press that begins outside and ends on it.
   await page.mouse.move(195, 10);
   await page.mouse.down();
-  await sheet.getByText('Appearance').hover();
+  await sheet.getByText('Restore a smooth gradient').hover();
   await page.mouse.up();
   await expect(sheet).toBeVisible();
 });

@@ -167,12 +167,7 @@ export default function Gallery({
         <div className={styles.part}>
           <h3>{name}</h3>
           {pieces.length > preview && (
-            <a
-              href={address}
-              onClick={() =>
-                window.addEventListener('hashchange', () => scrollTo(0, 0), { once: true })
-              }
-            >
+            <a href={address}>
               See all {pieces.length}
               <span className={styles.spoken}> in {name}</span>
             </a>
