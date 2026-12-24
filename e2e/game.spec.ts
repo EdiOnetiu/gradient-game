@@ -1125,6 +1125,10 @@ test('cached game reopens saved progress, Daily and challenge links offline', as
   await tiles.nth(2).click();
   const saved = await tiles.evaluateAll((nodes) => nodes.map((node) => node.style.backgroundColor));
   await context.setOffline(true);
+  await page.goto('./#classic');
+  await page.reload();
+  await expect(page.getByText('0 of 12')).toBeVisible();
+  await page.getByRole('link', { name: 'Gradient Game' }).click();
   await page.reload();
   await page.getByRole('button', { name: 'Settings', exact: true }).click();
   await expect(page.getByText('Ready for offline play.')).toBeVisible();

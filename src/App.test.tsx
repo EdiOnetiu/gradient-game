@@ -1195,6 +1195,14 @@ test('levels open one after another, and only when played in Classic', async () 
     expect(screen.getByRole('dialog')).toHaveTextContent('Replace your saved Classic game?');
     fireEvent.click(screen.getByText('Cancel'));
     expect(tile(first!.name + ', level 1, perfect')).toHaveFocus();
+    // Also when another tab has saved that level.
+    const own = localStorage.getItem(attemptKey('Classic'))!;
+    const other = { ...JSON.parse(own), id: first!.puzzle.id };
+    localStorage.setItem(attemptKey('Classic'), JSON.stringify(other));
+    fireEvent.click(tile(first!.name + ', level 1, perfect'));
+    expect(screen.getByRole('dialog')).toHaveTextContent('Replace your saved Classic game?');
+    fireEvent.click(screen.getByText('Cancel'));
+    localStorage.setItem(attemptKey('Classic'), own);
     cleanup();
     history.replaceState(null, '', '/');
     render(<App />);

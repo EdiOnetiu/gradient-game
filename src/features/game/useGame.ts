@@ -320,8 +320,11 @@ export function useGame() {
 
   // Goes on with the level if its game is unfinished.
   function playLevel(puzzle: Puzzle, button: HTMLButtonElement) {
-    if (phase === 'playing' && mode === 'Classic' && game.puzzle.id === puzzle.id) showGame();
-    else if (loadAttempts().Classic?.puzzle.id === puzzle.id) resume('Classic');
+    const playing = phase === 'playing' && mode === 'Classic';
+    if (playing && game.puzzle.id === puzzle.id) showGame();
+    // Another tab may have saved this level while a different one is under way here.
+    else if (!(playing && moves) && loadAttempts().Classic?.puzzle.id === puzzle.id)
+      resume('Classic');
     else request('start', button, 'Classic', puzzle);
   }
 
