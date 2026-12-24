@@ -96,8 +96,9 @@ function countsOf({ solves, best, longest, repaired }: BadgeSummary) {
     weekends: onTime.filter((day) => isSunday(day) && onTime.includes(addDays(day, -1))).length,
     home: solves.reduce((sum, { home }) => sum + home, 0),
     night: solves.filter(({ at }) => new Date(at).getHours() < 4).length,
+    // Extra swaps come in pairs, so two is the closest miss.
     close: scored.filter(
-      ({ hints, undos, history, minimum }) => !hints && !undos && history.length === minimum + 1,
+      ({ hints, undos, history, minimum }) => !hints && !undos && history.length === minimum + 2,
     ).length,
     sizesInADay: sizesInADay(solves),
   };
@@ -146,7 +147,7 @@ const rules: Rule[] = [
   ],
   ['way-home', 'Way Home', 'Bring tiles home', 'home', [500, 2500, 10000]],
   ['night-owl', 'Night Owl', 'Solve a gradient between midnight and four', 'night', [1], true],
-  ['so-close', 'So Close', 'Miss a perfect score by one swap', 'close', [1], true],
+  ['so-close', 'So Close', 'Miss a perfect score by only two swaps', 'close', [1], true],
   ['full-palette', 'Full Palette', 'Solve all five sizes in one day', 'sizesInADay', [5], true],
 ];
 

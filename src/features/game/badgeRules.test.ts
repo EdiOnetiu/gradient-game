@@ -1,7 +1,9 @@
 import { expect, test, vi } from 'vitest';
 import { badgesOf, type BadgeSummary } from './badgeRules';
 import { dailyOn, firstDay, specialDays } from './daily';
+import { hintFor, minimumMoves } from './engine/classic';
 import { addDays } from './engine/daily';
+import { beginAttempt, gameReducer } from './engine/game';
 import { parsePuzzle } from './engine/puzzleId';
 import { chapters } from './levels';
 import { rewards } from './rewards';
@@ -154,19 +156,37 @@ test('Classic counts perfect levels and the later chapters', () => {
   });
 });
 
-test('three secrets look at the hour, the last swap and the sizes of a day', () => {
+test('three secrets look at the hour, the extra swaps and the sizes of a day', () => {
   const at = (hour: number, day = 5) => new Date(2027, 2, day, hour).getTime();
   expect(stepOf('night-owl', [solve({ at: at(4) }), solve({ at: at(23) })])).toBe(0);
   expect(stepOf('night-owl', [solve({ at: at(0) })])).toBe(1);
   const swaps = (count: number) => many(count, (): [number, number] => [0, 1]);
-  const close = { score: 900, minimum: 3, history: swaps(4) };
+  const close = { score: 900, minimum: 3, history: swaps(5) };
   expect(stepOf('so-close', [solve(close)])).toBe(1);
-  for (const news of [{ history: swaps(3) }, { history: swaps(5) }, { hints: 1 }, { undos: 1 }])
+  for (const news of [{ history: swaps(3) }, { history: swaps(7) }, { hints: 1 }, { undos: 1 }])
     expect(stepOf('so-close', [solve({ ...close, ...news })])).toBe(0);
   expect(stepOf('so-close', [solve({ ...close, mode: 'Zen' })])).toBe(0);
   const day = sizes.map((size, i) => solve({ puzzle: shape(size), at: at(8 + i) }));
   expect(stepOf('full-palette', day)).toBe(1);
   expect(stepOf('full-palette', [...day.slice(1), { ...day[0]!, at: at(8, 6) }])).toBe(0);
+});
+
+test('a real game with two extra swaps comes so close', () => {
+  const played = (extra: number) => {
+    let game = beginAttempt('Classic', shape('4x4'));
+    const minimum = minimumMoves(game.board);
+    // Tiles 1 and 2 trade places without use.
+    for (let i = 0; i < extra; i++)
+      game = gameReducer(game, { type: 'drag', from: 1, position: 2 });
+    while (game.phase === 'playing') {
+      const [from, position] = hintFor(game.board)!;
+      game = gameReducer(game, { type: 'drag', from, position });
+    }
+    return solve({ ...game, minimum, history: game.history as Solve['history'] });
+  };
+  expect(stepOf('so-close', [played(0)])).toBe(0);
+  expect(stepOf('so-close', [played(2)])).toBe(1);
+  expect(stepOf('so-close', [played(4)])).toBe(0);
 });
 
 test('hues count from the corners, and the game has all twelve', () => {
