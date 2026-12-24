@@ -388,8 +388,14 @@ for (const [mode, level, size] of [
     }
     const replay = page.getByRole('button', { name: 'Replay Daily' });
     await expect(mode === 'Daily' ? replay : start).toBeFocused();
-    if (mode === 'Zen') await expect(choice).toBeChecked();
-    else if (mode === 'Daily') {
+    if (mode === 'Zen') {
+      await expect(choice).toBeChecked();
+      // The card shows the gradient just solved.
+      const picture = page.getByRole('region', { name: 'Zen' }).locator('i');
+      expect(
+        await picture.evaluateAll((all) => all.map((one) => getComputedStyle(one).backgroundColor)),
+      ).toEqual(target);
+    } else if (mode === 'Daily') {
       await page.reload();
       await expect(replay).toBeVisible();
       await expect(page.getByRole('grid')).toHaveCSS('gap', '0px');

@@ -86,7 +86,8 @@ A file adds what is missing and never replaces an unfinished game. **Start over*
 your solves, or everything, after a question.
 If browser storage is blocked or full, play can continue without saving.
 
-Zen comes in 4×4, 4×6, 5×5, 6×6 and 7×7, and the start screen remembers the size. Every game
+Zen comes in 4×4 (Easy), 4×6 and 5×5 (Medium), 6×6 and 7×7 (Hard). The start screen remembers
+the size and shows the Zen gradient you solved last. Every game
 gets a new random gradient with colors that can be told apart. If your device needs too long to
 find one, and always for 7×7, the game takes a prepared gradient, turned or mirrored.
 Its [puzzle ID](docs/adr/0005-self-contained-puzzle-ids.md) holds the colors, so a link
