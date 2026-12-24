@@ -2,6 +2,7 @@ import { useRef, type ReactNode, type RefObject } from 'react';
 import Icon from './Icon';
 import { Marks } from './Board';
 import styles from './Game.module.css';
+import { hasMe } from './Me';
 import type { preferences } from './progress';
 
 export function Sheet({
@@ -32,11 +33,15 @@ export default function Tools({
   change,
   offline,
   zen,
+  onMe,
+  heading,
 }: {
   options: Options;
   change: (value: Partial<Options>) => void;
   offline: string;
   zen: boolean;
+  onMe: boolean;
+  heading: RefObject<HTMLHeadingElement | null>;
 }) {
   const settings = useRef<HTMLDialogElement>(null);
   const help = useRef<HTMLDialogElement>(null);
@@ -46,7 +51,21 @@ export default function Tools({
   return (
     <>
       <header className={styles.bar}>
-        <h1 className={styles.title}>Gradient Game</h1>
+        {/* Me has its own heading for the focus. */}
+        <h1 ref={onMe ? undefined : heading} tabIndex={-1} className={styles.title}>
+          {onMe ? (
+            <a href="#" title="Back to the game">
+              Gradient Game
+            </a>
+          ) : (
+            'Gradient Game'
+          )}
+        </h1>
+        {hasMe && (
+          <a href="#me" aria-label="Me" title="Me" aria-current={onMe ? 'page' : undefined}>
+            <Icon name="me" />
+          </a>
+        )}
         <button aria-label={label} title={label} onClick={() => change({ theme: next })}>
           <Icon name={theme === 'system' ? 'device' : theme === 'light' ? 'sun' : 'moon'} />
         </button>

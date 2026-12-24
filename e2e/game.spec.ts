@@ -347,6 +347,12 @@ test('production ignores the development flag', async ({ page }) => {
   await expect(page.getByText(/^Seed:/)).toHaveCount(0);
 });
 
+test('production hides the unfinished Me screen', async ({ page }) => {
+  await page.goto('./#me');
+  await expect(page.getByText('Start Classic')).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Me' })).toHaveCount(0);
+});
+
 test('Classic suggests swaps and undoes back to the opening', async ({ page, hasTouch }) => {
   await page.addInitScript(() => {
     Math.random = () => 0;

@@ -179,6 +179,54 @@ test('Undo returns to the opening and Restart restores the latest opening', asyn
   expect(screen.getByText('Total moves: 0')).toBeInTheDocument();
 });
 
+test('the Me screen keeps the game and moves the focus, with Back and the title', async () => {
+  const user = userEvent.setup();
+  const { container } = render(<App />);
+  const tiles = () =>
+    Array.from(container.querySelectorAll<HTMLButtonElement>('[role=gridcell] button'));
+  const target = tiles().map((tile) => tile.style.backgroundColor);
+  // The name holds position, color, lock and hint.
+  const shown = () =>
+    tiles().map((tile) => [tile.getAttribute('aria-label'), tile.getAttribute('aria-pressed')]);
+  await user.click(screen.getByText('Start Classic'));
+  await user.click(tiles()[1]!);
+  await user.click(tiles()[2]!);
+  await user.click(screen.getByText('Hint'));
+  await user.click(tiles()[5]!);
+  const before = shown();
+  expect(container.querySelectorAll('[data-hinted=true]')).toHaveLength(2);
+  expect(tiles()[5]).toHaveAttribute('aria-pressed', 'true');
+
+  await user.click(screen.getByRole('link', { name: 'Me' }));
+  expect(await screen.findByRole('heading', { name: 'Me' })).toHaveFocus();
+  expect(screen.getByRole('heading', { name: 'Gallery' })).toBeInTheDocument();
+  expect(screen.getByRole('link', { name: 'Me' })).toHaveAttribute('aria-current', 'page');
+  expect(tiles()).toHaveLength(0);
+  act(() => history.back());
+  await screen.findByText('Total moves: 1');
+  // Leaving answers an open question with no.
+  await user.click(screen.getByText('Restart'));
+  expect(screen.getByText('Confirm restart')).toBeInTheDocument();
+  act(() => history.forward());
+  await screen.findByRole('heading', { name: 'Me' });
+  act(() => history.back());
+  await screen.findByText('Total moves: 1');
+  expect(screen.queryByText('Confirm restart')).toBeNull();
+  expect(shown()).toEqual(before);
+  expect(tiles()).toContain(document.activeElement);
+  await user.click(screen.getByText('Undo'));
+  expect(screen.getByText('Total moves: 0')).toBeInTheDocument();
+
+  // A victory is recorded once, however often its screen comes back.
+  solve(tiles(), target);
+  await user.click(screen.getByRole('link', { name: 'Me' }));
+  await screen.findByRole('heading', { name: 'Me' });
+  await user.click(screen.getByRole('link', { name: 'Gradient Game' }));
+  expect(await screen.findByText(/^Solved in/)).toBeInTheDocument();
+  expect(screen.getByRole('heading', { name: 'Gradient Game' })).toHaveFocus();
+  expect(solves()).toHaveLength(1);
+});
+
 test('development numbers follow tiles through swaps and Undo', () => {
   history.replaceState(null, '', '?dev=1');
   const random = vi.spyOn(Math, 'random').mockReturnValue(0);
@@ -392,6 +440,9 @@ function recordDaily(day: string, today = day) {
   syncProgress(game, false, () => {});
 }
 
+// The Me icon is a link too.
+const repairLink = { name: /^Solve .* to keep your/ };
+
 test('a solved Daily shows the week and offers the one day that saves the streak', () => {
   vi.useFakeTimers();
   try {
@@ -413,10 +464,10 @@ test('a solved Daily shows the week and offers the one day that saves the streak
         .map((item) => item.querySelector('span')!.textContent);
 
     const { container, unmount } = render(<App />);
-    expect(screen.queryByRole('link')).toBeNull();
+    expect(screen.queryByRole('link', repairLink)).toBeNull();
     fireEvent.click(screen.getByLabelText('Daily'));
     expect(screen.queryByRole('region', { name: 'Your week' })).toBeNull();
-    expect(screen.getByRole('link')).toHaveTextContent(
+    expect(screen.getByRole('link', repairLink)).toHaveTextContent(
       'Solve 22 December to keep your 5-day streak',
     );
     play(container, '2026-12-23', 'Start Daily');
@@ -445,7 +496,7 @@ test('a solved Daily shows the week and offers the one day that saves the streak
     play(late.container, '2026-12-22', /Play shared Daily/);
     expect(days()[1]).toBe('Tuesday 22 December, solved');
     expect(screen.getByText('Streak: 6')).toBeVisible();
-    expect(screen.queryByRole('link')).toBeNull();
+    expect(screen.queryByRole('link', repairLink)).toBeNull();
   } finally {
     history.replaceState(null, '', '/');
     vi.useRealTimers();
@@ -466,7 +517,7 @@ test('a victory left open past midnight keeps its week and repair offer current'
     fireEvent.click(screen.getByText('Start Daily'));
     solve(tiles, target);
     expect(screen.getByText('Completed today')).toBeVisible();
-    expect(screen.getByRole('link')).toHaveAttribute('href', '?daily=2026-12-22');
+    expect(screen.getByRole('link', repairLink)).toHaveAttribute('href', '?daily=2026-12-22');
     act(() => {
       vi.advanceTimersByTime(1000);
     });
@@ -477,7 +528,7 @@ test('a victory left open past midnight keeps its week and repair offer current'
       vi.advanceTimersByTime(86_400_000);
     });
     expect(screen.getByRole('status')).toHaveTextContent('Perfect gradient!');
-    expect(screen.getByRole('link')).toHaveAttribute('href', '?daily=2026-12-24');
+    expect(screen.getByRole('link', repairLink)).toHaveAttribute('href', '?daily=2026-12-24');
   } finally {
     vi.useRealTimers();
   }
@@ -501,10 +552,10 @@ test.each(['victory', 'start'])('a repair in another tab updates the open %s scr
     const before = Object.keys(localStorage);
     recordDaily('2026-12-22', '2026-12-23');
     const key = Object.keys(localStorage).find((name) => !before.includes(name))!;
-    expect(screen.getByRole('link')).toHaveTextContent('Solve 22 December');
+    expect(screen.getByRole('link', repairLink)).toHaveTextContent('Solve 22 December');
     fireEvent(window, new StorageEvent('storage', { key }));
     expect(screen.getByText('Streak: 3')).toBeVisible();
-    expect(screen.queryByRole('link')).toBeNull();
+    expect(screen.queryByRole('link', repairLink)).toBeNull();
     // A victory keeps its announcement, also the mention of a new best.
     expect(screen.getByRole('status').textContent).toBe(status);
 
