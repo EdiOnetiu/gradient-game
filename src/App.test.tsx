@@ -8,7 +8,7 @@ import { hintFor } from './features/game/engine/classic';
 import { beginAttempt, gameReducer } from './features/game/engine/game';
 import { parsePuzzle } from './features/game/engine/puzzleId';
 import { chapters } from './features/game/levels';
-import { clearAttempt, syncProgress } from './features/game/progress';
+import { clearAttempt, exportProgress, readProgress, syncProgress } from './features/game/progress';
 
 beforeEach(() => {
   localStorage.clear();
@@ -1454,5 +1454,66 @@ test('Any starts Zen in a random size, also after a win', () => {
     expect(boardTiles()).toHaveLength(25);
   } finally {
     random.mockRestore();
+  }
+});
+
+test('the gallery filters by mode, color and date, and a Zen piece takes a name', () => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  const record = (
+    mode: 'Classic' | 'Zen',
+    puzzle: ReturnType<typeof parsePuzzle>,
+    date: string,
+  ) => {
+    vi.setSystemTime(new Date(date + 'T12:00Z'));
+    let game = beginAttempt(mode, puzzle!);
+    while (game.phase === 'playing') {
+      const [from, position] = hintFor(game.board)!;
+      game = gameReducer(game, { type: 'drag', from, position });
+    }
+    syncProgress(game, false, () => {});
+  };
+  const zen = 'v3-4x4-0a5a30a8e06f1f7a5cd8f5a0-c-7';
+  try {
+    for (const { puzzle } of chapters[0]!.levels.slice(0, 6))
+      record('Classic', puzzle, '2026-12-22');
+    record('Zen', parsePuzzle(zen), '2027-01-05');
+    location.hash = '#me/gallery';
+    const view = render(<App />);
+    const names = () =>
+      within(screen.getByRole('region', { name: 'Gallery' }))
+        .getAllByRole('link')
+        .map((link) => link.textContent);
+    expect(names()).toHaveLength(7);
+    const name = names()[0]!;
+    expect(name).toMatch(/^\w+ to \w+$/);
+    const choose = (label: string, value: string) =>
+      fireEvent.change(screen.getByLabelText(label), { target: { value } });
+    choose('Color', 'Green');
+    expect(names()).toContain(name);
+    choose('Date', '2026-12');
+    expect(names()).not.toContain(name);
+    choose('Color', '');
+    expect(names()).toHaveLength(6);
+    expect(screen.getByText('6 of 7 pieces')).toBeVisible();
+    fireEvent.click(screen.getByRole('radio', { name: 'Zen' }));
+    expect(screen.getByText('0 of 7 pieces')).toBeVisible();
+    choose('Date', '');
+    expect(names()).toEqual([name]);
+    view.unmount();
+    location.hash = '#me/gallery/' + zen;
+    render(<App />);
+    fireEvent.change(screen.getByRole('textbox', { name: 'Name' }), {
+      target: { value: 'Campfire' },
+    });
+    expect(screen.getByRole('dialog', { name: 'Campfire' })).toBeInTheDocument();
+    expect(names()).toContain('Campfire');
+    const file = readProgress(exportProgress()!) as Record<string, unknown>;
+    expect(file['gradient-game.name.v1.' + zen]).toBe('Campfire');
+    // Without a name of its own it goes by its colors again.
+    fireEvent.change(screen.getByRole('textbox', { name: 'Name' }), { target: { value: ' ' } });
+    expect(names()).toContain(name);
+  } finally {
+    vi.useRealTimers();
+    history.replaceState(null, '', '/');
   }
 });

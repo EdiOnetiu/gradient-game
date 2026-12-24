@@ -1087,13 +1087,30 @@ body {
 .badges :is(.picture, .unearned) {
   box-sizing: border-box;
   width: 100%;
-  max-width: 72px;
+  max-width: 5.6em;
   aspect-ratio: 1;
   border-radius: 12px;
 }
 .unearned {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 6px;
+  padding: 4px;
   border: 2px dashed var(--muted);
   background: var(--panel);
+  color: var(--ink);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+/* A thin line that fills up to the first step. */
+.unearned > span {
+  width: 70%;
+  height: 5px;
+  border: 1px solid var(--muted);
+  border-radius: 3px;
+  background: linear-gradient(var(--ink) 0 0) no-repeat 0 / calc(100% * var(--far));
+  forced-color-adjust: none;
 }
 .steps {
   display: flex;
@@ -1231,6 +1248,28 @@ body {
   color: inherit;
   font-weight: 600;
 }
+.filter {
+  display: grid;
+  gap: 12px;
+  margin-block: var(--gap);
+}
+.filter .difficulty {
+  grid-template-columns: repeat(auto-fit, minmax(4.2em, 1fr));
+  width: 100%;
+  box-sizing: border-box;
+}
+.filter .difficulty span {
+  min-height: 44px;
+  font-size: 0.9375rem;
+}
+.filter > div {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5em), 1fr));
+  gap: 12px;
+}
+.filter p {
+  margin: 0;
+}
 .gallery {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(max(33.3% - 8px, 5.8em), 1fr));
@@ -1325,6 +1364,8 @@ body {
   gap: 8px;
   margin-top: 8px;
 }
+
+.filter select,
 .birthday select {
   min-height: 44px;
   max-width: 100%;

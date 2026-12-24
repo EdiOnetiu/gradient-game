@@ -21,6 +21,9 @@ const waitingPrefix = 'gradient-game.waiting.v1.';
 const solvePrefix = 'gradient-game.solve.v1.';
 // Marks a solved puzzle, one key per puzzle ID.
 const favoritePrefix = 'gradient-game.favorite.v1.';
+// A name the player gave a gradient, one key per puzzle ID.
+const namePrefix = 'gradient-game.name.v1.';
+const longestName = 40;
 const sizeKey = 'gradient-game.size.v3';
 
 function text(key: string) {
@@ -256,6 +259,10 @@ export function saveFavorite(id: string, on: boolean) {
   return write(favoritePrefix + id, on || null);
 }
 
+export function saveName(id: string, name: string) {
+  return write(namePrefix + id, name.trimStart().slice(0, longestName) || null);
+}
+
 // Favorites were copies of an artwork before the gallery. One without a stored solve waits
 // under its old key until the puzzle is solved again.
 export function moveFavorites() {
@@ -273,7 +280,7 @@ export function watchProgress(report: () => void) {
   const changed = ({ key }: StorageEvent) => {
     if (
       key === null ||
-      [solvePrefix, attemptPrefix, favoritePrefix, profileKey].some((prefix) =>
+      [solvePrefix, attemptPrefix, favoritePrefix, namePrefix, profileKey].some((prefix) =>
         key.startsWith(prefix),
       )
     )
@@ -330,8 +337,11 @@ export function records(today: string) {
   const favorites = new Set(
     keysWith(favoritePrefix).map((key) => key.slice(favoritePrefix.length)),
   );
+  const names = new Map(
+    keysWith(namePrefix).map((key) => [key.slice(namePrefix.length), String(read(key) ?? '')]),
+  );
   const streaks = { streak, longest, ...rest, reached };
-  return { best, solved, last, ...streaks, solves: known, gallery, favorites, since, today };
+  return { best, solved, last, ...streaks, solves: known, gallery, favorites, names, since, today };
 }
 
 // Every read and write of the saved Daily goes through here first, so nothing replaces an early one.
@@ -478,6 +488,11 @@ export type Artwork = { puzzle: Puzzle; history: Game['history'] };
 const portable: Record<string, (value: any, rest: string) => boolean> = {
   [solvePrefix]: (value, rest) => /^[\w-]{1,40}$/.test(rest) && parseSolve(value) !== null,
   [favoritePrefix]: (value, rest) => value === true && parsePuzzle(rest) !== null,
+  [namePrefix]: (value, rest) =>
+    typeof value === 'string' &&
+    !!value.trim() &&
+    value.length <= longestName &&
+    parsePuzzle(rest) !== null,
   [attemptPrefix]: (value, rest) =>
     [...modes, 'Shared'].includes(rest) && restore(rest as Mode, value) !== null,
   [waitingPrefix]: (value, rest) => restore('Daily', value)?.puzzle.day === rest,
@@ -556,11 +571,15 @@ export function addProgress(entries: Record<string, unknown>, theirProfile: bool
   return added.filter((key) => key.startsWith(solvePrefix)).length;
 }
 
-// Without solves there is nothing left to favor. Unfinished games, the profile and the
+// Without solves there is nothing left to favor or name. Unfinished games, the profile and the
 // settings stay.
 export function resetSolves() {
   const old = 'gradient-game.favorites.v3';
-  return [...keysWith(solvePrefix), ...keysWith(favoritePrefix), seenKey, old]
+  return [
+    ...[solvePrefix, favoritePrefix, namePrefix].flatMap((prefix) => keysWith(prefix)),
+    seenKey,
+    old,
+  ]
     .map((key) => write(key, null))
     .every(Boolean);
 }

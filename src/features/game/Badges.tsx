@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useMemo, useRef, useState, type CSSProperties } from 'react';
 import { badgesOf, type Badge } from './badgeRules';
 import styles from './Game.module.css';
 import Icon from './Icon';
@@ -12,14 +12,28 @@ const stateOf = ({ step, steps }: Badge) =>
   !step ? 'not earned' : steps.length > 1 ? `step ${step} of ${steps.length}` : 'earned';
 
 function Tile({ badge, open }: { badge: Badge; open: (badge: Badge) => void }) {
-  const { step, steps, corners } = badge;
+  const { step, steps, corners, count, secret } = badge;
+  const [first = 1] = steps;
+  // Secrets give nothing away.
+  const far = !step && !secret && `${count} of ${first}`;
   return (
     <button
-      aria-label={nameOf(badge) + ', ' + stateOf(badge)}
+      aria-label={[nameOf(badge), stateOf(badge), ...(far ? [far] : [])].join(', ')}
       data-earned={step > 0}
       onClick={() => open(badge)}
     >
-      {step ? <Picture corners={corners} /> : <span className={styles.unearned} />}
+      {step ? (
+        <Picture corners={corners} />
+      ) : (
+        <span className={styles.unearned}>
+          {far && (
+            <>
+              {far}
+              <span style={{ '--far': count / first } as CSSProperties} />
+            </>
+          )}
+        </span>
+      )}
       {nameOf(badge)}
       <span className={styles.steps} aria-hidden="true">
         {steps.map((needed, i) => (

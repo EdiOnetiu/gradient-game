@@ -50,7 +50,7 @@ export default function Me({
 }) {
   const [, part, id] =
     useHash().match(/^#me(?:\/(gallery|favorites|calendar|stats|badges))?(?:\/(.*))?$/) ?? [];
-  const { gallery, favorites } = play.after;
+  const { gallery, favorites, names } = play.after;
   const marked = gallery.filter(({ puzzle }) => favorites.has(puzzle.id));
   const opened = gallery.find(({ puzzle }) => puzzle.id === id);
   const shown = useRef(part);
@@ -82,9 +82,11 @@ export default function Me({
     >
       {part && <Back href="#me">Me</Back>}
       {part ? title : <Profile play={play}>{title}</Profile>}
-      {(!part || part === 'gallery') && <Gallery name="Gallery" pieces={gallery} full={!!part} />}
+      {(!part || part === 'gallery') && (
+        <Gallery name="Gallery" pieces={gallery} names={names} full={!!part} />
+      )}
       {(!part || part === 'favorites') && !!gallery.length && (
-        <Gallery name="Favorites" pieces={marked} full={!!part} />
+        <Gallery name="Favorites" pieces={marked} names={names} full={!!part} />
       )}
       {(!part || part === 'calendar') && <Calendar play={play} full={!!part} />}
       {(!part || part === 'stats') && <Stats summary={play.after} full={!!part} />}

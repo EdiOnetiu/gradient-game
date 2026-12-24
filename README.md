@@ -116,7 +116,8 @@ The round picture at the top opens **Me** with your name, your streak and your *
 Name and picture are optional and stay on your device. **Edit** changes the name, and
 **Use as my picture** in an open gradient changes the picture. Every gradient you restore
 hangs there once, newest first. A better replay takes its place. **See all** opens
-the full gallery. Open a gradient to see
+the full gallery, where you can choose a mode, a color and a month. A gradient without a name
+goes by its colors until you give it one. Open a gradient to see
 its date, moves, hints and score, to turn it between gradient and fingerprint,
 and to share or download it. Zen pieces show no numbers. **Add to favorites**, there
 or after a win, also hangs it under **Favorites**. Clearing site data
@@ -127,7 +128,7 @@ days show their gradient. An older day does not extend the streak, except for on
 **Me** shows the last seven days of the streak. After 7, 30 and 100 days in a row a special
 gradient opens. It stays, even when the streak ends. Below follow your **Stats**. Zen counts
 toward solved gradients and tiles, never toward scores. **Badges** come with playing, 28 in
-all, most of them in three steps. Select one to see its rule, to use it as the title below your
+all, most of them in three steps. The wall shows how far you are with each. Select one to see its rule, to use it as the title below your
 name or to put it on your shelf. At the end, **Birthday gradient** gives every day of the year a
 gradient of its own. The date is kept only once you play it.
 

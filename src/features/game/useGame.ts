@@ -33,6 +33,7 @@ import {
   records,
   saveAttempt,
   saveFavorite,
+  saveName,
   announceBadges,
   syncProgress,
   watchProgress,
@@ -351,6 +352,12 @@ export function useGame() {
     return done;
   }
 
+  function rename(id: string, name: string) {
+    const done = saveName(id, name);
+    setAfter(records(today()));
+    return done;
+  }
+
   function showHint() {
     dispatch({ type: 'hint' });
     setMessage('');
@@ -404,6 +411,7 @@ export function useGame() {
     chooseSize,
     showHint,
     favorite,
+    rename,
     more,
     confirm,
     cancelButton,
