@@ -13,21 +13,22 @@ async function solvedColors(page: Page, mode: string) {
 }
 
 test('start, swap two tiles and reset the gradient', async ({ page, hasTouch }) => {
-  await page.goto('./', { waitUntil: 'domcontentloaded' });
+  await page.goto('./?puzzle=v3-6x6-35236fda346627c1c9ffd572-c-0', {
+    waitUntil: 'domcontentloaded',
+  });
   const tiles = page.getByRole('grid').getByRole('button');
-  await page.getByRole('radio', { name: /Hard/ }).check();
   const colors = () =>
     tiles.evaluateAll((nodes) => nodes.map((node) => getComputedStyle(node).backgroundColor));
 
   const action = hasTouch ? 'tap' : 'click';
-  const start = page.getByRole('button', { name: 'Start Classic' });
+  const start = page.getByRole('button', { name: /Play shared puzzle/ });
   const shuffle = page.getByRole('button', { name: 'Shuffle Tiles' });
   await expect(shuffle).toHaveCount(0);
   await start[action]();
   await expect(shuffle).toHaveCount(0);
   await expect(page.getByText('Total moves: 0', { exact: true })).toBeVisible();
   await expect(tiles).toHaveCount(36);
-  const original = await solvedColors(page, 'Classic');
+  const original = await solvedColors(page, 'Shared');
   expect(new Set(original).size).toBe(36);
   const shuffled = await colors();
   expect([...shuffled].sort()).toEqual([...original].sort());
@@ -75,7 +76,7 @@ test('start, swap two tiles and reset the gradient', async ({ page, hasTouch }) 
   await expect(page.getByText('Total moves: 0', { exact: true })).toBeVisible();
   await page.getByText('More', { exact: true })[action]();
   await page.getByRole('button', { name: 'Back to start' })[action]();
-  await expect(page.getByRole('button', { name: 'Continue Classic Hard' })).toBeFocused();
+  await expect(page.getByRole('button', { name: 'Continue shared puzzle 6×6' })).toBeFocused();
   await expect(shuffle).toHaveCount(0);
 });
 
@@ -176,6 +177,7 @@ test('one board tab stop, positional keyboard play and reset focus', async ({ pa
   await expect(tiles.first()).toBeFocused();
   await key('Tab');
   await expect(page.getByRole('button', { name: 'Start Daily' })).toBeFocused();
+  await page.getByRole('link', { name: 'Classic' }).focus();
   await key('Tab');
   const start = page.getByRole('button', { name: 'Start Classic' });
   await expect(start).toBeFocused();
@@ -185,7 +187,6 @@ test('one board tab stop, positional keyboard play and reset focus', async ({ pa
   await expect(page.getByRole('radio', { name: /Easy/ })).toBeFocused();
   await key('ArrowRight');
   await key('ArrowRight');
-  await key('Shift+Tab');
   await key('Shift+Tab');
   await key('Enter');
   await expect(tiles.nth(1)).toBeFocused();
@@ -205,7 +206,7 @@ test('one board tab stop, positional keyboard play and reset focus', async ({ pa
   await expect(tiles.nth(11)).toBeFocused();
   await key('Space');
   await expect(tiles.nth(11)).toBeFocused();
-  await expect(page.getByText('Total moves: 1', { exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Undo' })).toBeEnabled();
   await key('ArrowUp');
   await key('ArrowUp');
   await expect(tiles.nth(5)).toBeFocused();
@@ -223,9 +224,9 @@ test('one board tab stop, positional keyboard play and reset focus', async ({ pa
   await expect(page.getByRole('button', { name: 'Back to start' })).toBeFocused();
   await key('Enter');
   // The game stays, and the quiet link below asks before replacing it.
-  await expect(page.getByRole('button', { name: 'Continue Classic Hard' })).toBeFocused();
+  await expect(page.getByRole('button', { name: 'Continue Zen Hard' })).toBeFocused();
   await key('Tab');
-  const again = page.getByRole('button', { name: 'Start new Classic' });
+  const again = page.getByRole('button', { name: 'Start new Zen' });
   await expect(again).toBeFocused();
   await key('Enter');
   await expect(page.getByRole('button', { name: 'Cancel' })).toBeFocused();
@@ -236,11 +237,10 @@ test('one board tab stop, positional keyboard play and reset focus', async ({ pa
 test('resizing and theme changes preserve the attempt', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' });
   await page.goto('./');
-  await page.getByRole('radio', { name: /Medium/ }).check();
   await page.getByRole('button', { name: 'Start Classic' }).click();
   const tiles = page.getByRole('grid').getByRole('button');
   await tiles.nth(2).click();
-  await tiles.nth(3).click();
+  await tiles.nth(5).click();
   await tiles.nth(1).click();
   const colors = () =>
     tiles.evaluateAll((nodes) => nodes.map((node) => getComputedStyle(node).backgroundColor));
@@ -262,10 +262,9 @@ test('resizing and theme changes preserve the attempt', async ({ page }) => {
 });
 
 for (const [mode, level, size] of [
-  ['Classic', 'Easy', 4],
-  ['Classic', 'Medium', 5],
-  ['Classic', 'Hard', 6],
-  ['Zen', 'Easy', 4],
+  ['Classic', 'level 1', 4],
+  ['Zen', 'Medium', 5],
+  ['Zen', 'Hard', 6],
   ['Daily', 'Daily', 6],
 ] as const) {
   const title = mode === 'Daily' ? mode : mode + ' ' + level;
@@ -277,7 +276,7 @@ for (const [mode, level, size] of [
       tiles.evaluateAll((nodes) => nodes.map((node) => getComputedStyle(node).backgroundColor));
     if (mode === 'Daily') await expect(page.getByText('21 December 2026 UTC')).toBeVisible();
     const choice = page.getByRole('radio', { name: new RegExp(level) });
-    if (mode !== 'Daily') await choice.check();
+    if (mode === 'Zen') await choice.check();
     await page.setViewportSize(
       hasTouch ? { width: 390, height: 664 } : { width: 1280, height: 720 },
     );
@@ -325,7 +324,7 @@ for (const [mode, level, size] of [
     await expect(page.getByText('Score breakdown')).toHaveCount(mode === 'Zen' ? 0 : 1);
     const reset = page.getByRole('button', { name: 'Back to start' });
     const fresh = page.getByRole('button', { name: 'New puzzle' });
-    await expect(fresh).toHaveCount(mode === 'Daily' ? 0 : 1);
+    await expect(fresh).toHaveCount(mode === 'Zen' ? 1 : 0);
     const widths = await page
       .getByRole('region', { name: 'Completed puzzle' })
       .getByRole('button')
@@ -336,9 +335,13 @@ for (const [mode, level, size] of [
     if (hasTouch) await reset.tap();
     else {
       await key('Tab');
+      if (mode === 'Classic') {
+        await expect(page.getByRole('button', { name: 'Next level' })).toBeFocused();
+        await key('Tab');
+      }
       await expect(page.getByText('Play again', { exact: true })).toBeFocused();
       await key('Tab');
-      if (mode !== 'Daily') {
+      if (mode === 'Zen') {
         await expect(fresh).toBeFocused();
         await key('Tab');
       }
@@ -347,8 +350,8 @@ for (const [mode, level, size] of [
     }
     const replay = page.getByRole('button', { name: 'Replay Daily' });
     await expect(mode === 'Daily' ? replay : start).toBeFocused();
-    if (mode !== 'Daily') await expect(choice).toBeChecked();
-    else {
+    if (mode === 'Zen') await expect(choice).toBeChecked();
+    else if (mode === 'Daily') {
       await page.reload();
       await expect(replay).toBeVisible();
       await expect(page.getByRole('grid')).toHaveCSS('gap', '0px');
@@ -488,7 +491,6 @@ test('Continue restores swaps and Undo after reload', async ({ page, hasTouch })
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('./');
   const press = hasTouch ? 'tap' : 'click';
-  await page.getByRole('radio', { name: /Hard/ }).check();
   await page.getByRole('button', { name: 'Start Classic' })[press]();
   const tiles = page.getByRole('gridcell').getByRole('button');
   const colors = () =>
@@ -498,7 +500,7 @@ test('Continue restores swaps and Undo after reload', async ({ page, hasTouch })
   await tiles.nth(2)[press]();
   const changed = await colors();
   await page.reload();
-  const resume = page.getByRole('button', { name: 'Continue Classic Hard' });
+  const resume = page.getByRole('button', { name: 'Continue Classic level 1' });
   await expect(resume).toBeVisible();
   expect(
     await page
@@ -542,7 +544,7 @@ test('challenge links reproduce the opening and ask before replacing progress', 
   await expect(page.getByRole('radio')).toHaveCount(0);
   await expect(page.getByText(/Keep my game/)).toHaveCount(0);
   await page.getByRole('button', { name: 'Back to start' })[press]();
-  await page.getByRole('button', { name: 'Continue Classic Easy' })[press]();
+  await page.getByRole('button', { name: 'Continue Classic level 1' })[press]();
   await expect(page.getByText('Total moves: 1', { exact: true })).toBeVisible();
   expect(page.url()).not.toContain('puzzle=');
   await page.goto(link);
@@ -675,11 +677,11 @@ test('two tabs winning at the same moment record both solves and a reload adds n
       const tiles = tab.getByRole('gridcell').getByRole('button');
       const colors = () =>
         tiles.evaluateAll((nodes) => nodes.map((node) => node.style.backgroundColor));
-      await tab.getByRole('button', { name: /^Start (new )?Classic/ }).click();
+      await tab.getByRole('button', { name: /^Start (new )?Zen/ }).click();
       const confirm = tab.getByRole('button', { name: 'Confirm start' });
       if (await confirm.isVisible()) await confirm.click();
       await expect(tiles).toHaveCount(16);
-      const target = await solvedColors(tab, 'Classic');
+      const target = await solvedColors(tab, 'Zen');
       for (;;) {
         const now = await colors();
         const wrong = target.flatMap((color, i) => (color === now[i] ? [] : [i]));
@@ -716,14 +718,14 @@ test('two tabs winning at the same moment record both solves and a reload adds n
           ),
       ),
     );
-    for (const tab of tabs) await expect(tab.getByRole('status')).toContainText('Score: 1000/1000');
+    for (const tab of tabs) await expect(tab.getByRole('status')).toContainText('Solved!');
     await expect.poll(async () => (await solves()).length).toBe(2 * round);
   }
   const recorded = await solves();
   expect(new Set(recorded.map(({ id }) => id)).size).toBe(6);
   for (const tab of tabs) {
     await tab.reload();
-    await expect(tab.getByText('Easy · Best 1000')).toBeVisible();
+    await expect(tab.getByRole('button', { name: 'Start Zen' })).toBeVisible();
   }
   expect(await solves()).toEqual(recorded);
 });
@@ -786,14 +788,13 @@ test('invalid links open the start screen, keep the saved game and drop old data
     'challenge=Classic%2Fv2-5-42',
   ]) {
     await page.goto('./?' + query);
-    await expect(page.getByRole('button', { name: 'Start new Classic' })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Continue Classic Easy' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Continue Classic level 1' })).toBeVisible();
     await expect(page.getByRole('alert')).toHaveCount(0);
   }
   expect(await page.evaluate(() => Object.keys(localStorage))).not.toContain(
     'gradient-game.attempt.v2',
   );
-  await page.getByRole('button', { name: 'Continue Classic Easy' }).click();
+  await page.getByRole('button', { name: 'Continue Classic level 1' }).click();
   await expect(page.getByText('Total moves: 1', { exact: true })).toBeVisible();
 });
 
@@ -836,7 +837,7 @@ test('download solved colors as a square PNG and copy a scored result', async ({
   await page.getByRole('button', { name: 'Share artwork' }).click();
   await expect
     .poll(() => page.evaluate(() => sessionStorage.getItem('image')))
-    .toMatch(/^gradient-v3-4x4-35236fda346627c1c9ffd572-c-\d+\.png image\/png [1-9]\d*$/);
+    .toMatch(/^gradient-v3-4x4-6d37b2f9679a01b0fefaf4d8-c-\d+\.png image\/png [1-9]\d*$/);
   await page.getByRole('button', { name: 'Share artwork' }).click();
   await expect(page.getByText(/Image sharing unavailable/)).toBeVisible();
   const image = await page
@@ -859,10 +860,10 @@ test('download solved colors as a square PNG and copy a scored result', async ({
       };
     });
   expect(image).toEqual({
-    name: expect.stringMatching(/^gradient-v3-4x4-35236fda346627c1c9ffd572-c-\d+\.png$/),
+    name: expect.stringMatching(/^gradient-v3-4x4-6d37b2f9679a01b0fefaf4d8-c-\d+\.png$/),
     png: true,
     size: [2400, 2400],
-    corner: [53, 35, 111, 255],
+    corner: [109, 55, 178, 255],
   });
   // Also restores the download changed above.
   await page.reload();
@@ -982,7 +983,7 @@ test('drag cancels safely and exchanges exactly two tiles', async ({
 test('solve with patterns alone and respect the motion preference', async ({ page, hasTouch }) => {
   await page.emulateMedia({ reducedMotion: hasTouch ? 'reduce' : 'no-preference' });
   await page.setViewportSize({ width: 320, height: 680 });
-  await page.goto('./');
+  await page.goto('./?puzzle=v3-6x6-35236fda346627c1c9ffd572-c-0');
   const grid = page.getByRole('grid');
   const tiles = grid.getByRole('button');
   const settings = page.getByRole('button', { name: 'Settings', exact: true });
@@ -993,8 +994,7 @@ test('solve with patterns alone and respect the motion preference', async ({ pag
   await toggle.check();
   await page.keyboard.press('Escape');
   await page.addStyleTag({ content: '[role=grid] button {background:gray!important}' });
-  await page.getByRole('radio', { name: /Hard/ }).check();
-  await page.getByRole('button', { name: 'Start Classic' }).click();
+  await page.getByRole('button', { name: /Play shared puzzle/ }).click();
   await expect(tiles).toHaveCount(36);
   const press = hasTouch ? 'tap' : 'click';
   for (let i = 0; i < 36; i++) {
@@ -1066,6 +1066,41 @@ for (const [size, id] of [
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   });
 
+test('the first chapter can be played from the first level to the last', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('./#classic');
+  await expect(page.getByText('0 of 12')).toBeVisible();
+  await page.getByRole('button', { name: /, level 1, next/ }).click();
+  const tiles = page.getByRole('gridcell').getByRole('button');
+  for (let number = 1; number <= 12; number++) {
+    await expect(page.getByText('Level ' + number + ' · ')).toBeVisible();
+    const target = await solvedColors(page, 'Classic');
+    for (const [i, color] of target.entries()) {
+      const now = await tiles.evaluateAll((all) => all.map((one) => one.style.backgroundColor));
+      if (now[i] === color) continue;
+      await tiles.nth(i).click();
+      await tiles.nth(now.indexOf(color)).click();
+    }
+    await expect(page.getByRole('status')).toContainText('Perfect gradient!');
+    if (number === 12) break;
+    if (number === 6) {
+      // The next level stays open after a reload.
+      await page.reload();
+      await expect(page.getByText('Level 7 of 12')).toBeVisible();
+      await page.getByRole('button', { name: 'Start Classic' }).click();
+    } else await page.getByRole('button', { name: 'Next level' }).click();
+  }
+  await expect(page.getByText(/^You finished .*, the last chapter\.$/)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Next level' })).toHaveCount(0);
+  await page.getByRole('link', { name: 'See all levels' }).click();
+  await expect(page.getByText('12 of 12')).toBeVisible();
+  await expect(page.getByRole('button', { name: /, perfect$/ })).toHaveCount(12);
+  await page.goBack();
+  await page.getByRole('button', { name: 'Back to start' }).click();
+  await expect(page.getByText('Every level solved')).toBeVisible();
+  await expect(page.getByRole('link', { name: 'See levels' })).toBeFocused();
+});
+
 test('cached game reopens saved progress, Daily and challenge links offline', async ({
   page,
   context,
@@ -1090,6 +1125,10 @@ test('cached game reopens saved progress, Daily and challenge links offline', as
   await tiles.nth(2).click();
   const saved = await tiles.evaluateAll((nodes) => nodes.map((node) => node.style.backgroundColor));
   await context.setOffline(true);
+  await page.goto('./#classic');
+  await page.reload();
+  await expect(page.getByText('0 of 12')).toBeVisible();
+  await page.getByRole('link', { name: 'Gradient Game' }).click();
   await page.reload();
   await page.getByRole('button', { name: 'Settings', exact: true }).click();
   await expect(page.getByText('Ready for offline play.')).toBeVisible();
@@ -1110,7 +1149,7 @@ test('cached game reopens saved progress, Daily and challenge links offline', as
     [192, 192],
     [512, 512],
   ]);
-  await page.getByRole('button', { name: 'Continue Classic Easy' }).click();
+  await page.getByRole('button', { name: 'Continue Classic level 1' }).click();
   expect(
     await tiles.evaluateAll((nodes) => nodes.map((node) => node.style.backgroundColor)),
   ).toEqual(saved);

@@ -1,12 +1,13 @@
 import { StrictMode } from 'react';
 import { beforeEach, expect, test, vi } from 'vitest';
-import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import App from './App';
 import { dailyOn } from './features/game/daily';
 import { hintFor } from './features/game/engine/classic';
 import { beginAttempt, gameReducer } from './features/game/engine/game';
 import { parsePuzzle } from './features/game/engine/puzzleId';
+import { chapters } from './features/game/levels';
 import { clearAttempt, syncProgress } from './features/game/progress';
 
 beforeEach(() => {
@@ -38,9 +39,9 @@ test('start, swap two movable tiles, and leave without losing the game', async (
   const { tiles, target } = begin('Classic');
   const colors = () => tiles.map((tile) => tile.style.backgroundColor);
   expect(tiles).toHaveLength(16);
-  expect(target[0]).toBe('rgb(53, 35, 111)');
-  expect(target[3]).toBe('rgb(218, 52, 102)');
-  expect(target[15]).toBe('rgb(255, 213, 114)');
+  expect(target[0]).toBe('rgb(109, 55, 178)');
+  expect(target[3]).toBe('rgb(249, 103, 154)');
+  expect(target[15]).toBe('rgb(250, 244, 216)');
   const shuffled = colors();
   expect([...shuffled].sort()).toEqual([...target].sort());
   for (const i of [0, 3, 12, 15]) expect(shuffled[i]).toBe(target[i]);
@@ -51,7 +52,7 @@ test('start, swap two movable tiles, and leave without losing the game', async (
   expect(screen.getByText('Total moves: 1')).toBeInTheDocument();
   await user.click(screen.getByText('Back to start'));
   expect(screen.queryByRole('dialog')).toBeNull();
-  expect(find('Continue Classic Easy')).toHaveFocus();
+  expect(find('Continue Classic level 1')).toHaveFocus();
 });
 
 test('each mode keeps its own game on its card, in the order Daily, Classic, Zen', () => {
@@ -92,12 +93,12 @@ test('each mode keeps its own game on its card, in the order Daily, Classic, Zen
       leave();
     }
     // Only the mode with moves to lose asks, and only that game is replaced.
-    click('Start new Classic');
-    expect(screen.getByRole('dialog')).toHaveTextContent('Replace your saved Classic game?');
+    click('Start new Zen');
+    expect(screen.getByRole('dialog')).toHaveTextContent('Replace your saved Zen game?');
     click('Confirm start');
-    expect(screen.getByText('Total moves: 0')).toBeVisible();
+    expect(screen.getByText('Undo')).toBeDisabled();
     leave();
-    click('Start new Classic');
+    click('Start new Zen');
     expect(screen.queryByRole('dialog')).toBeNull();
     leave();
     expect(screen.getAllByText(/^Continue/)).toHaveLength(4);
@@ -106,7 +107,7 @@ test('each mode keeps its own game on its card, in the order Daily, Classic, Zen
   }
 });
 
-test.each(['solve', 'Play again', 'New puzzle', 'Back to start', 'Restart'])(
+test.each(['solve', 'Play again', 'Next level', 'Back to start', 'Restart'])(
   '%s keeps a game that another tab saved in the same mode',
   (action) => {
     const id = 'v3-4x4-35236fda346627c1c9ffd572-c-42';
@@ -167,7 +168,7 @@ test('leaving keeps the moves on screen when another tab replaced or removed the
   click('Back to start');
   expect(screen.queryByRole('dialog')).toBeNull();
   expect(localStorage.getItem(key)).toBe(own);
-  expect(find('Continue Classic Easy')).toBeVisible();
+  expect(find('Continue Classic level 1')).toBeVisible();
 });
 
 test('the cards follow a game saved or finished in another tab', () => {
@@ -256,9 +257,9 @@ test('one live region describes tile actions', () => {
   fireEvent.click(tile);
   fireEvent.click(screen.getByRole('button', { name: /Row 1, column 3/ }));
   expect(status).toHaveTextContent(/Swapped.*1 move/);
-  fireEvent.click(screen.getByText('Shuffle Tiles'));
-  fireEvent.click(screen.getByText('Confirm shuffle'));
-  expect(status).toHaveTextContent('Shuffled');
+  fireEvent.click(screen.getByText('Restart'));
+  fireEvent.click(screen.getByText('Confirm restart'));
+  expect(status).toHaveTextContent('Restarted');
 });
 
 test('locked corners ignore clicks and a repeated click cancels selection', () => {
@@ -288,7 +289,7 @@ test('preview hides shuffle and ignores tile input', () => {
 test('Undo returns to the opening and Restart restores the latest opening', async () => {
   const user = userEvent.setup();
   render(<App />);
-  const { tiles } = begin('Classic');
+  const { tiles } = begin('Zen');
   const colors = () => tiles.map((tile) => tile.style.backgroundColor);
   const click = (name: string) => user.click(screen.getByText(name));
   await user.click(tiles[1]!);
@@ -316,13 +317,12 @@ test('Undo returns to the opening and Restart restores the latest opening', asyn
   expect(screen.getByText('Restart')).toHaveFocus();
   expect(colors()).toEqual(swapped);
   expect(tiles[4]).toHaveAttribute('aria-pressed', 'true');
-  expect(screen.getByText('Total moves: 1')).toBeInTheDocument();
+  expect(undo).toBeEnabled();
   await click('Restart');
   await click('Confirm restart');
   expect(colors()).toEqual(opening);
   expect(tiles[4]).toHaveAttribute('aria-pressed', 'false');
   expect(undo).toBeDisabled();
-  expect(screen.getByText('Total moves: 0')).toBeInTheDocument();
 });
 
 test('the Me screen keeps the game and moves the focus, with Back and the title', async () => {
@@ -450,7 +450,7 @@ test('development numbers follow tiles through swaps and Undo', () => {
         .slice(0, 6)
         .map((cell) => Number(cell.textContent));
     expect(row()).toEqual([1, 2, 3, 4, 5, 6]);
-    fireEvent.click(find('Start Classic'));
+    fireEvent.click(find('Start Zen'));
     expect(row()).toEqual([1, 32, 24, 26, 28, 6]);
     expect(screen.getByText('Seed: v3-6x6-35236fda346627c1c9ffd572-c-0')).toBeVisible();
     fireEvent.click(screen.getByText('32'));
@@ -479,7 +479,7 @@ test('Classic offers a suggested swap and charges two moves for it', () => {
     fireEvent.click(screen.getByText('Hint'));
     expect(tiles[1]).toHaveFocus();
     expect(screen.getAllByRole('button', { name: /hinted/ })).toHaveLength(2);
-    expect(screen.getByRole('status')).toHaveTextContent('row 1, column 2 with row 4, column 2');
+    expect(screen.getByRole('status')).toHaveTextContent('row 1, column 2 with row 2, column 2');
     expect(screen.getByText('Hint')).toBeDisabled();
     const moves = solve(tiles, target);
     expect(screen.getByRole('status')).toHaveTextContent(
@@ -988,7 +988,7 @@ test('leaving a win that could not be stored keeps the game and the warning', ()
     solve(tiles, target);
     fireEvent.click(find('Back to start'));
     expect(screen.getByRole('alert')).toHaveTextContent('save your progress');
-    expect(find('Continue Classic Easy')).toBeVisible();
+    expect(find('Continue Classic level 1')).toBeVisible();
     expect(localStorage.getItem(key)).not.toBeNull();
   } finally {
     full.mockRestore();
@@ -1137,7 +1137,7 @@ test('Continue keeps the Daily opening, date and assistance after undo to zero',
   }
 });
 
-test('Classic replays improve the best only for their difficulty', () => {
+test('Classic replays improve the best score', () => {
   render(<App />);
   const click = (label: string) => fireEvent.click(find(label));
   const { tiles, target } = begin('Classic');
@@ -1148,11 +1148,69 @@ test('Classic replays improve the best only for their difficulty', () => {
   click('Play again');
   solve(tiles, target);
   expect(screen.getByText('Personal best')).toBeVisible();
-  click('Back to start');
-  expect(screen.getByText('Easy · Best 1000')).toBeVisible();
-  fireEvent.click(screen.getByText('Medium'));
-  expect(screen.getByRole('region', { name: 'Classic' })).toHaveTextContent('Medium');
-  expect(screen.queryByText(/Best/)).toBeNull();
+});
+
+test('levels open one after another, and only when played in Classic', async () => {
+  const [first, second] = chapters[0]!.levels;
+  const open = (hash: string) =>
+    act(() => {
+      history.replaceState(null, '', hash);
+      window.dispatchEvent(new HashChangeEvent('hashchange'));
+    });
+  const tile = (name: string) => screen.getByRole('button', { name });
+  const board = () => ({ tiles: boardTiles(), target: rgb(first!.puzzle.colors) });
+  try {
+    // A link to a level is a shared puzzle.
+    history.replaceState(null, '', '?puzzle=' + first!.puzzle.id);
+    render(<App />);
+    fireEvent.click(screen.getByText(/Play shared/));
+    solve(board().tiles, board().target);
+    expect(screen.queryByText('Next level')).toBeNull();
+    open('#classic');
+    expect(screen.getByRole('heading', { level: 2, name: 'Classic' })).toHaveFocus();
+    expect(screen.getByText('0 of 12')).toBeVisible();
+    expect(screen.getAllByText(/, locked\. Solve level \d+ to open it\./)).toHaveLength(11);
+    fireEvent.click(tile(first!.name + ', level 1, next'));
+    await waitFor(() => expect(boardTiles()[1]).toHaveFocus());
+    expect(screen.getByText(/Level 1 · /)).toHaveTextContent(first!.name);
+    fireEvent.click(boardTiles()[1]!);
+    fireEvent.click(boardTiles()[2]!);
+    // The game under way goes on.
+    open('#classic');
+    fireEvent.click(tile(first!.name + ', level 1, next'));
+    expect(await screen.findByText('Total moves: 1')).toBeVisible();
+    fireEvent.click(screen.getByText('Undo'));
+    fireEvent.click(screen.getByText('Restart'));
+    solve(board().tiles, board().target);
+    open('#classic');
+    expect(screen.getByText('1 of 12')).toBeVisible();
+    expect(tile(first!.name + ', level 1, perfect')).toBeVisible();
+    fireEvent.click(tile(second!.name + ', level 2, next'));
+    await waitFor(() => expect(boardTiles()[1]).toHaveFocus());
+    fireEvent.click(boardTiles()[1]!);
+    fireEvent.click(boardTiles()[2]!);
+    // Another level replaces it, but only after a question on the same page.
+    open('#classic');
+    fireEvent.click(tile(first!.name + ', level 1, perfect'));
+    expect(screen.getByRole('dialog')).toHaveTextContent('Replace your saved Classic game?');
+    fireEvent.click(screen.getByText('Cancel'));
+    expect(tile(first!.name + ', level 1, perfect')).toHaveFocus();
+    // Also when another tab has saved that level.
+    const own = localStorage.getItem(attemptKey('Classic'))!;
+    const other = { ...JSON.parse(own), id: first!.puzzle.id };
+    localStorage.setItem(attemptKey('Classic'), JSON.stringify(other));
+    fireEvent.click(tile(first!.name + ', level 1, perfect'));
+    expect(screen.getByRole('dialog')).toHaveTextContent('Replace your saved Classic game?');
+    fireEvent.click(screen.getByText('Cancel'));
+    localStorage.setItem(attemptKey('Classic'), own);
+    cleanup();
+    history.replaceState(null, '', '/');
+    render(<App />);
+    expect(screen.getByText('Level 2 of 12')).toBeVisible();
+    expect(find('Continue Classic level 2')).toBeVisible();
+  } finally {
+    history.replaceState(null, '', '/');
+  }
 });
 
 test('native sharing respects cancellation and falls back to copying an unscored Zen result', async () => {

@@ -1,0 +1,84 @@
+import type { RefObject } from 'react';
+import { chapters, isDone, openLevel, type Level } from './levels';
+import { openingOf } from './engine/puzzleId';
+import styles from './Game.module.css';
+import Icon from './Icon';
+import { Thumb } from './Thumb';
+import type { Play } from './useGame';
+
+function Tile({ level, play, open }: { level: Level; play: Play; open: boolean }) {
+  const { name, number, puzzle } = level;
+  const score = play.after.best[puzzle.id];
+  if (score === undefined && !open)
+    return (
+      <p>
+        <span className={styles.locked} aria-hidden="true">
+          {number}
+          <Icon name="lock" />
+        </span>
+        Level {number}
+        <span className={styles.spoken}>, locked. Solve level {number - 1} to open it.</span>
+      </p>
+    );
+  const state = score === undefined ? 'next' : score === 1000 ? 'perfect' : 'solved, best ' + score;
+  return (
+    <button
+      aria-label={`${name}, level ${number}, ${state}`}
+      data-next={open || undefined}
+      onClick={(e) => play.playLevel(puzzle, e.currentTarget)}
+    >
+      <Thumb puzzle={puzzle} board={open ? openingOf(puzzle) : undefined} />
+      {score === 1000 && <Icon name="star" filled />}
+      {name}
+    </button>
+  );
+}
+
+export default function Chapters({
+  heading,
+  play,
+}: {
+  heading: RefObject<HTMLHeadingElement | null>;
+  play: Play;
+}) {
+  const { best } = play.after;
+  const next = openLevel(best);
+  return (
+    <section className={styles.chapters}>
+      <h2 ref={heading} tabIndex={-1}>
+        Classic
+      </h2>
+      <p>{next ? 'Solve a level to open the next one.' : 'You solved every level.'}</p>
+      {chapters.map(({ name, levels }, i) => {
+        const done = levels.filter(isDone(best)).length;
+        if (!done && !levels.includes(next!))
+          return (
+            <h3 key={name} className={styles.closed}>
+              {name}
+              <span className={styles.spoken}>
+                , locked. Finish {chapters[i - 1]!.name} to open it.
+              </span>
+              <Icon name="lock" />
+            </h3>
+          );
+        return (
+          <section key={name} aria-label={name}>
+            <h3>
+              {name}
+              <span>
+                {done} of {levels.length}
+              </span>
+            </h3>
+            <ol className={styles.gallery}>
+              {levels.map((level) => (
+                <li key={level.puzzle.id}>
+                  <Tile level={level} play={play} open={level === next} />
+                </li>
+              ))}
+            </ol>
+          </section>
+        );
+      })}
+    </section>
+  );
+}

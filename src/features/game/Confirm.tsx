@@ -9,7 +9,7 @@ const warning = {
 export default function Confirm({ play }: { play: Play }) {
   const { pending, phase, savedToday, moves, confirm, cancelButton, cancel, perform } = play;
   if (!pending) return null;
-  const { action, mode, replaces } = pending;
+  const { action, mode, replaces, level } = pending;
   // Otherwise the game at risk is the saved one, which another tab may have stored.
   const losesMoves = phase === 'playing' && moves > 0;
   const replaceQuestion =
@@ -47,7 +47,7 @@ export default function Confirm({ play }: { play: Play }) {
         <button ref={cancelButton} onClick={cancel}>
           Cancel
         </button>
-        <button onClick={() => perform(action, mode)}>Confirm {action}</button>
+        <button onClick={() => perform(action, mode, level)}>Confirm {action}</button>
       </div>
     </dialog>
   );

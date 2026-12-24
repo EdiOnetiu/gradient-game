@@ -162,6 +162,23 @@ body {
   padding: 8px 12px;
   text-align: left;
 }
+.row {
+  position: relative;
+}
+.row h2 a {
+  color: inherit;
+  text-decoration: none;
+}
+/* The whole row opens the chapters, except its button. */
+.row h2 a::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+.row .controls {
+  position: relative;
+}
 .row p {
   margin: 0;
   color: var(--muted);
@@ -808,6 +825,85 @@ body {
   font-weight: 600;
 }
 
+.chapters h3 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.chapters h3 > span:not(.spoken) {
+  color: var(--muted);
+  font-weight: 500;
+}
+.chapters .closed {
+  background: var(--panel);
+  border-radius: 16px;
+  padding: 12px 16px;
+}
+.chapters li :is(button, p) {
+  box-sizing: border-box;
+  position: relative;
+  display: block;
+  width: 100%;
+  min-height: 0;
+  margin: 0;
+  padding: 4px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: center;
+}
+.chapters li p {
+  color: var(--muted);
+}
+.chapters button:hover {
+  text-decoration: underline;
+}
+.chapters [data-next] canvas {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+.chapters button > svg {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  box-sizing: border-box;
+  width: 24px;
+  height: 24px;
+  padding: 4px;
+  border-radius: 50%;
+  background: white;
+  color: #171625;
+}
+.locked {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  box-sizing: border-box;
+  aspect-ratio: 1;
+  margin-bottom: 6px;
+  border: 2px dashed var(--edge);
+  border-radius: 6px;
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+.locked svg {
+  width: 16px;
+  height: 16px;
+}
+.closing {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 8px;
+}
+.closing canvas {
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+
 .grid {
   --gap: 4px;
   --tile-radius: 5px;
@@ -943,6 +1039,22 @@ body {
   border-radius: 12px;
   max-width: 100%;
   overflow-wrap: anywhere;
+}
+
+/* A link that looks like the main button. */
+.controls a.start {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-height: 44px;
+  padding: 8px 16px;
+  border-radius: 12px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.finish .controls a.start {
+  min-height: 48px;
 }
 
 .controls .start,

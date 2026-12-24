@@ -13,7 +13,8 @@ import { checkedDay, today, watchClock } from './clock';
 import { dailyOn } from './daily';
 import { createAfterglow, type Size } from './engine/afterglow';
 import { beginAttempt, gameReducer, initialState } from './engine/game';
-import { openingOf, reseed, solutionOf } from './engine/puzzleId';
+import { levelOf, openLevel } from './levels';
+import { openingOf, reseed, solutionOf, type Puzzle } from './engine/puzzleId';
 import {
   challengeFromUrl,
   clearAttempt,
@@ -35,7 +36,7 @@ import {
   watchProgress,
 } from './progress';
 
-export const levels = [
+export const sizes = [
   [4, 'Easy'],
   [5, 'Medium'],
   [6, 'Hard'],
@@ -50,8 +51,11 @@ export function dimensions({ puzzle }: Attempt) {
 
 export function label(game: Attempt) {
   const { width, height, day } = game.puzzle;
-  const level = levels.find(([n]) => n === width && n === height);
-  return day ?? (game.mode === 'Shared' ? undefined : level?.[1]) ?? dimensions(game);
+  if (day) return day;
+  if (game.mode === 'Shared') return dimensions(game);
+  const level = game.mode === 'Classic' ? levelOf(game.puzzle.id) : undefined;
+  if (level) return 'level ' + level.number;
+  return sizes.find(([n]) => n === width && n === height)?.[1] ?? dimensions(game);
 }
 
 type DiscardAction = 'challenge' | 'start' | 'restart' | 'shuffle' | 'leave' | 'remove';
@@ -78,6 +82,8 @@ export function useGame() {
     action: DiscardAction;
     mode: Mode;
     replaces: boolean;
+    level: Puzzle | undefined;
+    screen: string;
   } | null>(null);
   const [game, dispatch] = useReducer(gameReducer, initialState);
   const { phase } = game;
@@ -154,20 +160,25 @@ export function useGame() {
     focusAfter.current = null;
   });
 
-  function request(action: DiscardAction, button: HTMLButtonElement, target = mode) {
-    const played = phase === 'playing' && moves > 0;
+  function request(
+    action: DiscardAction,
+    button: HTMLButtonElement,
+    target = mode,
+    level?: Puzzle,
+  ) {
+    const played = phase === 'playing' && moves > 0 && target === mode;
     // Leaving keeps the moves on the board.
     const loses = played && action !== 'leave';
     let replaces = false;
     if (action !== 'leave' || played) {
       // Another tab may have saved or finished a game in this mode since this page read it.
       if (phase === 'preview') setSaved(loadAttempts());
-      replaces = movesAtRisk(target, phase === 'preview') > 0;
+      replaces = movesAtRisk(target, phase === 'preview' || target !== mode) > 0;
     }
     if (loses || replaces) {
       trigger.current = button;
-      setPending({ action, mode: target, replaces });
-    } else perform(action, target);
+      setPending({ action, mode: target, replaces, level, screen: location.hash });
+    } else perform(action, target, level);
   }
 
   function cancel() {
@@ -190,7 +201,19 @@ export function useGame() {
   // A Daily started early that still waits behind another Daily goes on where it stopped.
   const kept = (day: string | undefined) => (day ? waitingAttempt(day) : null);
 
-  function perform(action: DiscardAction | 'undo', target = mode) {
+  const showGame = () => {
+    if (location.hash) location.hash = '';
+  };
+
+  // A level may start while another game is on screen, which is already saved.
+  function open(attempt: Attempt) {
+    clearChallenge();
+    showGame();
+    dispatch({ type: 'reset' });
+    dispatch({ type: 'continue', attempt });
+  }
+
+  function perform(action: DiscardAction | 'undo', target = mode, level?: Puzzle) {
     confirm.current?.close();
     more.current?.close();
     setPending(null);
@@ -227,8 +250,8 @@ export function useGame() {
         if (!next) return setSummary(records(today()));
         puzzle = next.puzzle;
       }
-      const attempt = kept(puzzle.day) ?? beginAttempt(target, puzzle);
-      dispatch({ type: 'continue', attempt });
+      if (target === 'Classic') puzzle = level ?? openLevel(summary.best)?.puzzle ?? puzzle;
+      open(kept(puzzle.day) ?? beginAttempt(target, puzzle));
     } else if (action === 'shuffle') dispatch({ type: action, seed });
     else if (leaves) dispatch({ type: 'reset' });
     else dispatch({ type: action, today: today() });
@@ -290,10 +313,19 @@ export function useGame() {
   function resume(target: Mode) {
     const attempt = loadAttempts()[target] ?? saved[target];
     if (!attempt) return;
-    clearChallenge();
-    dispatch({ type: 'continue', attempt });
+    open(attempt);
     setMessage('Game continued.');
     if (!attempt.hint) focusAfter.current = 'board';
+  }
+
+  // Goes on with the level if its game is unfinished.
+  function playLevel(puzzle: Puzzle, button: HTMLButtonElement) {
+    const playing = phase === 'playing' && mode === 'Classic';
+    if (playing && game.puzzle.id === puzzle.id) showGame();
+    // Another tab may have saved this level while a different one is under way here.
+    else if (!(playing && moves) && loadAttempts().Classic?.puzzle.id === puzzle.id)
+      resume('Classic');
+    else request('start', button, 'Classic', puzzle);
   }
 
   function chooseSize(size: Size) {
@@ -355,6 +387,7 @@ export function useGame() {
     select,
     backToStart,
     resume,
+    playLevel,
     freeSize,
     chooseSize,
     showHint,

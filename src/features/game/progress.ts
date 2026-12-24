@@ -220,11 +220,9 @@ export type Piece = NonNullable<ReturnType<typeof parseSolve>>;
 const value = ({ mode, score }: Piece) => (mode === 'Zen' ? -1 : score);
 
 // Calculated from the solves on every read. Best scores are kept per puzzle ID.
-// The start screen also shows the highest one for each Classic board size.
 // The gallery holds the best solve of every puzzle, or the newest of equal ones.
 export function records(today: string) {
   const best: Record<string, number> = {};
-  const bySize: Record<number, number> = {};
   const daily: DailySolve[] = [];
   // Each solved day with the gradient it had then, because the list may change.
   const solved = new Map<string, Puzzle>();
@@ -244,9 +242,7 @@ export function records(today: string) {
     if (mode === 'Daily') {
       daily.push({ day, at, late });
       if (day <= today) solved.set(day, puzzle);
-    } else if (mode === 'Classic') {
-      bySize[puzzle.width] = Math.max(bySize[puzzle.width] ?? 0, score);
-    } else continue;
+    } else if (mode !== 'Classic') continue;
     best[puzzle.id] = Math.max(best[puzzle.id] ?? 0, score);
   }
   const last = [...solved.keys()].sort().at(-1);
@@ -255,7 +251,7 @@ export function records(today: string) {
   const favorites = new Set(
     keysWith(favoritePrefix).map((key) => key.slice(favoritePrefix.length)),
   );
-  return { best, bySize, solved, last, streak, repair, gallery, favorites, since, today };
+  return { best, solved, last, streak, repair, gallery, favorites, since, today };
 }
 
 // Every read and write of the saved Daily goes through here first, so nothing replaces an early one.

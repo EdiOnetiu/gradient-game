@@ -1,0 +1,17 @@
+{
+  "name": "Soft Light",
+  "levels": [
+    { "name": "Early Haze", "id": "v3-4x4-6d37b2f9679a01b0fefaf4d8-c-101" },
+    { "name": "Reeds", "id": "v3-4x4-267944b1d00b0db9d9faffed-c-102" },
+    { "name": "Lilac Mist", "id": "v3-4x4-6a3bb7f06fb06d92fdffd0ea-c-103" },
+    { "name": "Tall Poplar", "id": "v3-4x6-1467883ca92561cffbf3fb8a-c-104" },
+    { "name": "Hay Cart", "id": "v3-5x5-ad2a49fb990ee478defcfae3-c-105" },
+    { "name": "Garden Bench", "id": "v3-5x5-7a1f7afb513c9a7af5fdbacd-e-106" },
+    { "name": "Quiet Canal", "id": "v3-4x6-1f3f9a8a5ae018b0c8becfff-c-107" },
+    { "name": "Orchard Path", "id": "v3-5x5-be1c57fe9005fe72c7f4edbb-c-108" },
+    { "name": "River Bend", "id": "v3-6x6-164b9329b587897ffbb4f8fb-e-109" },
+    { "name": "Late Haystack", "id": "v3-6x6-681a69f04b16be58e1ffcf5a-e-110" },
+    { "name": "Boats at Rest", "id": "v3-6x6-2a2e99e8508a319bf4fec5e8-c-111" },
+    { "name": "First Light", "id": "v3-7x7-482196d52701c46ffeffc675-c-112" }
+  ]
+}
