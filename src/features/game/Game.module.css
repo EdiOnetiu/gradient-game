@@ -655,6 +655,32 @@ body {
 .skip:focus-visible {
   outline: 3px solid var(--accent);
 }
+/* The last thing on the start screen. */
+.tip {
+  padding: 16px;
+  border-radius: 16px;
+  background: var(--panel);
+}
+.tip h2 {
+  font-size: 1.125rem;
+  margin: 0;
+}
+.tip p {
+  color: var(--muted);
+  margin: 8px 0 12px;
+}
+.tip .controls {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 7em), 1fr));
+}
+.crash {
+  text-align: center;
+  padding-top: 15svh;
+}
+.crash h1 {
+  font:
+    600 min(1.75rem, 8vw) 'Space Grotesk',
+    sans-serif;
+}
 /* Keeps the place of a part that has nothing yet. */
 .empty {
   margin: 0;

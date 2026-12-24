@@ -2,6 +2,7 @@ import React from 'react';
 import ReactDOM from 'react-dom/client';
 import './index.css';
 import App from './App';
+import Crash from './Crash';
 import { moveFavorites, removeOldProgress } from './features/game/progress';
 
 removeOldProgress();
@@ -12,6 +13,8 @@ if (!container) throw new Error('Missing game root element');
 const root = ReactDOM.createRoot(container);
 root.render(
   <React.StrictMode>
-    <App />
+    <Crash>
+      <App />
+    </Crash>
   </React.StrictMode>,
 );

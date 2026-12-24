@@ -1541,3 +1541,23 @@ test('a tile picked by keyboard lifts, and Reduce motion keeps buttons still', a
   await page.keyboard.press('Escape');
   expect(await press()).toBe('none');
 });
+
+test('a crash keeps the progress within reach and leaves the broken page', async ({ page }) => {
+  await page.goto('./');
+  await store(page, [perfectSolve(chapters[0]!.levels[0]!.id, 0)]);
+  await page.reload();
+  await page.evaluate(() => {
+    Object.defineProperty(Intl.DateTimeFormat.prototype, 'format', {
+      get() {
+        throw Error('broken');
+      },
+    });
+    location.hash = '#me';
+  });
+  await expect(page.getByRole('alert')).toContainText('Something went wrong');
+  const downloading = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Save progress to a file' }).click();
+  expect((await downloading).suggestedFilename()).toMatch(/^gradient-game-.*\.json$/);
+  await page.getByRole('button', { name: 'Reload' }).click();
+  await expect(page.getByRole('button', { name: 'Start Daily' })).toBeVisible();
+});

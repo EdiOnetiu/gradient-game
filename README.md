@@ -20,7 +20,11 @@ settle into Zen or try the same Daily puzzle as a friend.
 Open the game online and open **Settings** to check for **Ready for offline play**.
 In Safari on iPhone, use **Share → Add to Home Screen**, enable **Open as
 Web App** when offered, then tap **Add**. [Apple’s installation guide](https://support.apple.com/guide/iphone/open-as-web-app-iphea86e5236/ios)
-shows the menu. In other browsers, use the install option when available.
+shows the menu. In other browsers, use **Install** on the start screen or in **Settings** when it is there.
+
+Safari can delete the progress of a site after seven days of use without a visit. The installed
+game has storage of its own and starts empty on iPhone, so save your progress to a file first
+and open the file there.
 
 Launch the installed game online once and wait for the same ready message
 before disconnecting. You can play, resume a save and start Daily offline.
@@ -82,8 +86,8 @@ the same Classic puzzle. Zen keeps no scores. The browser keeps a
 [record of every solve](docs/adr/0006-record-every-solve.md) and calculates best
 scores and the streak from them. Clearing site data removes
 these local records and progress. **Settings** can save them to a file and open one.
-A file adds what is missing and never replaces an unfinished game. **Start over** deletes
-your solves, or everything, after a question.
+A file adds what is missing and never replaces an unfinished game. **Settings** shows when you
+last saved. **Start over** deletes your solves, or everything, after a question.
 If browser storage is blocked or full, play can continue without saving.
 
 Zen comes in 4×4 (Easy), 4×6 and 5×5 (Medium), 6×6 and 7×7 (Hard). The start screen remembers

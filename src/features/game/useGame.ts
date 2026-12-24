@@ -23,6 +23,7 @@ import {
   clearAttempt,
   hasUnsaved,
   loadAttempts,
+  keepStorage,
   needsIntro,
   saveIntro,
   movesAtRisk,
@@ -132,6 +133,7 @@ export function useGame() {
     syncProgress(game, patterns, (failed) => {
       setSaveFailed(failed);
       if (phase !== 'won') return;
+      keepStorage();
       setAfter(records(today()));
       setEarned(announceBadges());
     }),

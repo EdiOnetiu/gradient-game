@@ -588,6 +588,26 @@ export const needsIntro = () =>
   write(introKey, false);
 export const saveIntro = () => write(introKey, true);
 
+// The player put the install tip away.
+const tipKey = 'gradient-game.tip.v1';
+export const showsInstallTip = () => !read(tipKey);
+export const hideInstallTip = () => write(tipKey, true);
+
+// When progress was last saved to a file. Stays on this device.
+const savedKey = 'gradient-game.saved.v1';
+export const noteSaved = () => write(savedKey, Date.now());
+export function lastSaved() {
+  const at = read(savedKey);
+  return typeof at === 'number' && at > 0 && at < 8.64e15 ? at : null;
+}
+
+// Asks the browser not to clear the game when space runs low. Firefox would interrupt the
+// player with a question, the others decide on their own.
+export function keepStorage() {
+  if (!navigator.storage?.persist || /firefox/i.test(navigator.userAgent)) return;
+  void navigator.storage.persist().catch(() => {});
+}
+
 // Without solves there is nothing left to favor or name. Unfinished games, the profile and the
 // settings stay.
 export function resetSolves() {

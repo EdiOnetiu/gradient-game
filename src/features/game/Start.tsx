@@ -7,6 +7,7 @@ import { sizes, type Choice } from './engine/generate';
 import { openingOf, solutionOf } from './engine/puzzleId';
 import styles from './Game.module.css';
 import Icon from './Icon';
+import Install from './Install';
 import { cardButton, label, type Play } from './useGame';
 import { Ended, Offer } from './Streak';
 import Week, { Repair } from './Week';
@@ -222,6 +223,7 @@ export default function Start({ play, children }: { play: Play; children: ReactN
       <Row play={play} mode="Classic" />
       <Row play={play} mode="Zen" />
       {saved.Shared && <Row play={play} mode="Shared" />}
+      <Install tip hasSolves={summary.solves.length > 0} />
     </div>
   );
 }
