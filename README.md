@@ -128,7 +128,8 @@ days show their gradient. An older day does not extend the streak, except for on
 gradient opens. It stays, even when the streak ends. Below follow your **Stats**. Zen counts
 toward solved gradients and tiles, never toward scores. **Badges** come with playing, 28 in
 all, most of them in three steps. Select one to see its rule, to use it as the title below your
-name or to put it on your shelf.
+name or to put it on your shelf. At the end, **Birthday gradient** gives every day of the year a
+gradient of its own. The date you choose is not kept.
 
 Select **Start Daily** or **Start Classic**, or choose a size and select **Start Zen**. After solving today’s puzzle, choose
 **Replay Daily** to try again.
