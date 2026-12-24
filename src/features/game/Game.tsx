@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef } from 'react';
 import Board from './Board';
+import { birthdayOf } from './birthdays';
 import Chapters from './Chapters';
 import { reasonFor } from './engine/reason';
 import { levelOf } from './levels';
@@ -25,7 +26,9 @@ export default function Game({ offline }: { offline: string }) {
   const { options, challenge, current, phase, mode, daily, dailyDay, zen, entry, name } = play;
   const { completedDaily, pending, firstMovable, saveFailed, settingsFailed, coordinates } = play;
   const { puzzle, hint } = current;
-  const title = mode === 'Shared' ? 'Shared puzzle' : mode;
+  const birthday = birthdayOf(puzzle.id);
+  const title =
+    mode !== 'Shared' ? mode : birthday ? 'Birthday · ' + birthday.name : 'Shared puzzle';
   const status = useRef<HTMLParagraphElement>(null);
   useLayoutEffect(() => {
     if (phase === 'won') status.current?.scrollIntoView?.({ block: 'nearest' });

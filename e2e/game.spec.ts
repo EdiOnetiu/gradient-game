@@ -40,9 +40,9 @@ const store = (page: Page, solves: ReturnType<typeof perfectSolve>[]) =>
   }, solves);
 
 // Swaps every tile home.
-async function solveLevel(page: Page) {
+async function solveLevel(page: Page, mode = 'Classic') {
   const tiles = page.getByRole('gridcell').getByRole('button');
-  const target = await solvedColors(page, 'Classic');
+  const target = await solvedColors(page, mode);
   for (const [i, color] of target.entries()) {
     const now = await tiles.evaluateAll((all) => all.map((one) => one.style.backgroundColor));
     if (now[i] === color) continue;
@@ -1177,6 +1177,24 @@ test('the link above a page leads back to the place on Me', async ({ page }) => 
   await page.goto('./#classic');
   await page.getByRole('link', { name: 'Back to Start' }).click();
   await expect(page.getByRole('button', { name: 'Start Daily' })).toBeVisible();
+});
+
+test('a birthday opens its own gradient, which keeps the date as its name', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto('./#me');
+  const birthday = page.getByRole('region', { name: 'Birthday gradient' });
+  await birthday.getByLabel('Month').selectOption('January');
+  await birthday.getByLabel('Day').selectOption('31');
+  await birthday.getByLabel('Month').selectOption('February');
+  await expect(birthday.getByLabel('Day')).toHaveValue('29');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  await birthday.getByRole('link', { name: 'Play 29 February' }).click();
+  await expect(page.getByText('Birthday · 29 February · 5×5')).toBeVisible();
+  await page.getByRole('button', { name: /^Play shared puzzle/ }).click();
+  await solveLevel(page, 'Shared');
+  await page.goto('./#me');
+  await expect(page.getByRole('link', { name: /^29 February, Shared, 5×5/ })).toBeVisible();
 });
 
 test('the last level ends without a dead button', async ({ page }) => {

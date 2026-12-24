@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useSyncExternalStore, type RefObject } from 'react';
 import Badges from './Badges';
+import Birthday from './Birthday';
 import Calendar from './Calendar';
 import Gallery, { Opened } from './Gallery';
 import Stats from './Totals';
@@ -88,6 +89,7 @@ export default function Me({
       {(!part || part === 'calendar') && <Calendar play={play} full={!!part} />}
       {(!part || part === 'stats') && <Stats summary={play.after} full={!!part} />}
       {(!part || part === 'badges') && <Badges play={play} full={!!part} />}
+      {!part && <Birthday play={play} />}
       {opened && <Opened key={id} piece={opened} play={play} heading={heading} />}
     </section>
   );

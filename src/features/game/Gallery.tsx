@@ -1,5 +1,6 @@
 import { memo, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { download, Preview, shareArtwork } from './Artwork';
+import { birthdayOf } from './birthdays';
 import { levelOf } from './levels';
 import { rewardOf } from './rewards';
 import { dailyOn } from './daily';
@@ -27,7 +28,7 @@ function nameOf(piece: Piece) {
   const daily = piece.day ? dailyOn(piece.day) : null;
   if (daily?.puzzle.id === piece.puzzle.id) return daily.name;
   const { id } = piece.puzzle;
-  return (levelOf(id) ?? rewardOf(id))?.name ?? dateOf(piece);
+  return (levelOf(id) ?? rewardOf(id) ?? birthdayOf(id))?.name ?? dateOf(piece);
 }
 
 const Hung = memo(function Hung({ piece, from }: { piece: Piece; from: string }) {

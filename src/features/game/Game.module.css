@@ -1147,6 +1147,7 @@ body {
   margin-top: 16px;
 }
 .part h3 {
+  text-align: start;
   margin: 0 0 8px;
 }
 .part a {
@@ -1217,6 +1218,50 @@ body {
 .gallery > p a {
   display: inline-block;
   padding-block: 12px;
+  color: inherit;
+  font-weight: 600;
+}
+
+.birthday {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  padding: 12px;
+  background: var(--panel);
+  border-radius: 16px;
+  text-align: left;
+}
+.birthday > :first-child {
+  flex: 0 0 max(33.3% - 8px, 5.8em);
+}
+.birthday > :last-child {
+  flex: 1 1 9em;
+  min-width: 0;
+}
+.birthday .framed,
+.birthday p {
+  margin: 0;
+}
+.birthday p + div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+.birthday select {
+  min-height: 44px;
+  max-width: 100%;
+  padding: 4px 8px;
+  border: 1px solid var(--muted);
+  border-radius: 12px;
+  background: var(--paper);
+  color: inherit;
+  font: inherit;
+}
+.birthday a {
+  display: inline-block;
+  padding-block: 12px 8px;
   color: inherit;
   font-weight: 600;
 }
