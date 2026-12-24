@@ -35,6 +35,12 @@ export default function Me({
     if (shown.current === part) return;
     shown.current = part;
     heading.current?.focus({ preventScroll: true });
+    // A new part opens at its top. Going back finds the place kept below.
+    const { place } = history.state ?? {};
+    if (part && !history.state) {
+      scrollTo(0, 0);
+      history.replaceState('part', '');
+    } else if (!part && place !== undefined) scrollTo(0, place);
   }, [part, heading]);
   const name = play.profile.name?.trim() || 'Me';
   const title = (
@@ -43,7 +49,13 @@ export default function Me({
     </h2>
   );
   return (
-    <section>
+    <section
+      onClickCapture={({ target }) => {
+        // Browsers lose the place when the opened part is shorter than this screen.
+        if (!part && !id && (target as Element).closest('a'))
+          history.replaceState({ place: scrollY }, '');
+      }}
+    >
       {part ? title : <Profile play={play}>{title}</Profile>}
       {(!part || part === 'gallery') && <Gallery name="Gallery" pieces={gallery} full={!!part} />}
       {(!part || part === 'favorites') && !!gallery.length && (

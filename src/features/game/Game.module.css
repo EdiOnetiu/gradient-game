@@ -240,6 +240,7 @@ body {
 }
 
 .snapshot {
+  forced-color-adjust: none;
   display: grid;
   flex: none;
   height: 44px;
@@ -428,6 +429,9 @@ body {
 }
 /* The handle and the title. Both can be pulled down. */
 .grip {
+  /* Safari would select the title and then drag the text instead. */
+  -webkit-user-select: none;
+  user-select: none;
   margin: -20px -20px 0;
   padding: 8px 20px 0;
   touch-action: none;
@@ -798,6 +802,8 @@ body {
 .difficulty input[name='artwork']:checked + span::before,
 .difficulty input:checked + span small::before {
   content: '✓ ';
+  /* Silent, where supported. */
+  content: '✓ ' / '';
 }
 
 .picture {
