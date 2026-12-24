@@ -22,6 +22,8 @@ last for each mode.
 - Solving or resetting removes the saved game only if it is still that one.
 - Starting, restarting or shuffling asks first if it would replace a game with
   moves. That includes one that another tab saved since.
+- Leaving for the start screen saves the board again, and asks first if another
+  tab saved a different game with moves.
 - Making a move saves the board the player is looking at.
 
 A game that cannot be stored stays in memory, so leaving for the start screen

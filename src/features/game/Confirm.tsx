@@ -16,9 +16,11 @@ export default function Confirm({ play }: { play: Play }) {
   const replaceQuestion =
     action === 'challenge'
       ? `Replace your saved game with this shared ${mode === 'Daily' ? 'Daily' : 'puzzle'}?`
-      : phase === 'preview' && mode === 'Daily' && savedToday
-        ? 'Restart today’s Daily and replace your saved progress?'
-        : `Replace your saved ${mode === 'Shared' ? 'shared puzzle' : mode + ' game'}?`;
+      : action === 'leave'
+        ? 'Another tab saved a different game. Replace it with this one?'
+        : phase === 'preview' && mode === 'Daily' && savedToday
+          ? 'Restart today’s Daily and replace your saved progress?'
+          : `Replace your saved ${mode === 'Shared' ? 'shared puzzle' : mode + ' game'}?`;
   return (
     <dialog
       ref={confirm}

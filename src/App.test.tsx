@@ -132,6 +132,36 @@ test.each(['solve', 'Play again', 'New puzzle', 'Reset game', 'Restart'])(
   },
 );
 
+test('leaving keeps the moves on screen when another tab replaced or removed the save', () => {
+  const key = attemptKey('Classic');
+  const id = 'v3-4x4-35236fda346627c1c9ffd572-c-42';
+  const other = JSON.stringify({ id, history: [[1, 2]], hints: 0, undos: 0, activeHint: false });
+  const click = (label: string) => fireEvent.click(screen.getByText(label));
+  render(<App />);
+  begin('Classic');
+  // Without moves there is nothing to keep, so the other game stays.
+  localStorage.setItem(key, other);
+  click('Back to start');
+  expect(localStorage.getItem(key)).toBe(other);
+  localStorage.removeItem(key);
+  cleanup();
+  render(<App />);
+  begin('Classic');
+  fireEvent.click(boardTiles()[1]!);
+  fireEvent.click(boardTiles()[2]!);
+  const own = localStorage.getItem(key);
+  localStorage.setItem(key, other);
+  click('Back to start');
+  expect(screen.getByRole('dialog')).toHaveTextContent('Another tab saved a different game.');
+  click('Cancel');
+  expect(localStorage.getItem(key)).toBe(other);
+  localStorage.removeItem(key);
+  click('Back to start');
+  expect(screen.queryByRole('dialog')).toBeNull();
+  expect(localStorage.getItem(key)).toBe(own);
+  expect(screen.getByText('Continue Classic Easy')).toBeVisible();
+});
+
 test('the cards follow a game saved or finished in another tab', () => {
   render(<App />);
   const key = attemptKey('Zen');

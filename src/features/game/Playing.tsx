@@ -46,7 +46,7 @@ export default function Playing({ play }: { play: Play }) {
               Shuffle Tiles
             </button>
           )}
-          <button onClick={() => perform('leave')}>
+          <button onClick={(e) => request('leave', e.currentTarget)}>
             <Icon name="home" />
             Back to start
           </button>

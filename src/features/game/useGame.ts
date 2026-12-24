@@ -25,6 +25,7 @@ import {
   preferredSize,
   saveSize,
   records,
+  saveAttempt,
   syncProgress,
   watchProgress,
 } from './progress';
@@ -48,7 +49,7 @@ export function label(game: Attempt) {
   return day ?? (game.mode === 'Shared' ? undefined : level?.[1]) ?? dimensions(game);
 }
 
-type DiscardAction = 'challenge' | 'start' | 'restart' | 'shuffle' | 'reset';
+type DiscardAction = 'challenge' | 'start' | 'restart' | 'shuffle' | 'reset' | 'leave';
 
 // The main button on the start screen for a mode takes the focus after leaving its game.
 export const cardButton = (mode: Mode) => 'play-' + mode;
@@ -143,8 +144,10 @@ export function useGame() {
   });
 
   function request(action: DiscardAction, button: HTMLButtonElement, target = mode) {
-    let atRisk = phase === 'playing' && moves > 0;
-    if (action !== 'reset') {
+    const played = phase === 'playing' && moves > 0;
+    // Leaving keeps the moves on the board.
+    let atRisk = played && action !== 'leave';
+    if (action !== 'reset' && (action !== 'leave' || played)) {
       // Another tab may have saved or finished a game in this mode since this page read it.
       if (phase === 'preview') setSaved(loadAttempts());
       atRisk ||= movesAtRisk(target, phase === 'preview') > 0;
@@ -175,12 +178,15 @@ export function useGame() {
   // A Daily started early that still waits behind another Daily goes on where it stopped.
   const kept = (day: string | undefined) => (day ? waitingAttempt(day) : null);
 
-  function perform(action: DiscardAction | 'undo' | 'leave', target = mode) {
+  function perform(action: DiscardAction | 'undo', target = mode) {
     confirm.current?.close();
     more.current?.close();
     setPending(null);
     const leaves = action === 'reset' || action === 'leave';
     if (action === 'reset') setSaveFailed(!clearAttempt(mode));
+    // Another tab may have replaced or removed the saved game since the last move.
+    if (action === 'leave' && (moves || !movesAtRisk(mode, false)))
+      setSaveFailed(!saveAttempt(game));
     if (leaves) setSaved(loadAttempts());
     if (leaves || phase === 'won') setSummary(records(today()));
     if (action === 'challenge') {
