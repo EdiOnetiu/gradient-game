@@ -432,7 +432,9 @@ test('the gallery starts with an invitation and opens each solve with its number
     // An unknown piece shows the gallery alone.
     open('#me/' + id.replace('42', '44'));
     expect(screen.queryByRole('dialog')).toBeNull();
-    expect(screen.getAllByRole('listitem')).toHaveLength(2);
+    expect(
+      within(screen.getByRole('region', { name: 'Gallery' })).getAllByRole('listitem'),
+    ).toHaveLength(2);
   } finally {
     history.replaceState(null, '', '/');
   }
@@ -764,6 +766,38 @@ test('an ended streak is mentioned to someone who plays on every day', () => {
     expect(shown.slice(0, 5)).toEqual([0, 0, 0, 0, 0]);
     expect(shown.reduce((sum, one) => sum + one)).toBe(1);
   } finally {
+    vi.useRealTimers();
+  }
+});
+
+test('Me shows the main numbers and the stats page all of them', () => {
+  vi.useFakeTimers();
+  const show = (hash: string) => {
+    history.replaceState(null, '', '/' + hash);
+    return render(<App />).unmount;
+  };
+  try {
+    let leave = show('#me/stats');
+    expect(screen.getByText('Your numbers begin with your first solve.')).toBeVisible();
+    leave();
+    recordDaily('2026-12-22');
+    recordDaily('2026-12-23');
+    leave = show('#me');
+    const stats = () => screen.getByRole('region', { name: 'Stats' });
+    expect(stats()).toHaveTextContent('2 gradients solved2 perfect1000 average score');
+    expect(stats()).not.toHaveTextContent('Favorite size');
+    expect(within(stats()).getByRole('link', { name: /^More ?stats$/ })).toHaveAttribute(
+      'href',
+      '#me/stats',
+    );
+    leave();
+    show('#me/stats');
+    const bars = within(stats()).getByRole('list', { name: 'Scores of 2 solves' });
+    expect(within(bars).getAllByRole('listitem')[0]).toHaveTextContent('1000: 2');
+    expect(stats()).toHaveTextContent('Current streak2 days');
+    expect(stats()).toHaveTextContent('Solved without hints100%');
+  } finally {
+    history.replaceState(null, '', '/');
     vi.useRealTimers();
   }
 });

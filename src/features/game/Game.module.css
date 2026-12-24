@@ -824,6 +824,69 @@ body {
   background: none;
   text-decoration: underline;
 }
+.stats {
+  max-width: 26rem;
+  margin-inline: auto;
+}
+.stats :is(p, ul, dl, dd) {
+  margin: 0;
+  padding: 0;
+}
+.stats b {
+  display: block;
+  font-size: 1.75rem;
+  line-height: 1.2;
+}
+.stats .total b {
+  font-size: 3rem;
+}
+.stats > :not(:first-child) {
+  margin-top: 16px;
+}
+.pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.pair p {
+  padding: 12px 8px;
+  border-radius: 16px;
+  background: var(--panel);
+}
+.stats li {
+  display: grid;
+  grid-template-columns: 5em minmax(0, 1fr) minmax(2em, auto);
+  align-items: center;
+  gap: 8px;
+  padding-block: 4px;
+  list-style: none;
+  text-align: start;
+}
+.stats li > :last-child {
+  text-align: end;
+}
+.score {
+  height: 12px;
+  border-radius: 6px;
+  background: var(--panel);
+}
+.score span {
+  display: block;
+  height: 100%;
+  border-radius: 6px;
+  background: var(--accent);
+  forced-color-adjust: none;
+}
+.stats dl > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding-block: 10px;
+  border-top: 1px solid var(--edge);
+}
+.stats dd {
+  font-weight: 600;
+}
 .calendar {
   max-width: 26rem;
   margin-inline: auto;

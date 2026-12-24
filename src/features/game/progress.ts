@@ -148,7 +148,9 @@ function parseSolve(saved: any) {
   ]);
   if (!replay(game, history, true)) return null;
   const score = classicScore(minimumMoves(game.board), history.length, undos, hints);
-  return { mode: game.mode, puzzle, day, at, late, score, history, hints };
+  // The number of tiles this solve brought home.
+  const home = game.board.filter((tile, i) => tile !== i).length;
+  return { mode: game.mode, puzzle, day, at, late, score, history, hints, home };
 }
 
 function recordSolve(game: Game, patterns: boolean) {
@@ -253,9 +255,11 @@ export function records(today: string) {
   const solved = new Map<string, Puzzle>();
   const pieces = new Map<string, Piece>();
   let since = Infinity;
+  const known: Piece[] = [];
   for (const solve of solves()) {
     const { mode, puzzle, day, at, late, score } = solve;
     if (!day || day <= today) {
+      known.push(solve);
       since = Math.min(since, at);
       const hung = pieces.get(puzzle.id);
       const keep = hung && (value(hung) - value(solve) || hung.at - at) >= 0;
@@ -279,7 +283,7 @@ export function records(today: string) {
     keysWith(favoritePrefix).map((key) => key.slice(favoritePrefix.length)),
   );
   const streaks = { streak, longest, repair, run, ended, reached };
-  return { best, solved, last, ...streaks, gallery, favorites, since, today };
+  return { best, solved, last, ...streaks, solves: known, gallery, favorites, since, today };
 }
 
 // Every read and write of the saved Daily goes through here first, so nothing replaces an early one.
