@@ -1,8 +1,10 @@
 import { useLayoutEffect, useRef } from 'react';
 import Board from './Board';
+import Chapters from './Chapters';
+import { levelOf } from './levels';
 import Confirm from './Confirm';
 import styles from './Game.module.css';
-import Me, { useMe } from './Me';
+import Me, { useScreen } from './Me';
 import Playing, { Counts } from './Playing';
 import Start, { Challenge } from './Start';
 import Tools from './Tools';
@@ -23,16 +25,17 @@ export default function Game({ offline }: { offline: string }) {
     if (phase === 'won') status.current?.scrollIntoView?.({ block: 'nearest' });
   }, [phase]);
 
-  const onMe = useMe();
+  const screen = useScreen();
   // Leaving answers an open question with no.
-  if (onMe && pending) play.dismiss();
+  if (pending && pending.screen !== location.hash) play.dismiss();
+  const level = mode === 'Classic' ? levelOf(puzzle.id) : undefined;
   const heading = useRef<HTMLHeadingElement>(null);
-  const shown = useRef(onMe);
+  const shown = useRef(screen);
   useLayoutEffect(() => {
-    if (shown.current === onMe) return;
-    shown.current = onMe;
-    (!onMe && phase === 'playing' ? firstMovable : heading).current?.focus();
-  }, [onMe, phase, firstMovable]);
+    if (shown.current === screen) return;
+    shown.current = screen;
+    (screen === 'game' && phase === 'playing' ? firstMovable : heading).current?.focus();
+  }, [screen, phase, firstMovable]);
 
   const dailyLine = daily && (
     <p className={styles.goal}>
@@ -83,14 +86,18 @@ export default function Game({ offline }: { offline: string }) {
         options={options}
         zen={zen}
         change={play.change}
-        onMe={onMe}
+        screen={screen}
         corners={play.profile.corners}
         refresh={play.reload}
         heading={heading}
       />
-      {onMe ? (
+      {screen !== 'game' ? (
         <>
-          <Me heading={heading} play={play} />
+          {screen === 'me' ? (
+            <Me heading={heading} play={play} />
+          ) : (
+            <Chapters heading={heading} play={play} />
+          )}
           {alert}
         </>
       ) : (
@@ -110,7 +117,12 @@ export default function Game({ offline }: { offline: string }) {
             dailyLine ||
             (!challenge && (
               <p className={styles.goal}>
-                {zen ? 'Zen · Take your time' : title} · {dimensions(current)}
+                {zen
+                  ? 'Zen · Take your time'
+                  : level
+                    ? `Level ${level.number} · ${level.name}`
+                    : title}{' '}
+                · {dimensions(current)}
               </p>
             ))
           )}
@@ -141,9 +153,9 @@ export default function Game({ offline }: { offline: string }) {
           </p>
 
           {phase === 'won' && <Victory play={play} />}
-          <Confirm play={play} />
         </>
       )}
+      <Confirm play={play} />
     </main>
   );
 }

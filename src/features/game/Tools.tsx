@@ -36,7 +36,7 @@ export default function Tools({
   change,
   offline,
   zen,
-  onMe,
+  screen,
   corners,
   refresh,
   heading,
@@ -45,7 +45,7 @@ export default function Tools({
   change: (value: Partial<Options>) => void;
   offline: string;
   zen: boolean;
-  onMe: boolean;
+  screen: string;
   corners: string | undefined;
   refresh: () => void;
   heading: RefObject<HTMLHeadingElement | null>;
@@ -59,8 +59,8 @@ export default function Tools({
     <>
       <header className={styles.bar}>
         {/* Me has its own heading for the focus. */}
-        <h1 ref={onMe ? undefined : heading} tabIndex={-1} className={styles.title}>
-          {onMe ? (
+        <h1 ref={screen === 'game' ? heading : undefined} tabIndex={-1} className={styles.title}>
+          {screen !== 'game' ? (
             <a href="#" title="Back to the game">
               Gradient Game
             </a>
@@ -68,7 +68,12 @@ export default function Tools({
             'Gradient Game'
           )}
         </h1>
-        <a href="#me" aria-label="Me" title="Me" aria-current={onMe ? 'page' : undefined}>
+        <a
+          href="#me"
+          aria-label="Me"
+          title="Me"
+          aria-current={screen === 'me' ? 'page' : undefined}
+        >
           <Picture corners={corners} />
         </a>
         <button aria-label={label} title={label} onClick={() => change({ theme: next })}>
@@ -183,7 +188,9 @@ export default function Tools({
               you see only the corners until you start.
             </dd>
             <dt>Classic</dt>
-            <dd>Use fewer swaps to score up to 1,000 points.</dd>
+            <dd>
+              Solve a level to open the next one. Use fewer swaps to score up to 1,000 points.
+            </dd>
             <dt>Zen</dt>
             <dd>Play at your own pace without a score or move counter.</dd>
           </dl>
@@ -213,8 +220,8 @@ export default function Tools({
         <details>
           <summary>Restart or shuffle?</summary>
           <p>
-            Restart repeats the opening. Shuffle draws another puzzle outside Daily. Back to start
-            keeps your game.
+            Restart repeats the opening. Shuffle draws another puzzle in Zen and shared puzzles.
+            Back to start keeps your game.
           </p>
         </details>
       </Sheet>

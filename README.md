@@ -41,7 +41,8 @@ See the [game glossary](GLOSSARY.md) and [puzzle state decision](docs/adr/0001-p
 The start screen shows the Daily in a large card and Classic and Zen in a row each.
 **Back to start** under **More** keeps your game there.
 
-- **Classic** scores your solution against the fewest possible swaps.
+- **Classic** is a chapter of twelve levels. Solving a level opens the next, and a level cannot
+  be failed. Your solution is scored against the fewest possible swaps.
 - **Zen** hides scores and counters. Hint, Undo and Shuffle remain available.
 - **Daily** gives everyone the same new 6×6 gradient for each UTC date with
   Classic scoring. Restart retries the same puzzle, even after midnight.
@@ -68,10 +69,12 @@ and so does a shared puzzle. Its card shows **Continue** and a small picture of 
 **Start new** or **Restart** below.
 Continue restores your moves, Undo history and hint costs on this browser.
 Starting another game asks first only if that mode has moves to lose.
-Solving clears the game of that mode. **Remove** gives up a shared puzzle. Classic and Zen share a
-remembered difficulty. Daily is always 6×6.
+Solving clears the game of that mode. **Remove** gives up a shared puzzle. Daily is always 6×6.
 
-The Classic row shows the best score for its difficulty. After a solve,
+The button in the Classic row starts or continues the next level. The rest of the row opens the
+page with all levels: solved ones show their gradient, a star marks a perfect score, and the next
+one is outlined. Any solved level can be played again. After a win, **Next level** goes on.
+A shared link to a level opens as a shared puzzle and opens no level. After a Daily solve,
 the Daily card shows the finished artwork, **Completed today**, your streak and best score.
 **Restart Daily** asks before replacing an unfinished attempt at today's puzzle.
 Replays count. **Personal best** appears when you beat your earlier score on
@@ -83,7 +86,7 @@ A file adds what is missing and never replaces an unfinished game. **Start over*
 your solves, or everything, after a question.
 If browser storage is blocked or full, play can continue without saving.
 
-In Classic and Zen, choose **Easy** (4×4), **Medium** (5×5) or **Hard** (6×6). All three use the
+In Zen, choose **Easy** (4×4), **Medium** (5×5) or **Hard** (6×6). All three use the
 [Afterglow gradient](docs/adr/0005-self-contained-puzzle-ids.md). The start screen
 remembers the size.
 
@@ -116,14 +119,13 @@ and to share or download it. Zen pieces show no numbers. **Add to favorites**, t
 or after a win, also hangs it under **Favorites**. Clearing site data
 empties both, so save your progress to a file to keep a copy.
 
-Select **Start Daily**, or choose a difficulty and select **Start Classic** or
-**Start Zen**. After solving today’s puzzle, choose
+Select **Start Daily** or **Start Classic**, or choose a size and select **Start Zen**. After solving today’s puzzle, choose
 **Replay Daily** to try again.
 Open **Help** for scoring and keyboard controls. Select two tiles to swap
 them. Tiles with a lock stay in place. Select the same tile twice to cancel.
 When you finish, the tiles join and the locks disappear. **Play again** repeats
 the same opening. **New puzzle** starts a fresh shuffle in the same mode
-and size. For a shared puzzle it keeps the gradient. Daily has no New puzzle. Every mode except Zen shows a score breakdown. Zen leaves the
+and size. For a shared puzzle it keeps the gradient. Daily and Classic have no New puzzle. Every mode except Zen shows a score breakdown. Zen leaves the
 artwork unscored.
 
 The theme button cycles through System, Light and Dark. **Settings** stores
@@ -146,9 +148,9 @@ panel and win animations.
   Swap them to get one move closer to the solution. You can also choose
   any other swap. The hint clears when the board changes.
 - **Undo** reverses one swap at a time, back to the opening, until you win.
-- **More** opens Restart, Back to start, Share puzzle and, outside Daily, Shuffle Tiles.
+- **More** opens Restart, Back to start, Share puzzle and, in Zen and shared puzzles, Shuffle Tiles.
   **Restart** restores this puzzle’s starting layout.
-- **Shuffle Tiles** starts a new shuffle in Classic or Zen.
+- **Shuffle Tiles** starts a new shuffle of the same gradient.
 
 During play, Restart and Shuffle Tiles ask for confirmation
 when the move count is above zero. Cancel keeps your progress and selection.
@@ -156,7 +158,7 @@ when the move count is above zero. Cancel keeps your progress and selection.
 ### Classic scoring
 
 Take as long as you like. **Minimum** is the fewest swaps needed to solve
-your opening. Match it without help to earn 1000 points on any difficulty.
+your opening. Match it without help to earn 1000 points on any size.
 
 Divide 1000 times the minimum by all swaps made (including undone swaps)
 plus two per hint. Round to the nearest point. For example, an opening

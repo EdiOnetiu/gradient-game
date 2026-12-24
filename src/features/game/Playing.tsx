@@ -16,7 +16,7 @@ export function Counts({ play }: { play: Play }) {
 }
 
 export default function Playing({ play }: { play: Play }) {
-  const { game, moves, score, zen, daily, more, request, perform, showHint } = play;
+  const { game, moves, score, zen, mode, more, request, perform, showHint } = play;
   return (
     <>
       <div className={styles.controls}>
@@ -40,7 +40,7 @@ export default function Playing({ play }: { play: Play }) {
             <Icon name="restart" />
             Restart
           </button>
-          {!daily && (
+          {(zen || mode === 'Shared') && (
             <button onClick={(e) => request('shuffle', e.currentTarget)}>
               <Icon name="shuffle" />
               Shuffle Tiles

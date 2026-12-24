@@ -175,7 +175,7 @@ test('records every mode once in the agreed format and clears the unfinished gam
   expect(swaps).toMatch(/^([0-9a-z]{2})+$/);
 });
 
-test('best scores belong to one puzzle ID, with the highest shown per Classic size', () => {
+test('best scores belong to one puzzle ID', () => {
   const puzzle = parsePuzzle(easy)!;
   finish(beginAttempt('Zen', puzzle));
   finish(beginAttempt('Shared', puzzle));
@@ -184,17 +184,16 @@ test('best scores belong to one puzzle ID, with the highest shown per Classic si
   const moves = win(game).history.length;
   const worse = Math.round((1000 * moves) / (moves + 2));
   finish({ ...game, hints: 1 });
-  expect(records('2026-12-20')).toMatchObject({ best: { [easy]: worse }, bySize: { 4: worse } });
+  expect(records('2026-12-20')).toMatchObject({ best: { [easy]: worse } });
   finish(game);
   finish({ ...game, hints: 1 });
   finish(daily('2026-12-20'));
   const other = beginAttempt('Classic', parsePuzzle(easy.replace(/0$/, '1'))!);
   finish({ ...other, undos: 1 });
-  const { best, bySize } = records('2026-12-20');
+  const { best } = records('2026-12-20');
   expect(Object.keys(best)).toHaveLength(3);
   expect(best).toMatchObject({ [easy]: 1000, [daily('2026-12-20').puzzle.id]: 1000 });
   expect(best[other.puzzle.id]).toBeLessThan(1000);
-  expect(bySize).toEqual({ 4: 1000 });
 });
 
 test('the gallery holds the best solve of each puzzle once, newest first', () => {

@@ -1,10 +1,11 @@
 import type { MouseEvent, ReactNode } from 'react';
 import { Snapshot } from './Artwork';
+import { chapterOf, levelOf, openLevel } from './levels';
 import { createAfterglow } from './engine/afterglow';
 import { isSunday } from './engine/daily';
-import { solutionOf } from './engine/puzzleId';
+import { openingOf, solutionOf } from './engine/puzzleId';
 import styles from './Game.module.css';
-import { cardButton, label, levels, type Play } from './useGame';
+import { cardButton, label, sizes, type Play } from './useGame';
 import Week, { Repair } from './Week';
 
 type Mode = Play['mode'];
@@ -62,35 +63,48 @@ export function Challenge({ play }: { play: Play }) {
 function Row({ play, mode }: { play: Play; mode: 'Classic' | 'Zen' | 'Shared' }) {
   const { saved, summary, freeSize, request, resume } = play;
   const game = saved[mode];
-  const target = game?.puzzle ?? createAfterglow(freeSize, 0);
-  const best = mode === 'Classic' ? summary.bySize[target.width] : undefined;
-  const size = game ? label(game) : levels.find(([n]) => n === freeSize)![1];
+  const classic = mode === 'Classic';
+  const open = classic ? openLevel(summary.best) : undefined;
+  const level = classic && game ? levelOf(game.puzzle.id) : open;
+  const target = game?.puzzle ?? open?.puzzle ?? createAfterglow(freeSize, 0);
+  const board = game?.board ?? (open ? openingOf(target) : solutionOf(target));
+  const about = level
+    ? `Level ${level.number} of ${chapterOf(level).levels.length}`
+    : classic && !game
+      ? 'Every level solved'
+      : mode === 'Zen'
+        ? 'No score, no rush'
+        : label(game!);
   const title = mode === 'Shared' ? 'Shared puzzle' : mode;
   const start = (e: MouseEvent<HTMLButtonElement>) => request('start', e.currentTarget, mode);
   return (
     <section aria-labelledby={mode} className={styles.row}>
-      <Snapshot puzzle={target} board={game?.board ?? solutionOf(target)} />
+      <Snapshot puzzle={target} board={board} />
       <div>
-        <h2 id={mode}>{title}</h2>
-        <p id={'about-' + mode}>
-          {mode === 'Zen' ? 'No score, no rush' : size}
-          {best !== undefined && ` · Best ${best}`}
-        </p>
+        <h2 id={mode}>{classic ? <a href="#classic">{title}</a> : title}</h2>
+        <p id={'about-' + mode}>{about}</p>
       </div>
       <div className={styles.controls}>
-        <button
-          id={cardButton(mode)}
-          aria-label={
-            game
-              ? `Continue ${mode === 'Shared' ? 'shared puzzle' : mode} ${size}`
-              : 'Start ' + mode
-          }
-          aria-describedby={'about-' + mode}
-          className={styles.start}
-          onClick={game ? () => resume(mode) : start}
-        >
-          {game ? 'Continue' : 'Start'}
-        </button>
+        {(game || open || !classic) && (
+          <button
+            id={cardButton(mode)}
+            aria-label={
+              game
+                ? `Continue ${mode === 'Shared' ? 'shared puzzle' : mode} ${label(game)}`
+                : 'Start ' + mode
+            }
+            aria-describedby={'about-' + mode}
+            className={styles.start}
+            onClick={game ? () => resume(mode) : start}
+          >
+            {game ? 'Continue' : 'Start'}
+          </button>
+        )}
+        {classic && !game && !open && (
+          <a id={cardButton(mode)} className={styles.start} href="#classic">
+            See levels
+          </a>
+        )}
         {mode === 'Shared' && (
           <button
             aria-label="Remove shared puzzle"
@@ -100,7 +114,7 @@ function Row({ play, mode }: { play: Play; mode: 'Classic' | 'Zen' | 'Shared' })
             Remove
           </button>
         )}
-        {game && mode !== 'Shared' && (
+        {game && mode === 'Zen' && (
           <button aria-label={'Start new ' + mode} className={styles.quiet} onClick={start}>
             Start new
           </button>
@@ -151,8 +165,8 @@ export default function Start({ play, children }: { play: Play; children: ReactN
       <Row play={play} mode="Zen" />
       {saved.Shared && <Row play={play} mode="Shared" />}
       <fieldset className={styles.difficulty}>
-        <legend>Difficulty for Classic and Zen</legend>
-        {levels.map(([n, label]) => (
+        <legend>Size for Zen</legend>
+        {sizes.map(([n, label]) => (
           <label key={n}>
             <input
               type="radio"

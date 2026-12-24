@@ -1,7 +1,9 @@
+import { chapterOf, chapters, isDone, levelAfter, levelOf } from './levels';
 import Favorite from './Favorite';
 import styles from './Game.module.css';
 import Icon from './Icon';
 import Share from './Share';
+import { Thumb } from './Thumb';
 import type { Play } from './useGame';
 import Week from './Week';
 
@@ -27,15 +29,55 @@ export function Result({ play }: { play: Play }) {
 export default function Victory({ play }: { play: Play }) {
   const { game, daily, dailyDay, zen, after, fact, moves, target, score, perform, request } = play;
   const { puzzle, hints, undos } = game;
+  const classic = play.mode === 'Classic';
+  const level = classic ? levelOf(puzzle.id) : undefined;
+  const next = classic ? levelAfter(puzzle.id, after.best) : undefined;
+  const chapter = level && chapterOf(level);
+  // The last level of a chapter closes it.
+  const closes = chapter?.levels.at(-1) === level && chapter?.levels.every(isDone(after.best));
   return (
     <section aria-label="Completed puzzle" className={styles.finish}>
       {fact && <p>{fact}</p>}
+      {chapter && closes && (
+        <>
+          <p>
+            <strong>
+              {chapter === chapters.at(-1)
+                ? `You finished ${chapter.name}, the last chapter.`
+                : `You finished ${chapter.name}.`}
+            </strong>
+          </p>
+          <div className={styles.closing} aria-hidden="true">
+            {chapter.levels.map(({ puzzle }) => (
+              <Thumb key={puzzle.id} puzzle={puzzle} />
+            ))}
+          </div>
+        </>
+      )}
       <div className={styles.controls}>
-        <button className={styles.start} onClick={(e) => request('restart', e.currentTarget)}>
-          <Icon name="play" />
+        {next ? (
+          <button
+            className={styles.start}
+            onClick={(e) => request('start', e.currentTarget, 'Classic', next.puzzle)}
+          >
+            <Icon name="play" />
+            Next level
+          </button>
+        ) : (
+          classic && (
+            <a className={styles.start} href="#classic">
+              See all levels
+            </a>
+          )
+        )}
+        <button
+          className={classic ? undefined : styles.start}
+          onClick={(e) => request('restart', e.currentTarget)}
+        >
+          <Icon name={classic ? 'restart' : 'play'} />
           Play again
         </button>
-        {!daily && (
+        {!daily && !classic && (
           <button onClick={(e) => request('shuffle', e.currentTarget)}>
             <Icon name="shuffle" />
             New puzzle

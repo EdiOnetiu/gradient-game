@@ -1,13 +1,14 @@
 import { memo, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { download, Preview, shareArtwork } from './Artwork';
+import { levelOf } from './levels';
 import { dailyOn } from './daily';
 import { createAfterglow } from './engine/afterglow';
-import type { Puzzle } from './engine/puzzleId';
 import Favorite from './Favorite';
 import styles from './Game.module.css';
 import Icon from './Icon';
 import { Picture } from './Profile';
 import { cornersOf, type Piece } from './progress';
+import { Thumb } from './Thumb';
 import { Sheet } from './Tools';
 import type { Play } from './useGame';
 
@@ -23,29 +24,8 @@ const dateOf = ({ day, at }: Piece) =>
 // Only a solved Daily has a day here, so its name is no secret. The list may have changed since.
 function nameOf(piece: Piece) {
   const daily = piece.day ? dailyOn(piece.day) : null;
-  return daily?.puzzle.id === piece.puzzle.id ? daily.name : dateOf(piece);
-}
-
-// One pixel per tile, scaled up by CSS.
-function paint(canvas: HTMLCanvasElement | null, { width, colors }: Puzzle) {
-  const context = canvas?.getContext('2d');
-  if (!context) return;
-  colors.forEach((color, i) => {
-    context.fillStyle = 'rgb(' + color.join(',') + ')';
-    context.fillRect(i % width, Math.floor(i / width), 1, 1);
-  });
-}
-
-function Thumb({ puzzle }: { puzzle: Puzzle }) {
-  const { width, height } = puzzle;
-  return (
-    <canvas
-      ref={(canvas) => paint(canvas, puzzle)}
-      width={width}
-      height={height}
-      aria-hidden="true"
-    />
-  );
+  if (daily?.puzzle.id === piece.puzzle.id) return daily.name;
+  return levelOf(piece.puzzle.id)?.name ?? dateOf(piece);
 }
 
 const Hung = memo(function Hung({ piece, from }: { piece: Piece; from: string }) {
