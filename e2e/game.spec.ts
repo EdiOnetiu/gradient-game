@@ -11,6 +11,13 @@ import { parsePuzzle } from '../src/features/game/engine/puzzleId';
 
 const chapters = [chapter1, chapter2, chapter3, chapter4, chapter5, chapter6];
 
+// Every test but one is past the first gradient.
+test.beforeEach(({ context }, { title }) =>
+  title.startsWith('the first visit')
+    ? undefined
+    : context.addInitScript(() => localStorage.setItem('gradient-game.intro.v1', 'true')),
+);
+
 // The solved colors of the game this mode has saved.
 async function solvedColors(page: Page, mode: string) {
   const { id } = await page.evaluate(
@@ -171,17 +178,20 @@ test('board and controls fit without horizontal scrolling', async ({ page }) => 
     expect((await radio.boundingBox())!.width).toBeGreaterThanOrEqual(80);
   }
   await start.click();
-  for (const name of ['Undo', 'Hint', 'More']) {
+  for (const name of ['Undo', 'Redo', 'Hint', 'More']) {
     const button = page.getByRole('button', { name, exact: true });
     expect((await button.boundingBox())!.width).toBeGreaterThanOrEqual(stackedWidth);
   }
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   const tile = tiles.nth(1);
   await tile.scrollIntoViewIfNeeded();
-  const before = await tile.boundingBox();
+  // The picked tile grows without moving the others, also when picked by keyboard.
+  const next = tiles.nth(2);
+  const before = await next.boundingBox();
   await tile.click();
-  expect(await tile.boundingBox()).toEqual(before);
-  await tiles.nth(2).click();
+  expect(await next.boundingBox()).toEqual(before);
+  await next.click();
+  for (const other of [4, 6, 7, 8]) await tiles.nth(other).click();
   await page.getByText('More', { exact: true }).click();
   await page.getByRole('button', { name: 'Restart' }).click();
   await expect(page.getByRole('button', { name: 'Cancel' })).toBeFocused();
@@ -948,7 +958,8 @@ test('glides leave hit targets fixed and allow the next swap immediately', async
   expect(
     await moving.first().evaluate((node) => node.getAnimations()[0]?.effect?.getTiming().duration),
   ).toBe(300);
-  expect(await first.boundingBox()).toEqual(start);
+  // The picked tile settles back into its place.
+  await expect.poll(() => first.boundingBox()).toEqual(start);
   await first[press]();
   await second[press]();
   await expect(page.getByText('Total moves: 2')).toBeVisible();
@@ -1374,7 +1385,8 @@ test('progress moves through a file, and a reset asks first', async ({ page }) =
   await reset.click();
   await page.getByRole('button', { name: 'Delete everything' }).click();
   await expect(page.getByRole('button', { name: 'Start Daily' })).toBeVisible();
-  expect(await page.evaluate(() => localStorage.length)).toBe(0);
+  // Set before each page load, see above.
+  expect(await page.evaluate(() => Object.keys(localStorage))).toEqual(['gradient-game.intro.v1']);
   await page.getByRole('button', { name: 'Settings', exact: true }).click();
   const input = page.getByLabel('Progress file');
   await input.setInputFiles('package.json');
@@ -1429,7 +1441,7 @@ test('Back from a part of Me returns to the same place', async ({ page }) => {
 test('stats and badges fit a narrow screen and a badge opens by keyboard', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 });
   await page.goto('./#me/stats');
-  await expect(page.getByText('Your numbers begin with your first solve.')).toBeVisible();
+  await expect(page.getByText('Your numbers begin with your first solve')).toBeVisible();
   await store(page, [perfectSolve(chapters[0]!.levels[0]!.id, 0)]);
   await page.reload();
   await expect(page.getByRole('region', { name: 'Stats' })).toContainText('1 gradient solved');
@@ -1480,4 +1492,52 @@ test('a sheet closes when pulled down or when tapped outside', async ({ page }) 
   await sheet.getByText('Restore a smooth gradient').hover();
   await page.mouse.up();
   await expect(sheet).toBeVisible();
+});
+
+test('the first visit is one tiny gradient, played by touch or drag', async ({
+  page,
+  isMobile,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('./');
+  const tiles = page.getByRole('gridcell').getByRole('button');
+  await expect(tiles).toHaveCount(9);
+  await expect(page.getByRole('status')).toContainText('Tap one, then the other');
+  await page.addStyleTag({ content: 'html {font-size: 200%}' });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  if (isMobile) {
+    await tiles.nth(1).tap();
+    await tiles.nth(4).tap();
+  } else await tiles.nth(1).dragTo(tiles.nth(4));
+  await expect(page.getByRole('button', { name: 'Start Daily' })).toBeFocused();
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'Start Daily' })).toBeVisible();
+});
+
+test('a tile picked by keyboard lifts, and Reduce motion keeps buttons still', async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, 'Keyboard and mouse');
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('./');
+  await page.getByRole('button', { name: 'Start Classic' }).click();
+  const tile = page.getByRole('gridcell').getByRole('button').nth(1);
+  await tile.press('Enter');
+  await expect(tile).toHaveCSS('scale', '1.1');
+  await expect(tile).toHaveCSS('box-shadow', /14px 4px/);
+  const hint = page.getByRole('button', { name: 'Hint', exact: true });
+  const press = async () => {
+    await hint.hover();
+    await page.mouse.down();
+    const scale = await hint.evaluate((node) => getComputedStyle(node).scale);
+    await page.mouse.move(0, 0);
+    await page.mouse.up();
+    return scale;
+  };
+  expect(await press()).toBe('0.97');
+  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  await page.getByRole('switch', { name: 'Reduce motion' }).click();
+  await page.keyboard.press('Escape');
+  expect(await press()).toBe('none');
 });

@@ -1,6 +1,7 @@
 import type { Badge } from './badgeRules';
 import { minimumMoves, classicScore } from './engine/classic';
 import {
+  useCallback,
   useEffect,
   useEffectEvent,
   useLayoutEffect,
@@ -12,6 +13,7 @@ import {
 } from 'react';
 import { checkedDay, today, watchClock } from './clock';
 import { dailyOn } from './daily';
+import { useWakeLock } from './wakeLock';
 import { createGradient, sizes, type Choice, type Size } from './engine/generate';
 import { beginAttempt, gameReducer, initialState } from './engine/game';
 import { levelOf, openLevel } from './levels';
@@ -21,6 +23,8 @@ import {
   clearAttempt,
   hasUnsaved,
   loadAttempts,
+  needsIntro,
+  saveIntro,
   movesAtRisk,
   waitingAttempt,
   preferences,
@@ -33,6 +37,7 @@ import {
   records,
   saveAttempt,
   saveFavorite,
+  saveName,
   announceBadges,
   syncProgress,
   watchProgress,
@@ -73,6 +78,7 @@ export function useGame() {
     challengeFromUrl(new URL(location.href), today()),
   );
   const [saved, setSaved] = useState(loadAttempts);
+  const [intro, setIntro] = useState(() => !challenge && needsIntro());
   const [pending, setPending] = useState<{
     action: DiscardAction;
     mode: Mode;
@@ -83,6 +89,7 @@ export function useGame() {
   const [game, dispatch] = useReducer(gameReducer, initialState);
   const { phase } = game;
   const setup = phase === 'preview' && !challenge;
+  useWakeLock(phase === 'playing', game);
   const [summary, setSummary] = useState(() => records(today()));
   // Read after every victory, also for the gallery. The summary keeps the best score from before it.
   const [after, setAfter] = useState(summary);
@@ -165,8 +172,8 @@ export function useGame() {
     level?: Puzzle,
   ) {
     const played = phase === 'playing' && moves > 0 && target === mode;
-    // Leaving keeps the moves on the board.
-    const loses = played && action !== 'leave';
+    // Leaving keeps the moves on the board, and one or two are quickly made again.
+    const loses = played && action !== 'leave' && !(action === 'restart' && moves <= 2);
     let replaces = false;
     if (action !== 'leave' || played) {
       // Another tab may have saved or finished a game in this mode since this page read it.
@@ -211,7 +218,7 @@ export function useGame() {
     dispatch({ type: 'continue', attempt });
   }
 
-  function perform(action: DiscardAction | 'undo', target = mode, level?: Puzzle) {
+  function perform(action: DiscardAction | 'undo' | 'redo', target = mode, level?: Puzzle) {
     confirm.current?.close();
     more.current?.close();
     setPending(null);
@@ -273,6 +280,7 @@ export function useGame() {
         leave: 'Back to the start screen.' + (phase === 'won' ? '' : ' Your game is kept.'),
         restart: 'Restarted from the opening.',
         undo: zen ? 'Undone.' : `Undone. Total moves: ${moves - 1}.`,
+        redo: zen ? 'Redone.' : `Redone. Total moves: ${moves + 1}.`,
       }[action],
     );
     focusAfter.current = leaves ? mode : 'board';
@@ -351,6 +359,18 @@ export function useGame() {
     return done;
   }
 
+  function rename(id: string, name: string) {
+    const done = saveName(id, name);
+    setAfter(records(today()));
+    return done;
+  }
+
+  const finishIntro = useCallback(() => {
+    saveIntro();
+    setIntro(false);
+    focusAfter.current = 'Daily';
+  }, []);
+
   function showHint() {
     dispatch({ type: 'hint' });
     setMessage('');
@@ -403,7 +423,11 @@ export function useGame() {
     freeSize,
     chooseSize,
     showHint,
+    // A game or a solve may arrive from a level page, a file or another tab.
+    intro: intro && !Object.keys(saved).length && !after.solves.length,
+    finishIntro,
     favorite,
+    rename,
     more,
     confirm,
     cancelButton,

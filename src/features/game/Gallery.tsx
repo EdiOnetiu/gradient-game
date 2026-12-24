@@ -1,10 +1,10 @@
-import { memo, useLayoutEffect, useRef, useState, type RefObject } from 'react';
+import { memo, useId, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { download, Preview, shareArtwork } from './Artwork';
 import { birthdayOf } from './birthdays';
 import { levelOf } from './levels';
 import { rewardOf } from './rewards';
 import { dailyOn } from './daily';
-import { createAfterglow } from './engine/afterglow';
+import { colorName, families, familiesOf } from './engine/colorNames';
 import Favorite from './Favorite';
 import styles from './Game.module.css';
 import Icon from './Icon';
@@ -17,28 +17,42 @@ import type { Play } from './useGame';
 const localDate = new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium' });
 const dailyDate = new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeZone: 'UTC' });
 const time = new Intl.DateTimeFormat('en-GB', { timeStyle: 'short' });
-const afterglow = createAfterglow(4, 0);
 const preview = 6;
 
 const dateOf = ({ day, at }: Piece) =>
   day ? dailyDate.format(Date.parse(day)) : localDate.format(at);
 
 // Only a solved Daily has a day here, so its name is no secret. The list may have changed since.
-function nameOf(piece: Piece) {
+function givenName(piece: Piece) {
   const daily = piece.day ? dailyOn(piece.day) : null;
   if (daily?.puzzle.id === piece.puzzle.id) return daily.name;
   const { id } = piece.puzzle;
-  return (levelOf(id) ?? rewardOf(id) ?? birthdayOf(id))?.name ?? dateOf(piece);
+  return (levelOf(id) ?? rewardOf(id) ?? birthdayOf(id))?.name;
 }
 
-const Hung = memo(function Hung({ piece, from }: { piece: Piece; from: string }) {
+// Others go by the player's own name, or by their colors.
+function nameOf(piece: Piece, names: ReadonlyMap<string, string>) {
+  const { id, colors, width } = piece.puzzle;
+  return givenName(piece) ?? (names.get(id)?.trim() || colorName(colors, width));
+}
+
+const Hung = memo(function Hung({
+  piece,
+  name,
+  from,
+}: {
+  piece: Piece;
+  name: string;
+  from: string;
+}) {
   const { mode, puzzle, at } = piece;
   // Tells pieces of one day apart without seeing them.
-  const label = [nameOf(piece), mode, puzzle.width + '×' + puzzle.height, time.format(at)];
+  const size = puzzle.width + '×' + puzzle.height;
+  const label = [name, mode, size, dateOf(piece), time.format(at)];
   return (
     <a href={from + puzzle.id} aria-label={label.join(', ')}>
       <Framed puzzle={piece.puzzle} />
-      {nameOf(piece)}
+      {name}
     </a>
   );
 });
@@ -62,6 +76,7 @@ export function Opened({
   const dialog = useRef<HTMLDialogElement>(null);
   const [fingerprint, setFingerprint] = useState(false);
   const [notice, setNotice] = useState('');
+  const name = nameOf(piece, play.after.names);
   useLayoutEffect(() => {
     const node = dialog.current!;
     const fallback = heading.current;
@@ -84,7 +99,7 @@ export function Opened({
   const title = 'Gradient Game · ' + (day ? 'Daily ' + day : size);
   return (
     <Sheet
-      title={nameOf(piece)}
+      title={name}
       dialog={dialog}
       onClose={() => {
         // The event comes late: by then another piece may be open, or none.
@@ -100,10 +115,8 @@ export function Opened({
           : 'The gradient as you restored it.'}
       </p>
       <p>
-        {/* Without a name the date is the title. */}
-        {nameOf(piece) === dateOf(piece)
-          ? mode
-          : (day ? 'Daily of ' : 'Solved ') + dateOf(piece)} · {size}
+        {day ? 'Daily of ' : 'Solved '}
+        {dateOf(piece)} · {size}
         {mode !== 'Zen' && (
           <>
             {' '}
@@ -111,6 +124,22 @@ export function Opened({
           </>
         )}
       </p>
+      {!givenName(piece) && (
+        <label>
+          Name
+          <input
+            type="text"
+            dir="auto"
+            autoComplete="off"
+            maxLength={40}
+            placeholder={colorName(puzzle.colors, puzzle.width)}
+            value={play.after.names.get(puzzle.id) ?? ''}
+            onChange={({ target }) =>
+              setNotice(play.rename(puzzle.id, target.value) ? '' : 'Could not save the name.')
+            }
+          />
+        </label>
+      )}
       <div className={styles.controls}>
         <button onClick={() => setFingerprint(!fingerprint)}>
           <Icon name="turn" />
@@ -152,18 +181,119 @@ export function Opened({
 export const markEntry = () =>
   window.addEventListener('hashchange', () => history.replaceState('gallery', ''), { once: true });
 
+const monthName = new Intl.DateTimeFormat('en-GB', {
+  month: 'long',
+  year: 'numeric',
+  timeZone: 'UTC',
+});
+// The Daily's own month, or the local one of the solve.
+function monthOf({ day, at }: Piece) {
+  const date = new Date(at);
+  return (
+    day?.slice(0, 7) ?? date.getFullYear() + '-' + String(date.getMonth() + 1).padStart(2, '0')
+  );
+}
+const everything = { mode: '', color: '', month: '' };
+
+// Every choice narrows what hangs, and all three work together.
+function useFilter(pieces: readonly Piece[], offered: boolean) {
+  const [last, setChosen] = useState(everything);
+  const modes = ['Daily', 'Classic', 'Zen', 'Shared'].filter((mode) =>
+    pieces.some((piece) => piece.mode === mode),
+  );
+  const months = [...new Set(pieces.map(monthOf))].sort().reverse();
+  // A choice that is no longer on screen could not be undone.
+  const mode = offered && modes.length > 1 && modes.includes(last.mode) ? last.mode : '';
+  const month = offered && months.includes(last.month) ? last.month : '';
+  const color = offered ? last.color : '';
+  const shown = useMemo(
+    () =>
+      pieces.filter(
+        (piece) =>
+          (!mode || piece.mode === mode) &&
+          (!month || monthOf(piece) === month) &&
+          (!color || familiesOf(piece.puzzle.colors).some((family) => family === color)),
+      ),
+    [pieces, mode, color, month],
+  );
+  return { chosen: { mode, color, month }, setChosen, shown, modes, months };
+}
+
+function Filter({
+  pieces,
+  filter: { chosen, setChosen, shown, modes, months },
+}: {
+  pieces: readonly Piece[];
+  filter: ReturnType<typeof useFilter>;
+}) {
+  const id = useId();
+  return (
+    <div className={styles.filter}>
+      {modes.length > 1 && (
+        <fieldset className={styles.difficulty}>
+          <legend>Mode</legend>
+          {['', ...modes].map((mode) => (
+            <label key={mode}>
+              <input
+                type="radio"
+                name={id}
+                checked={chosen.mode === mode}
+                onChange={() => setChosen({ ...chosen, mode })}
+              />
+              <span>{mode || 'All'}</span>
+            </label>
+          ))}
+        </fieldset>
+      )}
+      <div>
+        <select
+          aria-label="Color"
+          value={chosen.color}
+          onChange={({ target }) => setChosen({ ...chosen, color: target.value })}
+        >
+          <option value="">Any color</option>
+          {families.map((family) => (
+            <option key={family}>{family}</option>
+          ))}
+        </select>
+        <select
+          aria-label="Date"
+          value={chosen.month}
+          onChange={({ target }) => setChosen({ ...chosen, month: target.value })}
+        >
+          <option value="">Any date</option>
+          {months.map((month) => (
+            <option key={month} value={month}>
+              {monthName.format(Date.parse(month + '-01'))}
+            </option>
+          ))}
+        </select>
+      </div>
+      <p role="status">
+        {shown.length === pieces.length
+          ? pieces.length + ' pieces'
+          : `${shown.length} of ${pieces.length} pieces`}
+      </p>
+    </div>
+  );
+}
+
 // Newest first. The Me screen shows a few and leads to the rest.
 export default function Gallery({
   name,
   pieces,
+  names,
   full,
 }: {
   name: 'Gallery' | 'Favorites';
   pieces: readonly Piece[];
+  names: ReadonlyMap<string, string>;
   full: boolean;
 }) {
   const address = '#me/' + name.toLowerCase();
   const from = full ? address + '/' : '#me/';
+  const filters = full && pieces.length > preview;
+  const filter = useFilter(pieces, filters);
   return (
     <section aria-label={name}>
       {!full && (
@@ -177,6 +307,7 @@ export default function Gallery({
           )}
         </div>
       )}
+      {filters && <Filter pieces={pieces} filter={filter} />}
       {pieces.length ? (
         <ul
           className={styles.gallery}
@@ -186,26 +317,18 @@ export default function Gallery({
             (target as Element).closest('a')?.focus();
           }}
         >
-          {(full ? pieces : pieces.slice(0, preview)).map((piece) => (
+          {(full ? filter.shown : pieces.slice(0, preview)).map((piece) => (
             <li key={piece.puzzle.id}>
-              <Hung piece={piece} from={from} />
+              <Hung piece={piece} name={nameOf(piece, names)} from={from} />
             </li>
           ))}
         </ul>
       ) : name === 'Favorites' ? (
-        <p className={styles.description}>
-          Open a gradient and choose <b>Add to favorites</b> to keep it here.
-        </p>
+        <p className={styles.empty}>Gradients you add to favorites</p>
       ) : (
-        <div className={styles.gallery}>
-          <div>
-            <Framed puzzle={afterglow} />
-            Afterglow
-          </div>
-          <p>
-            Every gradient you restore hangs here. <a href="#">Play your first one</a>
-          </p>
-        </div>
+        <p className={styles.empty}>
+          Every gradient you restore. <a href="#">Play your first one</a>
+        </p>
       )}
     </section>
   );

@@ -116,7 +116,8 @@ The round picture at the top opens **Me** with your name, your streak and your *
 Name and picture are optional and stay on your device. **Edit** changes the name, and
 **Use as my picture** in an open gradient changes the picture. Every gradient you restore
 hangs there once, newest first. A better replay takes its place. **See all** opens
-the full gallery. Open a gradient to see
+the full gallery, where you can choose a mode, a color and a month. A gradient without a name
+goes by its colors until you give it one. Open a gradient to see
 its date, moves, hints and score, to turn it between gradient and fingerprint,
 and to share or download it. Zen pieces show no numbers. **Add to favorites**, there
 or after a win, also hangs it under **Favorites**. Clearing site data
@@ -127,14 +128,18 @@ days show their gradient. An older day does not extend the streak, except for on
 **Me** shows the last seven days of the streak. After 7, 30 and 100 days in a row a special
 gradient opens. It stays, even when the streak ends. Below follow your **Stats**. Zen counts
 toward solved gradients and tiles, never toward scores. **Badges** come with playing, 28 in
-all, most of them in three steps. Select one to see its rule, to use it as the title below your
+all, most of them in three steps. The wall shows how far you are with each. Select one to see its rule, to use it as the title below your
 name or to put it on your shelf. At the end, **Birthday gradient** gives every day of the year a
 gradient of its own. The date is kept only once you play it.
 
 Select **Start Daily** or **Start Classic**, or choose a size and select **Start Zen**. After solving today’s puzzle, choose
 **Replay Daily** to try again.
+A new player first restores one tiny gradient with two swapped tiles, or skips it.
+
 Open **Help** for scoring and keyboard controls. Select two tiles to swap
-them. Tiles with a lock stay in place. Select the same tile twice to cancel.
+them. The selected tile lifts up. Tiles with a lock stay in place and shake a little when
+tapped. Select the same tile twice to cancel. During a game the screen stays on, for up to
+five minutes without a move.
 When you finish, the tiles join and the locks disappear. **Play again** repeats
 the same opening. **New gradient** in Zen starts another one
 of the same size. **Shuffle** mixes a shared puzzle again. Every mode except Zen shows a score breakdown. Zen leaves the
@@ -160,13 +165,14 @@ panel and win animations.
   Swap them to get one move closer to the solution. If one of them clearly stands out from
   its row, column or neighbors, a sentence says how. You can also choose
   any other swap. The hint clears when the board changes.
-- **Undo** reverses one swap at a time, back to the opening, until you win.
+- **Undo** reverses one swap at a time, back to the opening, until you win. **Redo** makes it
+  again, until you make a new swap or leave the page. It counts like the same swap by hand.
 - **More** opens Restart, Back to start, Share puzzle and, in Zen and shared puzzles, Shuffle Tiles.
   **Restart** restores this puzzle’s starting layout.
 - **Shuffle Tiles** starts a new shuffle of the same gradient.
 
-During play, Restart and Shuffle Tiles ask for confirmation
-when the move count is above zero. Cancel keeps your progress and selection.
+During play, Restart asks for confirmation after more than two moves, and Shuffle Tiles
+after any move. Cancel keeps your progress and selection.
 
 ### Classic scoring
 

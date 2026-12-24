@@ -8,10 +8,11 @@ import { hintFor } from './features/game/engine/classic';
 import { beginAttempt, gameReducer } from './features/game/engine/game';
 import { parsePuzzle } from './features/game/engine/puzzleId';
 import { chapters } from './features/game/levels';
-import { clearAttempt, syncProgress } from './features/game/progress';
+import { clearAttempt, exportProgress, readProgress, syncProgress } from './features/game/progress';
 
 beforeEach(() => {
   localStorage.clear();
+  localStorage.setItem('gradient-game.intro.v1', 'true');
   // Games that could not be saved stay in memory.
   for (const mode of ['Daily', 'Classic', 'Zen', 'Shared'] as const) clearAttempt(mode);
 });
@@ -253,8 +254,9 @@ test('one live region describes tile actions', () => {
   fireEvent.click(tile);
   fireEvent.click(screen.getByRole('button', { name: /Row 1, column 3/ }));
   expect(status).toHaveTextContent(/Swapped.*1 move/);
+  // One or two moves are quickly made again.
   fireEvent.click(screen.getByText('Restart'));
-  fireEvent.click(screen.getByText('Confirm restart'));
+  expect(screen.queryByText('Confirm restart')).toBeNull();
   expect(status).toHaveTextContent('Restarted');
 });
 
@@ -302,9 +304,7 @@ test('Undo returns to the opening and Restart restores the latest opening', asyn
   expect(tiles[1]).toHaveFocus();
   await click('Restart');
   expect(screen.getByRole('status')).toHaveTextContent('Restarted');
-  await user.click(tiles[2]!);
-  await user.click(tiles[5]!);
-  await user.click(tiles[4]!);
+  for (const tile of [2, 5, 1, 2, 5, 6, 4]) await user.click(tiles[tile]!);
   const swapped = colors();
   await click('More');
   await click('Restart');
@@ -330,8 +330,7 @@ test('the Me screen keeps the game and moves the focus, with Back and the title'
   const shown = () =>
     tiles().map((tile) => [tile.getAttribute('aria-label'), tile.getAttribute('aria-pressed')]);
   const { target } = begin('Classic');
-  await user.click(tiles()[1]!);
-  await user.click(tiles()[2]!);
+  for (const tile of [1, 2, 4, 6, 7, 8]) await user.click(tiles()[tile]!);
   await user.click(screen.getByText('Hint'));
   await user.click(tiles()[5]!);
   const before = shown();
@@ -344,19 +343,19 @@ test('the Me screen keeps the game and moves the focus, with Back and the title'
   expect(screen.getByRole('link', { name: 'Me' })).toHaveAttribute('aria-current', 'page');
   expect(tiles()).toHaveLength(0);
   act(() => history.back());
-  await screen.findByText('Total moves: 1');
+  await screen.findByText('Total moves: 3');
   // Leaving answers an open question with no.
   await user.click(screen.getByText('Restart'));
   expect(screen.getByText('Confirm restart')).toBeInTheDocument();
   act(() => history.forward());
   await screen.findByRole('heading', { name: 'Me' });
   act(() => history.back());
-  await screen.findByText('Total moves: 1');
+  await screen.findByText('Total moves: 3');
   expect(screen.queryByText('Confirm restart')).toBeNull();
   expect(shown()).toEqual(before);
   expect(tiles()).toContain(document.activeElement);
   await user.click(screen.getByText('Undo'));
-  expect(screen.getByText('Total moves: 0')).toBeInTheDocument();
+  expect(screen.getByText('Total moves: 2')).toBeInTheDocument();
 
   // A victory is recorded once, however often its screen comes back.
   solve(tiles(), target);
@@ -391,7 +390,14 @@ test('the gallery starts with an invitation and opens each solve with its number
   };
   try {
     open('#me');
-    expect(screen.getByText('Afterglow')).toBeVisible();
+    // Every part keeps its place before it has anything.
+    for (const text of [
+      /^Every gradient you restore/,
+      /^Gradients you add/,
+      /^They come/,
+      /^Your numbers/,
+    ])
+      expect(screen.getByText(text)).toBeVisible();
     expect(screen.getByRole('link', { name: 'Play your first one' })).toHaveAttribute('href', '#');
     const moves = record('Classic', id);
     record('Zen', other);
@@ -421,7 +427,7 @@ test('the gallery starts with an invitation and opens each solve with its number
     }
     fireEvent.click(within(dialog).getByText('Remove from favorites'));
     expect(favorites().queryByRole('link')).toBeNull();
-    expect(favorites().getByText('Add to favorites')).toBeVisible();
+    expect(favorites().getByText('Gradients you add to favorites')).toBeVisible();
     // Zen keeps no numbers.
     open('#me/' + other);
     expect(screen.getByRole('dialog')).not.toHaveTextContent(/Moves|Hints|Score/);
@@ -814,7 +820,7 @@ test('Me shows the main numbers and the stats page all of them', () => {
   };
   try {
     let leave = show('#me/stats');
-    expect(screen.getByText('Your numbers begin with your first solve.')).toBeVisible();
+    expect(screen.getByText('Your numbers begin with your first solve')).toBeVisible();
     leave();
     recordDaily('2026-12-22');
     recordDaily('2026-12-23');
@@ -1042,6 +1048,7 @@ test('no action in any tab replaces a hidden Daily, and it returns on its day', 
       [open, 'Back to start'],
     ] as const) {
       localStorage.clear();
+      localStorage.setItem('gradient-game.intro.v1', 'true');
       prepare();
       localStorage.setItem(key, hidden);
       fireEvent.click(find(label));
@@ -1063,6 +1070,7 @@ test('no action in any tab replaces a hidden Daily, and it returns on its day', 
     // Behind another saved Daily, starting that Daily goes on where it stopped.
     for (const query of ['', '?daily=2026-12-19']) {
       localStorage.clear();
+      localStorage.setItem('gradient-game.intro.v1', 'true');
       localStorage.setItem(key, hidden);
       vi.setSystemTime(new Date('2026-12-18T12:00Z'));
       open();
@@ -1072,7 +1080,7 @@ test('no action in any tab replaces a hidden Daily, and it returns on its day', 
       fireEvent.click(find(query ? /Play shared Daily/ : 'Start Daily'));
       fireEvent.click(screen.getByText(/^Confirm /));
       expect(localStorage.getItem(key)).toBe(hidden);
-      expect(localStorage).toHaveLength(1);
+      expect(localStorage).toHaveLength(2);
     }
   } finally {
     history.replaceState(null, '', '/');
@@ -1454,5 +1462,190 @@ test('Any starts Zen in a random size, also after a win', () => {
     expect(boardTiles()).toHaveLength(25);
   } finally {
     random.mockRestore();
+  }
+});
+
+test('the gallery filters by mode, color and date, and a Zen piece takes a name', () => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  const record = (
+    mode: 'Classic' | 'Zen',
+    puzzle: ReturnType<typeof parsePuzzle>,
+    date: string,
+  ) => {
+    vi.setSystemTime(new Date(date + 'T12:00Z'));
+    let game = beginAttempt(mode, puzzle!);
+    while (game.phase === 'playing') {
+      const [from, position] = hintFor(game.board)!;
+      game = gameReducer(game, { type: 'drag', from, position });
+    }
+    syncProgress(game, false, () => {});
+  };
+  const zen = 'v3-4x4-0a5a30a8e06f1f7a5cd8f5a0-c-7';
+  try {
+    for (const { puzzle } of chapters[0]!.levels.slice(0, 6))
+      record('Classic', puzzle, '2026-12-22');
+    record('Zen', parsePuzzle(zen), '2027-01-05');
+    location.hash = '#me/gallery';
+    const view = render(<App />);
+    const names = () =>
+      within(screen.getByRole('region', { name: 'Gallery' }))
+        .getAllByRole('link')
+        .map((link) => link.textContent);
+    expect(names()).toHaveLength(7);
+    const name = names()[0]!;
+    expect(name).toMatch(/^\w+ to \w+$/);
+    const choose = (label: string, value: string) =>
+      fireEvent.change(screen.getByLabelText(label), { target: { value } });
+    choose('Color', 'Green');
+    expect(names()).toContain(name);
+    choose('Date', '2026-12');
+    expect(names()).not.toContain(name);
+    choose('Color', '');
+    expect(names()).toHaveLength(6);
+    expect(screen.getByText('6 of 7 pieces')).toBeVisible();
+    fireEvent.click(screen.getByRole('radio', { name: 'Zen' }));
+    expect(screen.getByText('0 of 7 pieces')).toBeVisible();
+    choose('Date', '');
+    expect(names()).toEqual([name]);
+    view.unmount();
+    location.hash = '#me/gallery/' + zen;
+    render(<App />);
+    fireEvent.change(screen.getByRole('textbox', { name: 'Name' }), {
+      target: { value: 'Campfire' },
+    });
+    expect(screen.getByRole('dialog', { name: 'Campfire' })).toBeInTheDocument();
+    expect(names()).toContain('Campfire');
+    const file = readProgress(exportProgress()!) as Record<string, unknown>;
+    expect(file['gradient-game.name.v1.' + zen]).toBe('Campfire');
+    // Without a name of its own it goes by its colors again.
+    fireEvent.change(screen.getByRole('textbox', { name: 'Name' }), { target: { value: ' ' } });
+    expect(names()).toContain(name);
+  } finally {
+    vi.useRealTimers();
+    history.replaceState(null, '', '/');
+  }
+});
+
+test('a new player restores one tiny gradient first, and only once', () => {
+  localStorage.clear();
+  vi.useFakeTimers();
+  try {
+    const { unmount } = render(<App />);
+    const tiles = boardTiles();
+    expect(tiles).toHaveLength(9);
+    expect(screen.queryByText('Start Zen')).toBeNull();
+    // A wrong swap may be taken back like any other.
+    for (const tile of [3, 5, 5, 3, 1, 4]) fireEvent.click(tiles[tile]!);
+    expect(screen.getByText('That is the whole game.')).toBeVisible();
+    act(() => vi.advanceTimersByTime(1100));
+    expect(find('Start Daily')).toHaveFocus();
+    unmount();
+    render(<App />);
+    expect(find('Start Daily')).toBeVisible();
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+test('Redo repeats undone swaps until a new swap, and locked tiles only shake', () => {
+  render(<App />);
+  const { tiles } = begin('Classic');
+  const colors = () => tiles.map((tile) => tile.style.backgroundColor);
+  const click = (name: string) => fireEvent.click(screen.getByText(name));
+  const opening = colors();
+  expect(screen.getByText('Redo')).toBeDisabled();
+  for (const tile of [1, 2, 4, 5]) fireEvent.click(tiles[tile]!);
+  const swapped = colors();
+  click('Undo');
+  click('Undo');
+  expect(colors()).toEqual(opening);
+  click('Redo');
+  click('Redo');
+  expect(colors()).toEqual(swapped);
+  expect(screen.getByText('Total moves: 2')).toBeInTheDocument();
+  expect(screen.getByText('Redo')).toBeDisabled();
+  click('Undo');
+  for (const tile of [6, 7]) fireEvent.click(tiles[tile]!);
+  expect(screen.getByText('Redo')).toBeDisabled();
+  fireEvent.click(tiles[0]!);
+  expect(tiles[0]).toHaveAttribute('data-shake');
+  expect(tiles[0]).toHaveAttribute('aria-pressed', 'false');
+});
+
+test('the screen stays on during a game and may turn off after it', async () => {
+  const release = vi.fn().mockResolvedValue(undefined);
+  const request = vi.fn().mockResolvedValue({ release });
+  const mock = Object.create(navigator);
+  Object.defineProperty(mock, 'wakeLock', { value: { request } });
+  vi.stubGlobal('navigator', mock);
+  try {
+    render(<App />);
+    expect(request).not.toHaveBeenCalled();
+    begin('Classic');
+    await act(async () => {});
+    expect(request).toHaveBeenCalled();
+    fireEvent.click(screen.getByText('Back to start'));
+    await act(async () => {});
+    expect(release).toHaveBeenCalledTimes(request.mock.calls.length);
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
+test('a filter ends with its controls', () => {
+  const solve = (mode: 'Classic' | 'Zen', puzzle: ReturnType<typeof parsePuzzle>) => {
+    let game = beginAttempt(mode, puzzle!);
+    while (game.phase === 'playing') {
+      const [from, position] = hintFor(game.board)!;
+      game = gameReducer(game, { type: 'drag', from, position });
+    }
+    syncProgress(game, false, () => {});
+    localStorage.setItem('gradient-game.favorite.v1.' + puzzle!.id, 'true');
+  };
+  const zen = 'v3-4x4-0a5a30a8e06f1f7a5cd8f5a0-c-7';
+  for (const { puzzle } of chapters[0]!.levels.slice(0, 6)) solve('Classic', puzzle);
+  solve('Zen', parsePuzzle(zen));
+  location.hash = '#me/favorites';
+  try {
+    render(<App />);
+    const favorites = within(screen.getByRole('region', { name: 'Favorites' }));
+    fireEvent.click(favorites.getByRole('radio', { name: 'Zen' }));
+    expect(favorites.getAllByRole('link')).toHaveLength(1);
+    const key = 'gradient-game.favorite.v1.' + zen;
+    localStorage.removeItem(key);
+    fireEvent(window, new StorageEvent('storage', { key }));
+    expect(favorites.queryByRole('radio')).toBeNull();
+    expect(favorites.getAllByRole('link')).toHaveLength(6);
+  } finally {
+    history.replaceState(null, '', '/');
+  }
+});
+
+test('the first gradient stays away from anyone who already plays', () => {
+  localStorage.clear();
+  location.hash = '#classic';
+  try {
+    render(<App />);
+    fireEvent.click(screen.getByRole('button', { name: /^Early Haze/ }));
+    const tiles = boardTiles();
+    fireEvent.click(tiles[1]!);
+    fireEvent.click(tiles[2]!);
+    fireEvent.click(screen.getByText('Back to start'));
+    expect(find('Start Daily')).toBeVisible();
+  } finally {
+    history.replaceState(null, '', '/');
+  }
+});
+
+test('the first gradient does not come back when nothing can be stored', () => {
+  localStorage.clear();
+  const full = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+    throw Error('full');
+  });
+  try {
+    render(<App />);
+    expect(find('Start Daily')).toBeVisible();
+  } finally {
+    full.mockRestore();
   }
 });

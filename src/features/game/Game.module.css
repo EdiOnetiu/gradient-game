@@ -520,7 +520,6 @@ body {
   border-radius: 10px;
 }
 .sheet p,
-.cost,
 .finish p {
   color: var(--muted);
   margin: 8px 0;
@@ -625,6 +624,50 @@ body {
   margin: var(--gap) auto 0;
   scroll-margin-block: 12px;
   font-variant-numeric: tabular-nums;
+}
+.intro {
+  display: grid;
+  justify-items: center;
+  gap: 24px;
+  padding-top: clamp(16px, 8svh, 72px);
+}
+.intro > p {
+  margin: 0;
+  max-width: 22rem;
+  font-size: 1.25rem;
+  text-wrap: balance;
+}
+.intro > div {
+  max-width: min(15rem, 42svh);
+}
+.skip {
+  min-height: 48px;
+  padding: 8px 20px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.skip:focus-visible {
+  outline: 3px solid var(--accent);
+}
+/* Keeps the place of a part that has nothing yet. */
+.empty {
+  margin: 0;
+  padding: 20px 16px;
+  border: 1px dashed var(--edge);
+  border-radius: 16px;
+  color: var(--muted);
+}
+.empty a {
+  display: inline-block;
+  padding-block: 12px;
+  color: var(--ink);
+  font-weight: 600;
 }
 .victory strong,
 [data-mode='Zen'] .victory {
@@ -763,10 +806,18 @@ body {
   max-width: clamp(284px, 100svh - 17rem, 36rem);
 }
 [data-phase='playing'] .panel > .controls {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 [data-phase='playing'] .panel > .controls button {
-  padding-inline: 6px;
+  padding-inline: 4px;
+}
+/* Four in a row leave a phone no room for the word beside its icon. */
+@container (max-width: 26rem) {
+  [data-phase='playing'] .panel > .controls button {
+    flex-direction: column;
+    gap: 2px;
+    padding-block: 8px 6px;
+  }
 }
 
 .difficulty {
@@ -1087,13 +1138,30 @@ body {
 .badges :is(.picture, .unearned) {
   box-sizing: border-box;
   width: 100%;
-  max-width: 72px;
+  max-width: 5.6em;
   aspect-ratio: 1;
   border-radius: 12px;
 }
 .unearned {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 6px;
+  padding: 4px;
   border: 2px dashed var(--muted);
   background: var(--panel);
+  color: var(--ink);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+/* A thin line that fills up to the first step. */
+.unearned > span {
+  width: 70%;
+  height: 5px;
+  border: 1px solid var(--muted);
+  border-radius: 3px;
+  background: linear-gradient(var(--ink) 0 0) no-repeat 0 / calc(100% * var(--far));
+  forced-color-adjust: none;
 }
 .steps {
   display: flex;
@@ -1231,6 +1299,28 @@ body {
   color: inherit;
   font-weight: 600;
 }
+.filter {
+  display: grid;
+  gap: 12px;
+  margin-block: var(--gap);
+}
+.filter .difficulty {
+  grid-template-columns: repeat(auto-fit, minmax(4.2em, 1fr));
+  width: 100%;
+  box-sizing: border-box;
+}
+.filter .difficulty span {
+  min-height: 44px;
+  font-size: 0.9375rem;
+}
+.filter > div {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5em), 1fr));
+  gap: 12px;
+}
+.filter p {
+  margin: 0;
+}
 .gallery {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(max(33.3% - 8px, 5.8em), 1fr));
@@ -1325,6 +1415,8 @@ body {
   gap: 8px;
   margin-top: 8px;
 }
+
+.filter select,
 .birthday select {
   min-height: 44px;
   max-width: 100%;
@@ -1457,6 +1549,9 @@ body {
   forced-color-adjust: none;
 }
 
+.grid:has([aria-pressed='true']) {
+  overflow: visible;
+}
 .grid button[data-hidden] {
   background: var(--panel);
   border: 1px solid var(--edge);
@@ -1529,6 +1624,22 @@ body {
   outline: 2px solid black;
   outline-offset: -5px;
   box-shadow: inset 0 0 0 5px white;
+}
+/* The picked tile lies above the others. The two thin lines show on any color. */
+.grid button[aria-pressed='true'] {
+  position: relative;
+  z-index: 2;
+  scale: 1.1;
+  outline: 2px solid #171625;
+  outline-offset: 0;
+  box-shadow:
+    0 0 0 4px white,
+    0 6px 14px 4px #0007;
+}
+/* The focus ring moves outside the picked look. */
+.grid button[aria-pressed='true']:focus-visible {
+  outline-width: 3px;
+  outline-offset: 1px;
 }
 
 .controls {
@@ -1709,6 +1820,20 @@ body {
     animation: glide 300ms ease-in-out;
   }
 
+  .grid button {
+    transition: scale 140ms ease-out;
+  }
+
+  .grid button[data-shake] {
+    animation: shake 260ms ease-in-out;
+  }
+
+  /* A pressed button gives way a little. */
+  [data-reduced='false']
+    :is(.controls :is(button, a), .actions button, .skip):active:not(:disabled) {
+    scale: 0.97;
+  }
+
   .grid[data-solved='true'] {
     animation: settle 420ms ease-out;
   }
@@ -1746,6 +1871,15 @@ body {
   }
 }
 
+@keyframes shake {
+  25% {
+    translate: -3px 0;
+  }
+  75% {
+    translate: 3px 0;
+  }
+}
+
 @keyframes turn {
   from {
     transform: perspective(60rem) rotateY(80deg);
@@ -1768,8 +1902,11 @@ body {
   }
 }
 
-[data-reduced='true'] :is(.grid, .turn, .victory, .sheet[open]) {
+[data-reduced='true'] :is(.grid, .grid button, .turn, .victory, .sheet[open]) {
   animation: none;
+}
+[data-reduced='true'] .grid button {
+  transition: none;
 }
 [data-reduced='true'] .sheet [role='switch']::before {
   transition: none;

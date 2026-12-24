@@ -25,6 +25,14 @@ interface BoardProps {
   firstMovable: Ref<HTMLButtonElement>;
 }
 
+// A locked tile answers a tap. The style sheet leaves it still where motion is reduced.
+function shake(tile: HTMLElement) {
+  delete tile.dataset.shake;
+  // Reading the layout lets the same animation start again.
+  void tile.offsetWidth;
+  tile.dataset.shake = '';
+}
+
 // Rows of four, so that up to eight can be counted on a small tile.
 export function Marks({ dots, bars }: { dots: number; bars: number }) {
   const x = (i: number) => 3 + (i % 4) * 6;
@@ -268,6 +276,7 @@ export default function Board({
                   onClick={(event) => {
                     if (event.detail && skipClick.current) return;
                     if (!disabled) onSelect(position);
+                    else if (locked && phase === 'playing') shake(event.currentTarget);
                   }}
                 >
                   {drag?.from === position ? (
@@ -279,10 +288,10 @@ export default function Board({
                       {face}
                     </span>
                   )}
-                  {phase !== 'won' && (locked || selected === position) && (
+                  {phase !== 'won' && locked && (
                     <svg
-                      className={locked && !patterns ? styles.lock : undefined}
-                      data-color={locked ? lockColor(color) : undefined}
+                      className={patterns ? undefined : styles.lock}
+                      data-color={lockColor(color)}
                       aria-hidden="true"
                       viewBox="0 0 24 24"
                       fill="none"
@@ -291,14 +300,8 @@ export default function Board({
                       strokeLinecap="round"
                       strokeLinejoin="round"
                     >
-                      {locked ? (
-                        <>
-                          <rect width="18" height="11" x="3" y="11" rx="2" />
-                          <path d="M7 11V7a5 5 0 0 1 10 0v4" />
-                        </>
-                      ) : (
-                        <path d="M20 6 9 17l-5-5" />
-                      )}
+                      <rect width="18" height="11" x="3" y="11" rx="2" />
+                      <path d="M7 11V7a5 5 0 0 1 10 0v4" />
                     </svg>
                   )}
                 </button>
