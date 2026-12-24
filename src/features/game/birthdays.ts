@@ -16,9 +16,11 @@ export const birthdayPuzzle = (month: number, day: number) =>
   parsePuzzle(`v3-5x5-${months[month]![day - 1]}-c-${(month + 1) * 100 + day}`)!;
 export const daysIn = (month: number) => months[month]!.length;
 
-export function birthdayOf(id: string) {
-  const date = Number(id.split('-').at(-1));
-  const [month, day] = [Math.floor(date / 100) - 1, date % 100];
-  if (!months[month]?.[day - 1] || birthdayPuzzle(month, day).id !== id) return undefined;
-  return { name: birthdayName(month, day) };
-}
+const names = new Map(
+  months.flatMap((days, month) =>
+    days.map((corners, i) => [corners, { name: birthdayName(month, i + 1) }]),
+  ),
+);
+// Known by its colors, so it keeps its name after a shuffle.
+export const birthdayOf = (id: string) =>
+  id.startsWith('v3-5x5-') ? names.get(id.split('-')[2]!) : undefined;

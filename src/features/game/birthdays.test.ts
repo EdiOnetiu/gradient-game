@@ -15,13 +15,9 @@ test('all 366 days have a readable gradient of their own', () => {
   expect(birthdayName(1, 29)).toBe('29 February');
 });
 
-test('other puzzles are no birthdays', () => {
+test('a birthday keeps its name after a shuffle, and other puzzles have none', () => {
   const { id } = birthdayPuzzle(2, 3);
-  for (const other of [
-    chapters[0]!.levels[0]!.puzzle.id,
-    id.replace(/3$/, '4'),
-    id.replace(/303$/, '1332'),
-    id.replace(/303$/, '0'),
-  ])
+  expect(birthdayOf(id.replace(/-303$/, '-77'))?.name).toBe('3 March');
+  for (const other of [chapters[0]!.levels[0]!.puzzle.id, id.replace('5x5', '6x6')])
     expect(birthdayOf(other), other).toBeUndefined();
 });
