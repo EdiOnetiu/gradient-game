@@ -1,3 +1,4 @@
+import type { Badge } from './badgeRules';
 import { minimumMoves, classicScore } from './engine/classic';
 import {
   useEffect,
@@ -32,6 +33,7 @@ import {
   records,
   saveAttempt,
   saveFavorite,
+  announceBadges,
   syncProgress,
   watchProgress,
 } from './progress';
@@ -84,6 +86,7 @@ export function useGame() {
   const [summary, setSummary] = useState(() => records(today()));
   // Read after every victory, also for the gallery. The summary keeps the best score from before it.
   const [after, setAfter] = useState(summary);
+  const [earned, setEarned] = useState<readonly Badge[]>([]);
   const date = useSyncExternalStore(watchClock, checkedDay);
   // A device set ahead may have opened a future day before the site was asked.
   const tooEarly = (attempt: Attempt | null) => !!date && (attempt?.puzzle.day ?? '') > date;
@@ -121,7 +124,9 @@ export function useGame() {
   const sync = useEffectEvent(() =>
     syncProgress(game, patterns, (failed) => {
       setSaveFailed(failed);
-      if (phase === 'won') setAfter(records(today()));
+      if (phase !== 'won') return;
+      setAfter(records(today()));
+      setEarned(announceBadges());
     }),
   );
   useEffect(() => sync(), [game]);
@@ -360,6 +365,7 @@ export function useGame() {
     saved,
     summary,
     after,
+    earned,
     entry,
     phase,
     mode,

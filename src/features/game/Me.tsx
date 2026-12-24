@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, useSyncExternalStore, type RefObject } from 'react';
+import Badges from './Badges';
 import Calendar from './Calendar';
 import Gallery, { Opened } from './Gallery';
 import Stats from './Totals';
@@ -11,7 +12,7 @@ function watchHash(report: () => void) {
 }
 
 // The address decides what is shown, so the Back button works. #me is this screen, #me/gallery,
-// #me/favorites, #me/calendar and #me/stats show one part in full, and a puzzle ID at the end opens that gradient.
+// #me/favorites, #me/calendar, #me/stats and #me/badges show one part in full, and a puzzle ID at the end opens that gradient.
 // #classic shows the chapters.
 // Anything else is the game.
 const useHash = () => useSyncExternalStore(watchHash, () => location.hash);
@@ -25,7 +26,7 @@ export default function Me({
   play: Play;
 }) {
   const [, part, id] =
-    useHash().match(/^#me(?:\/(gallery|favorites|calendar|stats))?(?:\/(.*))?$/) ?? [];
+    useHash().match(/^#me(?:\/(gallery|favorites|calendar|stats|badges))?(?:\/(.*))?$/) ?? [];
   const { gallery, favorites } = play.after;
   const marked = gallery.filter(({ puzzle }) => favorites.has(puzzle.id));
   const opened = gallery.find(({ puzzle }) => puzzle.id === id);
@@ -50,6 +51,7 @@ export default function Me({
       )}
       {(!part || part === 'calendar') && <Calendar play={play} full={!!part} />}
       {(!part || part === 'stats') && <Stats summary={play.after} full={!!part} />}
+      {(!part || part === 'badges') && <Badges play={play} full={!!part} />}
       {opened && <Opened key={id} piece={opened} play={play} heading={heading} />}
     </section>
   );

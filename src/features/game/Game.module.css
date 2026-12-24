@@ -887,6 +887,79 @@ body {
 .stats dd {
   font-weight: 600;
 }
+.badges {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.badges button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  height: 100%;
+  padding: 4px 0;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 0.8125rem;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+  hyphens: auto;
+  cursor: pointer;
+}
+.badges button[data-earned='false'] {
+  color: var(--muted);
+}
+.badges :is(.picture, .unearned) {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 72px;
+  aspect-ratio: 1;
+  border-radius: 12px;
+}
+.unearned {
+  border: 2px dashed var(--muted);
+  background: var(--panel);
+}
+.steps {
+  display: flex;
+  gap: 4px;
+  margin-top: auto;
+}
+.steps span {
+  box-sizing: border-box;
+  width: 8px;
+  height: 8px;
+  border: 1px solid currentcolor;
+  border-radius: 50%;
+}
+.steps [data-reached='true'] {
+  background: currentcolor;
+  forced-color-adjust: none;
+}
+.earned {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-weight: 600;
+}
+.earned a {
+  padding-block: 12px;
+  color: inherit;
+}
+.earned svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+}
 .calendar {
   max-width: 26rem;
   margin-inline: auto;

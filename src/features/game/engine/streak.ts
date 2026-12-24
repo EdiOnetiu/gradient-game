@@ -61,5 +61,8 @@ export function streakOf(solves: readonly DailySolve[], today: string) {
     day: dayName(day),
     repaired: repairs.get(weekOf(day)) === day,
   }));
-  return { current, best, repair, run: latest, ended: over === undefined ? null : dayName(over) };
+  const ended = over === undefined ? null : dayName(over);
+  // Only days that continued a streak.
+  const repaired = [...repairs.values()].filter((day) => counted.has(day - 1)).length;
+  return { current, best, repair, run: latest, ended, repaired };
 }

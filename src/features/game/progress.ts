@@ -1,4 +1,5 @@
 import { today } from './clock';
+import { badgesOf, isBadge } from './badgeRules';
 import { dailyOn } from './daily';
 import { isDailyPuzzle, validDay } from './engine/daily';
 import { beginAttempt, modes, type initialState } from './engine/game';
@@ -64,34 +65,67 @@ export function removeOldProgress() {
 
 // The part of a puzzle ID that holds its four colors.
 export const cornersOf = (id: string) => id.split('-')[2]!;
-export type Profile = { name?: string | undefined; corners?: string | undefined };
+// The title is one badge, the shelf up to three.
+export type Profile = {
+  name?: string | undefined;
+  corners?: string | undefined;
+  title?: string | undefined;
+  shelf?: string[] | undefined;
+};
 const profileKey = 'gradient-game.profile.v1';
 export const savedProfile = () => parseProfile(read(profileKey));
 function parseProfile(saved: any): Profile {
-  const { name, corners } = saved ?? {};
+  const { name, corners, title, shelf } = saved ?? {};
+  const chosen = Array.isArray(shelf) ? shelf.filter(isBadge).slice(0, 3) : [];
   return {
     name: typeof name === 'string' ? shortName(name) : undefined,
     corners: /^[0-9a-f]{24}$/.test(corners) ? corners : undefined,
+    title: isBadge(title) ? title : undefined,
+    shelf: chosen.length ? chosen : undefined,
   };
 }
 // Counts an emoji of two code units as one.
 const shortName = (name: string) => [...name].slice(0, 20).join('');
-export function saveProfile({ name = '', corners }: Profile) {
-  return write(profileKey, name.trim() || corners ? { name: shortName(name), corners } : null);
+export function saveProfile({ name = '', corners, title, shelf }: Profile) {
+  const kept = parseProfile({ name: name.trim() && name, corners, title, shelf });
+  return write(profileKey, Object.values(kept).some(Boolean) ? kept : null);
 }
 
 // What has been shown or reached once and must not depend on later solves.
 const seenKey = 'gradient-game.seen.v1';
-export type Seen = { ended?: string | undefined; gradients?: number[] | undefined };
+export type Seen = {
+  ended?: string | undefined;
+  gradients?: number[] | undefined;
+  // The highest step announced of each badge, the newest last.
+  badges?: Record<string, number> | undefined;
+};
 export const savedSeen = () => parseSeen(read(seenKey));
 function parseSeen(saved: any): Seen {
-  const { ended, gradients } = saved ?? {};
+  const { ended, gradients, badges } = saved ?? {};
+  const steps = Object.entries(badges ?? {}).filter(
+    (entry): entry is [string, number] =>
+      isBadge(entry[0]) && [1, 2, 3].includes(entry[1] as number),
+  );
   const known = rewards.map(({ days }) => days);
   return {
     ended: validDay(ended) ? ended : undefined,
     gradients: Array.isArray(gradients) ? known.filter((n) => gradients.includes(n)) : undefined,
+    badges: steps.length ? Object.fromEntries(steps) : undefined,
   };
 }
+// The badges with a step that was never announced. Each is returned once.
+export function announceBadges() {
+  const { badges = {} } = savedSeen();
+  const news = badgesOf(records(today())).filter(({ id, step }) => step > (badges[id] ?? 0));
+  for (const { id, step } of news) {
+    // Moves it to the end.
+    delete badges[id];
+    badges[id] = step;
+  }
+  if (news.length) saveSeen({ badges });
+  return news;
+}
+
 export const saveSeen = (news: Seen) => write(seenKey, { ...savedSeen(), ...news });
 
 const settingsKey = 'gradient-game.preferences';
@@ -147,10 +181,24 @@ function parseSolve(saved: any) {
     alphabet.indexOf(pair.charAt(1)),
   ]);
   if (!replay(game, history, true)) return null;
-  const score = classicScore(minimumMoves(game.board), history.length, undos, hints);
+  const minimum = minimumMoves(game.board);
+  const score = classicScore(minimum, history.length, undos, hints);
   // The number of tiles this solve brought home.
   const home = game.board.filter((tile, i) => tile !== i).length;
-  return { mode: game.mode, puzzle, day, at, late, score, history, hints, home };
+  return {
+    mode: game.mode,
+    puzzle,
+    day,
+    at,
+    late,
+    score,
+    history,
+    minimum,
+    hints,
+    undos,
+    patterns,
+    home,
+  };
 }
 
 function recordSolve(game: Game, patterns: boolean) {
@@ -275,14 +323,14 @@ export function records(today: string) {
     best[puzzle.id] = Math.max(best[puzzle.id] ?? 0, score);
   }
   const last = [...solved.keys()].sort().at(-1);
-  const { current: streak, best: longest, repair, run, ended } = streakOf(daily, today);
+  const { current: streak, best: longest, ...rest } = streakOf(daily, today);
   const { gradients = [] } = savedSeen();
   const reached = rewards.filter(({ days }) => longest >= days || gradients.includes(days));
   const gallery = [...pieces.values()].sort((a, b) => b.at - a.at);
   const favorites = new Set(
     keysWith(favoritePrefix).map((key) => key.slice(favoritePrefix.length)),
   );
-  const streaks = { streak, longest, repair, run, ended, reached };
+  const streaks = { streak, longest, ...rest, reached };
   return { best, solved, last, ...streaks, solves: known, gallery, favorites, since, today };
 }
 
@@ -483,7 +531,7 @@ export function readProgress(content: string): Record<string, unknown> | string 
 export function otherProfile(entries: Record<string, unknown>) {
   const theirs = parseProfile(entries[profileKey]);
   const mine = savedProfile();
-  const same = mine.name === theirs.name && mine.corners === theirs.corners;
+  const same = JSON.stringify(mine) === JSON.stringify(theirs);
   return !entries[profileKey] || text(profileKey) === null || same ? null : theirs;
 }
 
@@ -503,6 +551,8 @@ export function addProgress(entries: Record<string, unknown>, theirProfile: bool
     added.push(key);
   }
   keepGradients(parseSeen(entries[seenKey]).gradients);
+  // The solves of a file bring their badges without a note.
+  announceBadges();
   return added.filter((key) => key.startsWith(solvePrefix)).length;
 }
 

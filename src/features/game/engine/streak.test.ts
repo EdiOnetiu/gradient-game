@@ -22,6 +22,7 @@ test('a day after today is ignored until it arrives', () => {
     repair: null,
     run: [],
     ended: null,
+    repaired: 0,
   });
   expect(streakOf(solves, '2026-12-11').current).toBe(1);
 });

@@ -770,6 +770,46 @@ test('an ended streak is mentioned to someone who plays on every day', () => {
   }
 });
 
+test('a win names new badges once, and a badge can be title and shelf', () => {
+  vi.useFakeTimers({ now: new Date('2026-12-23T12:00Z') });
+  try {
+    const { container, unmount } = render(<App />);
+    fireEvent.click(find('Start Daily'));
+    solve(
+      Array.from(container.querySelectorAll<HTMLButtonElement>('[role=gridcell] button')),
+      dailyOn('2026-12-23')!.puzzle.colors.map((color) => 'rgb(' + color.join(', ') + ')'),
+    );
+    // Perfect Match and Big Picture in one note.
+    expect(screen.getByRole('link', { name: '2 new badge steps' })).toHaveAttribute(
+      'href',
+      '#me/badges',
+    );
+    unmount();
+    history.replaceState(null, '', '/#me/badges');
+    const wall = render(<App />);
+    expect(screen.getByText('2 of 21')).toBeVisible();
+    expect(screen.getAllByRole('button', { name: /^Secret, not earned/ })).toHaveLength(3);
+    fireEvent.click(find(/^Collector, not earned/));
+    expect(screen.getByText('1 of 10 so far.', { exact: false })).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Use as title' })).toBeNull();
+    fireEvent.click(find('Close Collector'));
+    fireEvent.click(find(/^Big Picture, step 1 of 3/));
+    fireEvent.click(find('Use as title'));
+    fireEvent.click(find('Put on shelf'));
+    fireEvent.click(find('Close Big Picture'));
+    wall.unmount();
+    history.replaceState(null, '', '/#me');
+    render(<App />);
+    const shelf = within(screen.getByRole('region', { name: 'Badges' }));
+    expect(shelf.getAllByRole('listitem')).toHaveLength(1);
+    // The title and the shelf.
+    expect(screen.getAllByText('Big Picture')).toHaveLength(2);
+  } finally {
+    history.replaceState(null, '', '/');
+    vi.useRealTimers();
+  }
+});
+
 test('Me shows the main numbers and the stats page all of them', () => {
   vi.useFakeTimers();
   const show = (hash: string) => {

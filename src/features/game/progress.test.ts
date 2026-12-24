@@ -5,6 +5,8 @@ import { dailyOn } from './daily';
 import { beginAttempt, gameReducer, initialState, modes } from './engine/game';
 import { parsePuzzle } from './engine/puzzleId';
 import {
+  announceBadges,
+  savedProfile,
   challengeFromUrl,
   addProgress,
   clearAttempt,
@@ -424,6 +426,7 @@ test('a file brings everything back on an empty device and changes nothing the s
   saveAttempt(gameReducer(beginAttempt('Zen', parsePuzzle(easy)!), { type: 'hint' }));
   localStorage.setItem('gradient-game.solve.v1.9-broken', '{');
   localStorage.setItem('other-site', '1');
+  announceBadges();
   const kept = () => {
     const entries = { ...localStorage };
     delete entries['gradient-game.solve.v1.9-broken'];
@@ -440,6 +443,26 @@ test('a file brings everything back on an empty device and changes nothing the s
   expect(kept()).toEqual(before);
   expect(addProgress(entries, false)).toBe(0);
   expect(kept()).toEqual(before);
+});
+
+test('a badge step is announced once, also after a reload or an import', () => {
+  finish(beginAttempt('Classic', parsePuzzle(easy)!));
+  const names = () => announceBadges().map(({ name }) => name);
+  expect(names()).toEqual(['Perfect Match']);
+  expect(names()).toEqual([]);
+  const file = JSON.parse(exportProgress()!);
+  resetEverything();
+  // A file from before there were badges.
+  delete file.entries['gradient-game.seen.v1'];
+  expect(addProgress(readProgress(JSON.stringify(file)) as Record<string, unknown>, false)).toBe(1);
+  expect(names()).toEqual([]);
+});
+
+test('title and shelf hold known badges only', () => {
+  saveProfile({ title: 'collector', shelf: ['mended', 'nothing', 'regular'] });
+  expect(savedProfile()).toMatchObject({ title: 'collector', shelf: ['mended', 'regular'] });
+  localStorage.setItem('gradient-game.profile.v1', '{"title":"nothing","shelf":7}');
+  expect(Object.values(savedProfile()).some(Boolean)).toBe(false);
 });
 
 test('a file never replaces a game, and the profile only when asked', () => {

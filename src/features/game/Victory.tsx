@@ -1,3 +1,4 @@
+import { Earned } from './Badges';
 import { chapterOf, chapters, isDone, levelAfter, levelOf } from './levels';
 import Favorite from './Favorite';
 import styles from './Game.module.css';
@@ -88,6 +89,7 @@ export default function Victory({ play }: { play: Play }) {
           Back to start
         </button>
       </div>
+      <Earned badges={play.earned} />
       {daily && after.solved.has(dailyDay) && (
         <>
           <Week summary={after} />
