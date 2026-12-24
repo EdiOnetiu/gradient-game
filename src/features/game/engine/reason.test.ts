@@ -21,21 +21,29 @@ test('the reason agrees with the colors on 1,000 random boards', () => {
     const [, which, word, scope] = /^The (\w+) tile is (\w+) than the (.+)\.$/.exec(reason)!;
     const at = hint[which === 'first' ? 0 : 1];
     const [x, y] = [at % width, Math.floor(at / width)];
-    const compared = board.flatMap((id, i) => {
-      const [dx, dy] = [Math.abs((i % width) - x), Math.abs(Math.floor(i / width) - y)];
-      const inside = {
-        'rest of its row': dy === 0 && dx > 0,
-        'rest of its column': dx === 0 && dy > 0,
-        'tiles beside it': dy === 0 && dx === 1,
-        'tiles above and below it': dx === 0 && dy === 1,
-      }[scope!]!;
-      return inside ? [toOklab(colors[id]!)] : [];
-    });
-    expect(compared.length).toBeGreaterThan(1);
+    const compared = (order: readonly number[]) =>
+      order.flatMap((id, i) => {
+        const [dx, dy] = [Math.abs((i % width) - x), Math.abs(Math.floor(i / width) - y)];
+        const inside = {
+          'rest of its row': dy === 0 && dx > 0,
+          'rest of its column': dx === 0 && dy > 0,
+          'tiles beside it': dy === 0 && dx === 1,
+          'tiles above and below it': dx === 0 && dy === 1,
+        }[scope!]!;
+        return inside ? [toOklab(colors[id]!)] : [];
+      });
+    const others = compared(board);
+    expect(others.length).toBeGreaterThan(1);
     const axis = axes[word as keyof typeof axes];
     const sign = ['darker', 'greener', 'bluer'].includes(word!) ? -1 : 1;
-    const own = toOklab(colors[board[at]!]!)[axis]!;
-    for (const other of compared) expect(sign * (own - other[axis]!)).toBeGreaterThan(0.04);
+    const own = toOklab(colors[board[at]!]!);
+    for (const other of others) expect(sign * (own[axis]! - other[axis]!)).toBeGreaterThan(0.04);
+    // The finished gradient has no such difference there.
+    const home = toOklab(colors[at]!)[axis]!;
+    const finished = compared(colors.map((_, i) => i));
+    expect(finished.every((other) => sign * (home - other[axis]!) > 0)).toBe(false);
+    // The word names the color of the tile itself: a violet is never greener.
+    if (axis) expect(sign * own[axis]!).toBeGreaterThan(Math.abs(own[3 - axis]!));
   }
   expect(explained).toBeGreaterThan(700);
 });

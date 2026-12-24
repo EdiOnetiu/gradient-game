@@ -3,20 +3,27 @@ import type { Puzzle } from './puzzleId';
 
 // Differences below this are hard to see.
 const visible = 0.04;
-// Oklab: light to dark, pink to green and yellow to blue.
-const words = [
-  ['lighter', 'darker'],
-  ['pinker', 'greener'],
-  ['yellower', 'bluer'],
-] as const;
+// The Oklab axis and direction of each word. A color word needs a tile of about that hue, in
+// degrees, or a violet among pinks would be called greener.
+const words: readonly [string, axis: number, sign: number, hue?: [number, number]][] = [
+  ['lighter', 0, 1],
+  ['darker', 0, -1],
+  ['pinker', 1, 1, [-30, 15]],
+  ['greener', 1, -1, [136, 165]],
+  ['yellower', 2, 1, [80, 115]],
+  ['bluer', 2, -1, [-135, -75]],
+];
 
-// How the tile stands out from all the others, if it does.
-function difference(tile: Color, others: readonly Color[]) {
-  for (const [axis, [more, less]] of words.entries()) {
-    const values = others.map((color) => color[axis]!);
-    if (tile[axis]! > Math.max(...values) + visible) return more;
-    if (tile[axis]! < Math.min(...values) - visible) return less;
-  }
+// Every way in which the tile stands out from all the others by more than the margin.
+function differences(tile: Color, others: readonly Color[], margin: number) {
+  return words.filter(([, axis, sign]) =>
+    others.every((other) => sign * (tile[axis]! - other[axis]!) > margin),
+  );
+}
+
+function hasHue([, a, b]: Color, from: number, to: number) {
+  const hue = (Math.atan2(b, a) * 180) / Math.PI;
+  return Math.hypot(a, b) > visible && hue >= from && hue <= to;
 }
 
 // Why one of the two hinted tiles looks out of place, read from the colors on the board.
@@ -42,16 +49,18 @@ export function reasonFor(
     for (const [i, at] of hint.entries()) {
       const places = scope[0](at);
       if (places.length < 2) continue;
-      const word = difference(
-        labs[board[at]!]!,
-        places.map((place) => labs[board[place]!]!),
-      );
-      const solved = difference(
+      const tile = labs[board[at]!]!;
+      const solved = differences(
         labs[at]!,
         places.map((place) => labs[place]!),
+        0,
       );
-      if (word && word !== solved)
-        return `The ${i ? 'second' : 'first'} tile is ${word} than ${scope[1]}.`;
+      const word = differences(
+        tile,
+        places.map((place) => labs[board[place]!]!),
+        visible,
+      ).find((one) => !solved.includes(one) && (!one[3] || hasHue(tile, ...one[3])));
+      if (word) return `The ${i ? 'second' : 'first'} tile is ${word[0]} than ${scope[1]}.`;
     }
   return null;
 }
