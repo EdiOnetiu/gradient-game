@@ -129,6 +129,13 @@ body {
   max-width: 68%;
   margin-inline: auto;
 }
+/* Sundays and a solved Daily say more, so the board makes room for Classic and Zen. */
+.daily:has([data-hidden]) > [role='grid'] {
+  max-width: 56%;
+}
+.daily > [data-solved='true'] {
+  max-width: 38%;
+}
 .daily > .controls {
   grid-auto-rows: auto;
   margin-top: 12px;
@@ -168,7 +175,7 @@ body {
   gap: 0;
 }
 /* The link brings its own space. */
-.cards :is(.daily, .row):has(> .controls > .quiet:last-child) {
+.cards :is(.daily, .row):has(> .controls:last-child > .quiet:last-child) {
   padding-bottom: 0;
 }
 .daily > .controls:has(> .quiet) {

@@ -126,7 +126,7 @@ export default function Start({ play, children }: { play: Play; children: ReactN
           <button
             id={savedToday ? undefined : cardButton('Daily')}
             aria-describedby={completedDaily ? 'completion' : streak ? 'about-Daily' : undefined}
-            className={savedToday ? styles.quiet : styles.start}
+            className={savedToday || completedDaily ? styles.quiet : styles.start}
             disabled={noDaily}
             onClick={(e) => request('start', e.currentTarget, 'Daily')}
           >

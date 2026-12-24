@@ -681,7 +681,7 @@ test('a solved Daily shows the week and offers the one day that saves the streak
     click('Back to start');
     expect(days()).toEqual(week);
     expect(screen.getAllByRole('listitem')[2]).toHaveAttribute('aria-current', 'date');
-    expect(screen.getByText('Best: 1000/1000')).toBeVisible();
+    expect(screen.getByText('Best: 1000')).toBeVisible();
     const link = screen.getByRole('link', { name: 'Solve 22 December to keep your 6-day streak' });
     expect(link).toHaveAttribute('href', '?daily=2026-12-22');
     unmount();

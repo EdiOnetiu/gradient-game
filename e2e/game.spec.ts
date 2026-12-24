@@ -352,10 +352,12 @@ for (const [mode, level, size] of [
       await page.reload();
       await expect(replay).toBeVisible();
       await expect(page.getByRole('grid')).toHaveCSS('gap', '0px');
-      await expect(page.getByText('Best: 1000/1000')).toBeVisible();
+      await expect(page.getByText('Best: 1000')).toBeVisible();
       await expect(page.getByRole('region', { name: 'Your week' })).toContainText(
         'Monday 21 December, solved',
       );
+      await page.setViewportSize({ width: 360, height: 672 });
+      await expect(page.getByRole('button', { name: 'Start Zen' })).toBeInViewport({ ratio: 1 });
       await page.setViewportSize({ width: 320, height: 640 });
       await page.addStyleTag({ content: 'html {font-size: 200%}' });
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);

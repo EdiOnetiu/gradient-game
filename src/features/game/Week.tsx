@@ -31,7 +31,7 @@ export default function Week({ summary }: { summary: Summary }) {
     <section aria-label="Your week">
       <p id="completion" className={styles.completion}>
         {done && 'Completed today'} <small>Streak: {streak}</small>{' '}
-        {done && <small>Best: {best[done.id]}/1000</small>}
+        {done && <small>Best: {best[done.id]}</small>}
       </p>
       <ol className={styles.week}>
         {weekOf(today).map((day) => {
