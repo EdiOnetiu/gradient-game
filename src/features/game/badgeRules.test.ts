@@ -1,7 +1,9 @@
 import { expect, test, vi } from 'vitest';
 import { badgesOf, type BadgeSummary } from './badgeRules';
 import { dailyOn, firstDay, specialDays } from './daily';
+import { hintFor, minimumMoves } from './engine/classic';
 import { addDays } from './engine/daily';
+import { beginAttempt, gameReducer } from './engine/game';
 import { parsePuzzle } from './engine/puzzleId';
 import { chapters } from './levels';
 import { rewards } from './rewards';
@@ -16,11 +18,13 @@ vi.mock('./daily', async (original) => {
 type Solve = BadgeSummary['solves'][number];
 
 let clock = 0;
+// Away from the night, which has its own badge.
+const noon = new Date(2026, 0, 1, 12).getTime();
 const solve = (news: Partial<Solve> = {}): Solve => ({
   mode: 'Classic',
   puzzle: parsePuzzle(`v3-4x4-35236fda346627c1c9ffd572-c-${clock++}`)!,
   day: undefined,
-  at: clock,
+  at: noon + clock,
   late: false,
   score: 1000,
   history: [[0, 1]],
@@ -76,6 +80,16 @@ const cases: Record<string, [steps: number[], make: (n: number) => Solve[]]> = {
   ],
   'old-friend': [[5], (n) => [...many(n, () => solve({ puzzle: shapeOnce })), solve()]],
   'same-time-next-year': [[2], (n) => many(n, (i) => daily(`${2027 + i}-03-04`))],
+  'whole-weekend': [
+    [1, 5, 20],
+    // A Saturday alone, and a Sunday solved later, do not count.
+    (n) => [
+      ...many(n, (i) => [daily(nth(7 * i + 5)), daily(nth(7 * i + 6))]).flat(),
+      daily(nth(7 * 30 + 5)),
+      daily(nth(7 * 30 + 6), true),
+    ],
+  ],
+  'way-home': [[500, 2500, 10000], (n) => [solve({ home: n - 1 }), solve({ home: 1 })]],
   'the-long-way': [
     [3],
     (n) => [solve({ minimum: 2, history: many(2 * n, (): [number, number] => [0, 1]) })],
@@ -128,6 +142,53 @@ test('chapters count once their last level is solved', () => {
   });
 });
 
+test('Classic counts perfect levels and the later chapters', () => {
+  const levels = chapters.flatMap((chapter) => chapter.levels.map(({ puzzle }) => puzzle.id));
+  const best = (count: number, last = 1000) =>
+    Object.fromEntries(levels.slice(0, count).map((id, i) => [id, i === count - 1 ? last : 1000]));
+  [12, 36, 72].forEach((needed, i) => {
+    expect(stepOf('star-collector', [], { best: best(needed, 999) })).toBe(i);
+    expect(stepOf('star-collector', [], { best: best(needed) })).toBe(i + 1);
+  });
+  [48, 60, 72].forEach((needed, i) => {
+    expect(stepOf('grand-tour', [], { best: best(needed - 1) })).toBe(i);
+    expect(stepOf('grand-tour', [], { best: best(needed, 1) })).toBe(i + 1);
+  });
+});
+
+test('three secrets look at the hour, the extra swaps and the sizes of a day', () => {
+  const at = (hour: number, day = 5) => new Date(2027, 2, day, hour).getTime();
+  expect(stepOf('night-owl', [solve({ at: at(4) }), solve({ at: at(23) })])).toBe(0);
+  expect(stepOf('night-owl', [solve({ at: at(0) })])).toBe(1);
+  const swaps = (count: number) => many(count, (): [number, number] => [0, 1]);
+  const close = { score: 900, minimum: 3, history: swaps(5) };
+  expect(stepOf('so-close', [solve(close)])).toBe(1);
+  for (const news of [{ history: swaps(3) }, { history: swaps(7) }, { hints: 1 }, { undos: 1 }])
+    expect(stepOf('so-close', [solve({ ...close, ...news })])).toBe(0);
+  expect(stepOf('so-close', [solve({ ...close, mode: 'Zen' })])).toBe(0);
+  const day = sizes.map((size, i) => solve({ puzzle: shape(size), at: at(8 + i) }));
+  expect(stepOf('full-palette', day)).toBe(1);
+  expect(stepOf('full-palette', [...day.slice(1), { ...day[0]!, at: at(8, 6) }])).toBe(0);
+});
+
+test('a real game with two extra swaps comes so close', () => {
+  const played = (extra: number) => {
+    let game = beginAttempt('Classic', shape('4x4'));
+    const minimum = minimumMoves(game.board);
+    // Tiles 1 and 2 trade places without use.
+    for (let i = 0; i < extra; i++)
+      game = gameReducer(game, { type: 'drag', from: 1, position: 2 });
+    while (game.phase === 'playing') {
+      const [from, position] = hintFor(game.board)!;
+      game = gameReducer(game, { type: 'drag', from, position });
+    }
+    return solve({ ...game, minimum, history: game.history as Solve['history'] });
+  };
+  expect(stepOf('so-close', [played(0)])).toBe(0);
+  expect(stepOf('so-close', [played(2)])).toBe(1);
+  expect(stepOf('so-close', [played(4)])).toBe(0);
+});
+
 test('hues count from the corners, and the game has all twelve', () => {
   const reached = (solves: Solve[]) =>
     badgesOf({ solves, best: {}, longest: 0, repaired: 0 }).find(
@@ -146,10 +207,10 @@ test('hues count from the corners, and the game has all twelve', () => {
     expect(step).toBe([6, 9, 12].filter((needed) => count >= needed).length);
 });
 
-test('there are 21 badges, three of them secret, and Zen never counts as scored', () => {
+test('there are 28 badges, six of them secret and last, and Zen never counts as scored', () => {
   const badges = badgesOf({ solves: [solve({ mode: 'Zen' })], best: {}, longest: 0, repaired: 0 });
-  expect(badges).toHaveLength(21);
-  expect(badges.filter(({ secret }) => secret)).toHaveLength(3);
+  expect(badges).toHaveLength(28);
+  expect(badges.map(({ secret }) => secret).lastIndexOf(false)).toBe(21);
   expect(badges.filter(({ step }) => step)).toEqual([]);
-  expect(new Set(badges.map(({ corners }) => corners)).size).toBe(21);
+  expect(new Set(badges.map(({ corners }) => corners)).size).toBe(28);
 });

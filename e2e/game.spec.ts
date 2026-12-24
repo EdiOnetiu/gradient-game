@@ -29,7 +29,7 @@ function perfectSolve(id: string, minutes: number) {
     game = gameReducer(game, { type: 'drag', from, position });
   }
   const swaps = game.history.map(([a, b]) => alphabet.charAt(a) + alphabet.charAt(b)).join('');
-  const at = Date.UTC(2026, 0, 1) + minutes * 60_000;
+  const at = Date.UTC(2026, 0, 1, 12) + minutes * 60_000;
   return { id, mode: 'Classic', at, swaps, hints: 0, undos: 0, patterns: false };
 }
 
@@ -1414,7 +1414,7 @@ test('stats and badges fit a narrow screen and a badge opens by keyboard', async
   await page.reload();
   await expect(page.getByRole('region', { name: 'Stats' })).toContainText('1 gradient solved');
   await page.goto('./#me/badges');
-  await expect(page.getByText('1 of 21')).toBeVisible();
+  await expect(page.getByText('1 of 28')).toBeVisible();
   const badge = page.getByRole('button', { name: /^Perfect Match, step 1 of 3/ });
   await badge.focus();
   await page.keyboard.press('Enter');

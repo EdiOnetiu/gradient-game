@@ -783,8 +783,8 @@ test('a win names new badges once, and a badge can be title and shelf', () => {
     unmount();
     history.replaceState(null, '', '/#me/badges');
     const wall = render(<App />);
-    expect(screen.getByText('2 of 21')).toBeVisible();
-    expect(screen.getAllByRole('button', { name: /^Secret, not earned/ })).toHaveLength(3);
+    expect(screen.getByText('2 of 28')).toBeVisible();
+    expect(screen.getAllByRole('button', { name: /^Secret, not earned/ })).toHaveLength(6);
     fireEvent.click(find(/^Collector, not earned/));
     expect(screen.getByText('1 of 10 so far.', { exact: false })).toBeVisible();
     expect(screen.queryByRole('button', { name: 'Use as title' })).toBeNull();
