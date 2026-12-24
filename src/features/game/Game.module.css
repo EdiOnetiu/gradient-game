@@ -1131,7 +1131,7 @@ body {
 }
 .gallery {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(max(33.3% - 8px, 6.4em), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(max(33.3% - 8px, 5.8em), 1fr));
   gap: 16px 12px;
   margin: 0;
   padding: 0;
@@ -1163,8 +1163,8 @@ body {
   display: flex;
   flex-wrap: wrap;
 }
-.gallery:has(> p) li {
-  flex: 0 0 max(33.3% - 8px, 6.4em);
+.gallery:has(> p) > :not(p) {
+  flex: 0 0 max(33.3% - 8px, 5.8em);
 }
 .gallery > p {
   flex: 1 1 7em;
