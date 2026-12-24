@@ -1014,8 +1014,7 @@ test('solve with patterns alone and respect the motion preference', async ({ pag
   const tiles = grid.getByRole('button');
   const settings = page.getByRole('button', { name: 'Settings', exact: true });
   await settings.click();
-  const group = page.getByRole('group', { name: 'Show tile patterns' });
-  const toggle = group.getByRole('radio', { name: 'On', exact: true });
+  const toggle = page.getByRole('switch', { name: 'Show tile patterns' });
   await expect(toggle).not.toBeChecked();
   await toggle.check();
   await page.keyboard.press('Escape');
@@ -1037,7 +1036,7 @@ test('solve with patterns alone and respect the motion preference', async ({ pag
     expect(animation === 'none').toBe(hasTouch);
   }
   await settings.click();
-  await group.getByRole('radio', { name: 'Off', exact: true }).check();
+  await toggle.uncheck();
   await page.keyboard.press('Escape');
   await expect(tiles.first()).not.toHaveAccessibleName(/dot/);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
@@ -1245,9 +1244,10 @@ test('theme, pattern and motion preferences survive reload and Help returns focu
   const lesson = page.locator('details[open]');
   await expect(lesson.locator('span').nth(9).locator('circle')).toHaveCount(2);
   await expect(lesson.locator('span').nth(9).locator('rect')).toHaveCount(3);
-  await page.getByRole('radio', { name: 'Off', exact: true }).focus();
-  await page.keyboard.press('ArrowRight');
-  await expect(page.getByRole('radio', { name: 'On', exact: true })).toBeChecked();
+  const patterns = page.getByRole('switch', { name: 'Show tile patterns' });
+  await patterns.focus();
+  await page.keyboard.press('Space');
+  await expect(patterns).toBeChecked();
   await page.reload();
   await expect(button('Theme: dark. Switch to system')).toBeVisible();
   await expect(page.getByRole('grid').getByRole('button').first()).toHaveAccessibleName(
@@ -1335,4 +1335,35 @@ test('stats and badges fit a narrow screen and a badge opens by keyboard', async
   await expect(badge).toBeFocused();
   await page.addStyleTag({ content: 'html {font-size: 200%}' });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
+
+test('a sheet closes when pulled down or when tapped outside', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 700 });
+  await page.goto('./');
+  const settings = page.getByRole('button', { name: 'Settings', exact: true });
+  const sheet = page.getByRole('dialog', { name: 'Settings' });
+  const pull = async (distance: number, steps: number) => {
+    // The opening animation moves the title.
+    await sheet.evaluate((node) => Promise.all(node.getAnimations().map((one) => one.finished)));
+    const box = (await sheet.getByRole('heading', { name: 'Settings' }).boundingBox())!;
+    await page.mouse.move(box.x + 20, box.y + 10);
+    await page.mouse.down();
+    await page.mouse.move(box.x + 20, box.y + 10 + distance, { steps });
+    // Slow enough not to count as a flick.
+    await page.waitForTimeout(400);
+    await page.mouse.up();
+  };
+  await settings.click();
+  await pull(40, 4);
+  await expect(sheet).toBeVisible();
+  await expect(sheet).toHaveCSS('translate', 'none');
+  await pull(200, 4);
+  await expect(sheet).toBeHidden();
+  await settings.click();
+  await page.mouse.click(195, 10);
+  await expect(sheet).toBeHidden();
+  // A press on the sheet itself does nothing.
+  await settings.click();
+  await sheet.getByText('Appearance').click();
+  await expect(sheet).toBeVisible();
 });

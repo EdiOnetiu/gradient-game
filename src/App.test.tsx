@@ -221,11 +221,7 @@ test('solving announces the final count, records each victory once and stays ins
     expect(status).toHaveTextContent(`Solved in ${moves} moves!`);
     expect(status).toHaveTextContent('Score: 1000/1000');
     expect(screen.getAllByText(/Solved in/)).toHaveLength(1);
-    fireEvent.click(
-      within(
-        screen.getByRole('group', { name: 'Show tile patterns', hidden: true }),
-      ).getByLabelText(attempt === 0 ? 'On' : 'Off'),
-    );
+    fireEvent.click(screen.getByRole('switch', { name: 'Show tile patterns', hidden: true }));
     expect(solves()).toHaveLength(attempt + 1);
     expect(solves()[attempt].patterns).toBe(attempt === 1);
     expect(screen.queryByText(/Total moves:/)).not.toBeInTheDocument();

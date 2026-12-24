@@ -1,7 +1,7 @@
 import styles from './Game.module.css';
 import Icon from './Icon';
 import Share from './Share';
-import { Sheet } from './Tools';
+import { Sheet } from './Sheet';
 import type { Play } from './useGame';
 
 export function Counts({ play }: { play: Play }) {
