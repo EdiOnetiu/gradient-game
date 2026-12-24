@@ -134,7 +134,7 @@ export default function Tools({
           <summary>Local saves</summary>
           <p>
             This browser keeps one unfinished game per mode, your solved puzzles and preferences.
-            Clearing site data removes them. Resetting or solving clears that game.
+            Clearing site data removes them. Solving clears that game.
           </p>
         </details>
       </Sheet>
@@ -168,6 +168,20 @@ export default function Tools({
           ))}
         </div>
         <p>Swap 3 and 2 to put the middle colors in order.</p>
+        <details>
+          <summary>Daily, Classic and Zen</summary>
+          <dl>
+            <dt>Daily</dt>
+            <dd>
+              One new puzzle for everyone each day at midnight UTC, scored like Classic. On Sundays
+              you see only the corners until you start.
+            </dd>
+            <dt>Classic</dt>
+            <dd>Use fewer swaps to score up to 1,000 points.</dd>
+            <dt>Zen</dt>
+            <dd>Play at your own pace without a score or move counter.</dd>
+          </dl>
+        </details>
         {!zen && (
           <details>
             <summary>How scoring works</summary>
@@ -191,10 +205,10 @@ export default function Tools({
           </dl>
         </details>
         <details>
-          <summary>Restart, shuffle or reset?</summary>
+          <summary>Restart or shuffle?</summary>
           <p>
             Restart repeats the opening. Shuffle draws another puzzle outside Daily. Back to start
-            keeps your game on its card. Reset gives it up.
+            keeps your game.
           </p>
         </details>
       </Sheet>

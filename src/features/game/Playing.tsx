@@ -50,10 +50,6 @@ export default function Playing({ play }: { play: Play }) {
             <Icon name="home" />
             Back to start
           </button>
-          <button onClick={(e) => request('reset', e.currentTarget)}>
-            <Icon name="close" />
-            Reset game
-          </button>
         </div>
         <Share game={game} score={score} />
       </Sheet>

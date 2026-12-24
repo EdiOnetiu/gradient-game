@@ -51,7 +51,7 @@ export function label(game: Attempt) {
   return day ?? (game.mode === 'Shared' ? undefined : level?.[1]) ?? dimensions(game);
 }
 
-type DiscardAction = 'challenge' | 'start' | 'restart' | 'shuffle' | 'reset' | 'leave';
+type DiscardAction = 'challenge' | 'start' | 'restart' | 'shuffle' | 'leave' | 'remove';
 
 // The main button on the start screen for a mode takes the focus after leaving its game.
 export const cardButton = (mode: Mode) => 'play-' + mode;
@@ -143,7 +143,7 @@ export function useGame() {
     } else if (focusAfter.current === 'board') firstMovable.current?.focus();
     else if (typeof focusAfter.current === 'string') {
       const card = document.getElementById(cardButton(focusAfter.current));
-      // A shared puzzle that was given up has no card.
+      // A removed shared puzzle has no card.
       (card ?? document.getElementById(cardButton('Daily')))?.focus();
     } else focusAfter.current?.focus();
     focusAfter.current = null;
@@ -154,7 +154,7 @@ export function useGame() {
     // Leaving keeps the moves on the board.
     const loses = played && action !== 'leave';
     let replaces = false;
-    if (action !== 'reset' && (action !== 'leave' || played)) {
+    if (action !== 'leave' || played) {
       // Another tab may have saved or finished a game in this mode since this page read it.
       if (phase === 'preview') setSaved(loadAttempts());
       replaces = movesAtRisk(target, phase === 'preview') > 0;
@@ -189,10 +189,17 @@ export function useGame() {
     confirm.current?.close();
     more.current?.close();
     setPending(null);
-    const leaves = action === 'reset' || action === 'leave';
-    if (action === 'reset') setSaveFailed(!clearAttempt(mode) || hasUnsaved());
+    if (action === 'remove') {
+      setSaveFailed(!clearAttempt(target, true) || hasUnsaved());
+      setSaved(loadAttempts());
+      setMessage('Shared puzzle removed.');
+      focusAfter.current = target;
+      return;
+    }
+    const leaves = action === 'leave';
     // Another tab may have replaced or removed the saved game since the last move.
-    if (action === 'leave' && (moves || !movesAtRisk(mode, false)))
+    // A solved game was already recorded and cleared, unless that failed.
+    if (leaves && phase !== 'won' && (moves || !movesAtRisk(mode, false)))
       setSaveFailed(!saveAttempt(game) || hasUnsaved());
     if (leaves) setSaved(loadAttempts());
     if (leaves || phase === 'won') setSummary(records(today()));
@@ -224,8 +231,7 @@ export function useGame() {
       {
         start: 'Game started.',
         shuffle: zen ? 'Shuffled.' : 'Shuffled. No moves yet.',
-        reset: 'Back to the start screen.',
-        leave: 'Back to the start screen. Your game is kept.',
+        leave: 'Back to the start screen.' + (phase === 'won' ? '' : ' Your game is kept.'),
         restart: 'Restarted from the opening.',
         undo: zen ? 'Undone.' : `Undone. Total moves: ${moves - 1}.`,
       }[action],

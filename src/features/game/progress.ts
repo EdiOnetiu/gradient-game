@@ -129,7 +129,9 @@ function recordSolve(game: Game, patterns: boolean) {
     patterns,
     late: game.late || undefined,
   };
-  return write(solvePrefix + at + '-' + Math.random().toString(36).slice(2), solve);
+  const saved = write(solvePrefix + at + '-' + Math.random().toString(36).slice(2), solve);
+  moveFavorites();
+  return saved;
 }
 
 // A stored solve never changes, so its text is only replayed once.
@@ -290,10 +292,10 @@ export function movesAtRisk(mode: Mode, onStart: boolean) {
   return onStart || savedElsewhere(mode) ? (loadAttempts()[mode]?.history.length ?? 0) : 0;
 }
 
-// Removes the saved game only if it is the one from this tab.
-export function clearAttempt(mode: Mode) {
+// Removes the saved game, but one from another tab only when the player asked for it.
+export function clearAttempt(mode: Mode, asked = false) {
   delete unsaved[mode];
-  return savedElsewhere(mode) || write(attemptPrefix + mode, null);
+  return (!asked && savedElsewhere(mode)) || write(attemptPrefix + mode, null);
 }
 
 // ?daily=<date> or ?puzzle=<ID>. Anything invalid is ignored.

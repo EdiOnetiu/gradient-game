@@ -29,7 +29,7 @@ can inspect the gradient but cannot move **tiles** or shuffle it.
 
 **Victory** ends an **attempt** when the board matches the **solution**.
 The final **move** counts. The solved board and final count
-remain visible with the announcement until Reset, **Restart** or New puzzle.
+remain visible with the announcement until Back to start, **Restart** or New puzzle.
 
 **Opening** is the arrangement of **tiles** at the start of an **attempt**.
 
@@ -43,7 +43,7 @@ remain visible with the announcement until Reset, **Restart** or New puzzle.
 and **seed**. For example, `v3-5x5-35236fda346627c1c9ffd572-c-42` is Afterglow at Medium.
 
 **Restart** begins a new **attempt** at the same **opening**.
-Reset gives the attempt up and returns to the start screen.
+Back to start keeps the attempt.
 
 **Zen** is untimed play without scores or visible counters.
 

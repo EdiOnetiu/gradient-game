@@ -102,7 +102,7 @@ body {
 
 .cards {
   display: grid;
-  gap: 16px;
+  gap: 8px;
 }
 .cards section {
   min-width: 0;
@@ -119,18 +119,73 @@ body {
 .cards .goal {
   margin: 0 auto 8px;
 }
-.daily > .controls {
-  margin-top: 12px;
-}
-.card {
+.daily {
   background: var(--panel);
   border-radius: 16px;
   padding: 12px;
 }
-.card .description {
-  margin: 4px auto 12px;
+.daily > :is(.waiting, [role='grid']) {
+  width: 100%;
+  max-width: 68%;
+  margin-inline: auto;
 }
-.card .controls button:not(.start) {
+/* Sundays and a solved Daily say more, so the board makes room for Classic and Zen. */
+.daily:has([data-hidden]) > [role='grid'] {
+  max-width: 56%;
+}
+.daily > [data-solved='true'] {
+  max-width: 38%;
+}
+.daily > .controls {
+  grid-auto-rows: auto;
+  margin-top: 12px;
+}
+.cards .controls button:not(.start, .quiet) {
+  background: var(--paper);
+}
+.cards .controls .quiet:enabled {
+  min-height: 44px;
+  padding: 4px 8px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-size: 1rem;
+  text-decoration: underline;
+}
+.row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  background: var(--panel);
+  border-radius: 16px;
+  padding: 8px 12px;
+  text-align: left;
+}
+.row p {
+  margin: 0;
+  color: var(--muted);
+  line-height: 1.25;
+}
+.row .snapshot {
+  height: 54px;
+}
+.row .controls {
+  grid-auto-rows: auto;
+  gap: 0;
+}
+/* The link brings its own space. */
+.cards :is(.daily, .row):has(> .controls:last-child > .quiet:last-child) {
+  padding-bottom: 0;
+}
+.daily > .controls:has(> .quiet) {
+  gap: 0;
+}
+.cards .row .start,
+.cards .start:has(.snapshot) {
+  min-height: 48px;
+}
+.daily > .waiting {
   background: var(--paper);
 }
 .waiting {
@@ -579,6 +634,12 @@ body {
 }
 
 @container (max-width: 17rem) {
+  .row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .row .snapshot {
+    justify-self: start;
+  }
   .container > .bar {
     flex-wrap: wrap;
     justify-content: center;
@@ -617,9 +678,10 @@ body {
 
 .part {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
-  gap: 12px;
+  gap: 0 12px;
   margin-top: 16px;
 }
 .part h3 {

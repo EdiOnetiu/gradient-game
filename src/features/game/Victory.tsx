@@ -41,12 +41,17 @@ export default function Victory({ play }: { play: Play }) {
             New puzzle
           </button>
         )}
-        <button onClick={() => perform('reset')}>
+        <button onClick={() => perform('leave')}>
           <Icon name="home" />
-          Reset game
+          Back to start
         </button>
       </div>
-      {daily && after.solved.has(dailyDay) && <Week summary={after} />}
+      {daily && after.solved.has(dailyDay) && (
+        <>
+          <Week summary={after} />
+          <p>A new gradient arrives at midnight UTC.</p>
+        </>
+      )}
       {zen ? (
         <p>
           Afterglow · {puzzle.width} × {puzzle.height}
