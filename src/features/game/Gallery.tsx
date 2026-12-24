@@ -4,7 +4,6 @@ import { birthdayOf } from './birthdays';
 import { levelOf } from './levels';
 import { rewardOf } from './rewards';
 import { dailyOn } from './daily';
-import { createAfterglow } from './engine/afterglow';
 import { colorName, families, familiesOf } from './engine/colorNames';
 import Favorite from './Favorite';
 import styles from './Game.module.css';
@@ -18,7 +17,6 @@ import type { Play } from './useGame';
 const localDate = new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium' });
 const dailyDate = new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeZone: 'UTC' });
 const time = new Intl.DateTimeFormat('en-GB', { timeStyle: 'short' });
-const afterglow = createAfterglow(4, 0);
 const preview = 6;
 
 const dateOf = ({ day, at }: Piece) =>
@@ -322,19 +320,11 @@ export default function Gallery({
           ))}
         </ul>
       ) : name === 'Favorites' ? (
-        <p className={styles.description}>
-          Open a gradient and choose <b>Add to favorites</b> to keep it here.
-        </p>
+        <p className={styles.empty}>Gradients you add to favorites</p>
       ) : (
-        <div className={styles.gallery}>
-          <div>
-            <Framed puzzle={afterglow} />
-            Afterglow
-          </div>
-          <p>
-            Every gradient you restore hangs here. <a href="#">Play your first one</a>
-          </p>
-        </div>
+        <p className={styles.empty}>
+          Every gradient you restore. <a href="#">Play your first one</a>
+        </p>
       )}
     </section>
   );

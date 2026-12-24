@@ -25,6 +25,8 @@ const favoritePrefix = 'gradient-game.favorite.v1.';
 const namePrefix = 'gradient-game.name.v1.';
 const longestName = 40;
 const sizeKey = 'gradient-game.size.v3';
+// The first gradient was solved or skipped.
+const introKey = 'gradient-game.intro.v1';
 
 function text(key: string) {
   try {
@@ -570,6 +572,15 @@ export function addProgress(entries: Record<string, unknown>, theirProfile: bool
   announceBadges();
   return added.filter((key) => key.startsWith(solvePrefix)).length;
 }
+
+// Anyone with a game or a solve knows how it works. Where nothing can be stored, it would
+// come back on every visit.
+export const needsIntro = () =>
+  !read(introKey) &&
+  write(introKey, null) &&
+  !solves().length &&
+  !Object.keys(loadAttempts()).length;
+export const saveIntro = () => write(introKey, true);
 
 // Without solves there is nothing left to favor or name. Unfinished games, the profile and the
 // settings stay.

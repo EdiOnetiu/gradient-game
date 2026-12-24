@@ -6,6 +6,7 @@ import { reasonFor } from './engine/reason';
 import { levelOf } from './levels';
 import Confirm from './Confirm';
 import styles from './Game.module.css';
+import Intro from './Intro';
 import Me, { useScreen } from './Me';
 import Playing, { Counts } from './Playing';
 import Start, { Challenge } from './Start';
@@ -114,6 +115,8 @@ export default function Game({ offline }: { offline: string }) {
           )}
           {alert}
         </>
+      ) : play.intro && play.setup ? (
+        <Intro play={play} />
       ) : (
         <>
           {challenge && !daily && (
@@ -161,11 +164,7 @@ export default function Game({ offline }: { offline: string }) {
             role="status"
             aria-atomic="true"
             className={
-              phase === 'won'
-                ? styles.victory
-                : !hint && play.message.endsWith(' started.')
-                  ? styles.spoken // The board shows it.
-                  : styles.description
+              phase === 'won' ? styles.victory : hint ? styles.description : styles.spoken // The board shows it.
             }
           >
             {phase === 'won' ? <Result play={play} /> : play.message}

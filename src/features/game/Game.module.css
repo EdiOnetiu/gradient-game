@@ -520,7 +520,6 @@ body {
   border-radius: 10px;
 }
 .sheet p,
-.cost,
 .finish p {
   color: var(--muted);
   margin: 8px 0;
@@ -625,6 +624,50 @@ body {
   margin: var(--gap) auto 0;
   scroll-margin-block: 12px;
   font-variant-numeric: tabular-nums;
+}
+.intro {
+  display: grid;
+  justify-items: center;
+  gap: 24px;
+  padding-top: clamp(16px, 8svh, 72px);
+}
+.intro > p {
+  margin: 0;
+  max-width: 22rem;
+  font-size: 1.25rem;
+  text-wrap: balance;
+}
+.intro > div {
+  max-width: min(15rem, 42svh);
+}
+.skip {
+  min-height: 48px;
+  padding: 8px 20px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.skip:focus-visible {
+  outline: 3px solid var(--accent);
+}
+/* Keeps the place of a part that has nothing yet. */
+.empty {
+  margin: 0;
+  padding: 20px 16px;
+  border: 1px dashed var(--edge);
+  border-radius: 16px;
+  color: var(--muted);
+}
+.empty a {
+  display: inline-block;
+  padding-block: 12px;
+  color: var(--ink);
+  font-weight: 600;
 }
 .victory strong,
 [data-mode='Zen'] .victory {
@@ -763,10 +806,18 @@ body {
   max-width: clamp(284px, 100svh - 17rem, 36rem);
 }
 [data-phase='playing'] .panel > .controls {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 [data-phase='playing'] .panel > .controls button {
-  padding-inline: 6px;
+  padding-inline: 4px;
+}
+/* Four in a row leave a phone no room for the word beside its icon. */
+@container (max-width: 26rem) {
+  [data-phase='playing'] .panel > .controls button {
+    flex-direction: column;
+    gap: 2px;
+    padding-block: 8px 6px;
+  }
 }
 
 .difficulty {
@@ -1498,6 +1549,20 @@ body {
   forced-color-adjust: none;
 }
 
+/* The picked tile lies above the others. The two thin lines show on any color. */
+.grid button[aria-pressed='true'] {
+  position: relative;
+  z-index: 2;
+  scale: 1.1;
+  outline: 2px solid #171625;
+  outline-offset: 0;
+  box-shadow:
+    0 0 0 4px white,
+    0 6px 14px 4px #0007;
+}
+.grid:has([aria-pressed='true']) {
+  overflow: visible;
+}
 .grid button[data-hidden] {
   background: var(--panel);
   border: 1px solid var(--edge);
@@ -1750,6 +1815,19 @@ body {
     animation: glide 300ms ease-in-out;
   }
 
+  .grid button {
+    transition: scale 140ms ease-out;
+  }
+
+  .grid button[data-shake] {
+    animation: shake 260ms ease-in-out;
+  }
+
+  /* A pressed button gives way a little. */
+  .container :is(.controls :is(button, a), .actions button, .skip):active:not(:disabled) {
+    scale: 0.97;
+  }
+
   .grid[data-solved='true'] {
     animation: settle 420ms ease-out;
   }
@@ -1787,6 +1865,15 @@ body {
   }
 }
 
+@keyframes shake {
+  25% {
+    translate: -3px 0;
+  }
+  75% {
+    translate: 3px 0;
+  }
+}
+
 @keyframes turn {
   from {
     transform: perspective(60rem) rotateY(80deg);
@@ -1809,8 +1896,14 @@ body {
   }
 }
 
-[data-reduced='true'] :is(.grid, .turn, .victory, .sheet[open]) {
+[data-reduced='true'] :is(.grid, .grid button, .turn, .victory, .sheet[open]) {
   animation: none;
+}
+[data-reduced='true'] :is(.grid button, .controls :is(button, a), .actions button, .skip) {
+  transition: none;
+}
+[data-reduced='true'] :is(.controls :is(button, a), .actions button, .skip):active {
+  scale: none;
 }
 [data-reduced='true'] .sheet [role='switch']::before {
   transition: none;

@@ -85,7 +85,7 @@ export default function Me({
       {(!part || part === 'gallery') && (
         <Gallery name="Gallery" pieces={gallery} names={names} full={!!part} />
       )}
-      {(!part || part === 'favorites') && !!gallery.length && (
+      {(!part || part === 'favorites') && (
         <Gallery name="Favorites" pieces={marked} names={names} full={!!part} />
       )}
       {(!part || part === 'calendar') && <Calendar play={play} full={!!part} />}

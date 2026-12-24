@@ -19,7 +19,16 @@ export default function Stats({
   const stats = useMemo(() => statsOf(solves), [solves]);
   const { solved, scored, scores, perfect, average, withoutHints, favorite, tiles } = stats;
   if (!solved)
-    return full && <p className={styles.description}>Your numbers begin with your first solve.</p>;
+    return (
+      <section aria-label="Stats">
+        {!full && (
+          <div className={styles.part}>
+            <h3>Stats</h3>
+          </div>
+        )}
+        <p className={styles.empty}>Your numbers begin with your first solve</p>
+      </section>
+    );
   const most = Math.max(...scores.map(({ count }) => count));
   const rest = [
     ['Current streak', days(streak)],

@@ -120,9 +120,7 @@ export default function Badges({ play, full }: { play: Play; full: boolean }) {
         </div>
       )}
       {!full && !shelf.length ? (
-        <p className={styles.description}>
-          Badges come with playing. A perfect gradient earns the first one.
-        </p>
+        <p className={styles.empty}>They come with playing</p>
       ) : (
         <ul className={styles.badges}>
           {(full ? badges : shelf).map((badge) => (

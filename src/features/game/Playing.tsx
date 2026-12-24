@@ -23,6 +23,10 @@ export default function Playing({ play }: { play: Play }) {
           <Icon name="undo" />
           Undo
         </button>
+        <button disabled={!game.undone.length} onClick={() => perform('redo')}>
+          <Icon name="redo" />
+          Redo
+        </button>
         <button disabled={!!game.hint} onClick={showHint}>
           <Icon name="hint" />
           Hint
@@ -32,7 +36,6 @@ export default function Playing({ play }: { play: Play }) {
           More
         </button>
       </div>
-      {!zen && <p className={styles.cost}>Each hint counts as two extra swaps.</p>}
       <Sheet dialog={more} title="More actions">
         <div className={styles.controls}>
           <button onClick={(e) => request('restart', e.currentTarget)}>

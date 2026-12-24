@@ -12,6 +12,8 @@ interface GameState {
   hint: readonly [number, number] | null;
   hints: number;
   undos: number;
+  // Swaps taken back since the last new one, latest last. Lives only while the page is open.
+  undone: readonly (readonly [number, number])[];
   board: readonly number[];
   selected: number | null;
   phase: 'preview' | 'playing' | 'won';
@@ -27,6 +29,7 @@ function preview(mode: GameState['mode'], puzzle: Puzzle): GameState {
     hint: null,
     hints: 0,
     undos: 0,
+    undone: [],
     board: solutionOf(puzzle),
     selected: null,
     phase: 'preview',
@@ -40,6 +43,7 @@ export const initialState = preview('Daily', createAfterglow(6, 0));
 type Action =
   | { type: 'continue'; attempt: GameState }
   | { type: 'undo' }
+  | { type: 'redo' }
   | { type: 'hint' }
   | { type: 'restart'; today?: string }
   | { type: 'reset' }
@@ -83,6 +87,20 @@ export function gameReducer(state: GameState, action: Action): GameState {
       history: state.history.slice(0, -1),
       hint: null,
       undos: state.undos + 1,
+      undone: [...state.undone, last],
+    };
+  }
+  // Making the swap again costs a move, like doing it by hand.
+  if (action.type === 'redo') {
+    const last = state.undone.at(-1);
+    if (!last) return state;
+    return {
+      ...state,
+      board: swap(state.board, ...last),
+      selected: null,
+      history: [...state.history, last],
+      hint: null,
+      undone: state.undone.slice(0, -1),
     };
   }
   const { position } = action;
@@ -95,6 +113,7 @@ export function gameReducer(state: GameState, action: Action): GameState {
   return {
     ...state,
     history: [...state.history, [from, position]],
+    undone: [],
     hint: null,
     board,
     phase: isSolved(board) ? 'won' : 'playing',
