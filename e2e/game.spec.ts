@@ -1017,6 +1017,55 @@ test('solve with patterns alone and respect the motion preference', async ({ pag
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
 
+for (const [size, id] of [
+  ['4×6', 'v3-4x6-1467883ca92561cffbf3fb8a-c-104'],
+  ['6×6 with a locked edge', 'v3-6x6-681a69f04b16be58e1ffcf5a-e-110'],
+  ['7×7', 'v3-7x7-482196d52701c46ffeffc675-c-112'],
+] as const)
+  test(`${size} fits a small phone and can be solved by dragging the drawn marks`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 680 });
+    await page.addInitScript(() =>
+      localStorage.setItem('gradient-game.preferences', '{"theme":"light","patterns":true}'),
+    );
+    await page.goto('./?puzzle=' + id);
+    await page.getByRole('button', { name: /Play shared/ }).click();
+    const tiles = page.getByRole('gridcell').getByRole('button');
+    await expect(page.getByText('Total moves: 0')).toBeVisible();
+    const [width, height] = id.slice(3, 6).split('x').map(Number) as [number, number];
+    // What the eye sees: the drawn marks, their size and the lock beside them.
+    const seen = () =>
+      tiles.evaluateAll((nodes) =>
+        nodes.map((node) => {
+          const marks = node.querySelector('svg:has(circle)')!;
+          const box = marks.getBoundingClientRect();
+          const lock = node.querySelector(':scope > svg')?.getBoundingClientRect();
+          return {
+            dots: marks.querySelectorAll('circle').length,
+            bars: marks.querySelectorAll('rect').length,
+            dot: marks.querySelector('circle')!.getBoundingClientRect().width,
+            tile: node.getBoundingClientRect().width,
+            inside: box.bottom <= node.getBoundingClientRect().bottom,
+            covered: !!lock && lock.left < box.right && lock.bottom > box.top,
+          };
+        }),
+      );
+    for (const { dot, tile, inside, covered } of await seen()) {
+      expect(tile).toBeGreaterThanOrEqual(38);
+      expect(dot).toBeGreaterThan(3.5);
+      expect([inside, covered]).toEqual([true, false]);
+    }
+    for (let i = 0; i < width * height; i++) {
+      const home = ({ dots, bars }: { dots: number; bars: number }) =>
+        dots === 1 + (i % width) && bars === 1 + Math.floor(i / width);
+      const from = (await seen()).findIndex(home);
+      if (from !== i) await tiles.nth(from).dragTo(tiles.nth(i));
+    }
+    await expect(page.getByRole('status')).toContainText('Score: 1000/1000');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  });
+
 test('cached game reopens saved progress, Daily and challenge links offline', async ({
   page,
   context,

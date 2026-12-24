@@ -25,18 +25,27 @@ interface BoardProps {
   firstMovable: Ref<HTMLButtonElement>;
 }
 
+// Rows of four, so that up to eight can be counted on a small tile.
 export function Marks({ dots, bars }: { dots: number; bars: number }) {
+  const x = (i: number) => 3 + (i % 4) * 6;
+  const row = (i: number) => Math.floor(i / 4);
+  const below = (row(dots - 1) + 1) * 6 + 1;
   return (
-    <svg className={styles.marks} viewBox="0 0 32 20" aria-hidden="true">
+    <svg
+      className={styles.marks}
+      viewBox={`0 0 24 ${below + (row(bars - 1) + 1) * 8}`}
+      aria-hidden="true"
+    >
       {Array.from({ length: dots }, (_, i) => (
-        <circle key={i} cx={16 + (i - (dots - 1) / 2) * 5} cy="5" r="2" />
+        <circle key={i} cx={x(i)} cy={3 + row(i) * 6} r="2.2" />
       ))}
       {Array.from({ length: bars }, (_, i) => (
-        <rect key={i} x={14.5 + (i - (bars - 1) / 2) * 5} y="10" width="3" height="7" rx="1" />
+        <rect key={i} x={x(i) - 1.5} y={below + row(i) * 8} width="3" height="6.5" rx="1" />
       ))}
     </svg>
   );
 }
+
 export default function Board({
   hint,
   puzzle,
@@ -184,6 +193,8 @@ export default function Board({
       ref={grid}
       role="grid"
       data-solved={phase === 'won'}
+      data-wide={width > 6}
+      data-locks={puzzle.locks}
       aria-label="Gradient puzzle"
       className={styles.grid}
       onKeyDown={navigate}
