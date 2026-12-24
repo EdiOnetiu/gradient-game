@@ -1,21 +1,26 @@
-import { useState, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { download, Preview, shareArtwork } from './Artwork';
 import type { initialState } from './engine/game';
 import Icon from './Icon';
 import styles from './Game.module.css';
+import { Sheet } from './Sheet';
 
 export default function Share({
   game,
   score,
   favorite,
+  children,
 }: {
   game: typeof initialState;
   score: number | null;
   favorite?: ReactNode;
+  children?: ReactNode;
 }) {
   const [fingerprint, setFingerprint] = useState(false);
   const [notice, setNotice] = useState('');
   const [manual, setManual] = useState('');
+  const [saved, setSaved] = useState('');
+  const sheet = useRef<HTMLDialogElement>(null);
   const { puzzle, mode, phase, history, hints, undos } = game;
   const { id, day, width, height } = puzzle;
   const item = { puzzle, history: fingerprint ? history : [] };
@@ -61,7 +66,7 @@ export default function Share({
     setNotice(await shareArtwork(item, title));
   }
 
-  return (
+  const options = (
     <>
       {phase === 'won' && (
         <>
@@ -111,12 +116,14 @@ export default function Share({
               <Icon name="download" />
               Download PNG
             </button>
-            {favorite}
           </>
         )}
       </div>
-      <p aria-live="polite" className={styles.description}>
-        {notice.endsWith('copied.') ? '' : notice}
+      <p
+        aria-live="polite"
+        className={notice.endsWith('copied.') ? styles.spoken : styles.description}
+      >
+        {notice}
       </p>
       {manual && (
         <textarea
@@ -126,6 +133,28 @@ export default function Share({
           onFocus={(e) => e.currentTarget.select()}
         />
       )}
+    </>
+  );
+  if (phase !== 'won') return options;
+  // One small button for each action, and every way to share in a sheet.
+  return (
+    <>
+      <div className={styles.actions}>
+        {children}
+        <button onClick={() => sheet.current?.showModal()}>
+          <Icon name="share" />
+          Share
+        </button>
+        <button aria-label="Save as PNG" onClick={() => setSaved(download(item))}>
+          <Icon name="download" />
+          Save
+        </button>
+        {favorite}
+      </div>
+      <p aria-live="polite">{saved}</p>
+      <Sheet title="Share" dialog={sheet}>
+        {options}
+      </Sheet>
     </>
   );
 }

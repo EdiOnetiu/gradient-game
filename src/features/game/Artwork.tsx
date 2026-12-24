@@ -81,10 +81,10 @@ export function download(item: Artwork) {
 // Resolves to a message for the player, or to nothing once shared or cancelled.
 export async function shareArtwork(item: Artwork, title: string) {
   try {
-    const blob = await new Promise<Blob | null>((resolve) =>
-      artwork(item).toBlob(resolve, 'image/png'),
-    );
-    if (!blob) throw Error('PNG unavailable');
+    // toBlob waits until the browser is idle, and by then it may refuse to share.
+    const url = artwork(item).toDataURL('image/png');
+    if (url === 'data:,') throw Error('PNG unavailable');
+    const blob = await (await fetch(url)).blob();
     const files = [new File([blob], filename(item), { type: 'image/png' })];
     if (navigator.canShare({ files })) {
       await navigator.share({ files, title });

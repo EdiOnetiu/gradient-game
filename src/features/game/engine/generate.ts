@@ -5,6 +5,7 @@ import prepared7 from './zen-7x7.json';
 
 export const sizes = ['4x4', '4x6', '5x5', '6x6', '7x7'] as const;
 export type Size = (typeof sizes)[number];
+export type Choice = Size | 'any';
 
 // A phone never waits longer than this for a new gradient.
 const patience = 150;

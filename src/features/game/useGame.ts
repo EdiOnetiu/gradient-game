@@ -12,7 +12,7 @@ import {
 } from 'react';
 import { checkedDay, today, watchClock } from './clock';
 import { dailyOn } from './daily';
-import { createGradient, type Size } from './engine/generate';
+import { createGradient, sizes, type Choice, type Size } from './engine/generate';
 import { beginAttempt, gameReducer, initialState } from './engine/game';
 import { levelOf, openLevel } from './levels';
 import { openingOf, solutionOf, type Puzzle } from './engine/puzzleId';
@@ -254,7 +254,12 @@ export function useGame() {
       } else {
         // Another gradient after a win keeps the size of that game.
         const { width, height } = game.puzzle;
-        const size = phase === 'won' && zen ? (`${width}x${height}` as Size) : freeSize;
+        const size =
+          freeSize === 'any'
+            ? sizes[seed % sizes.length]!
+            : phase === 'won' && zen
+              ? (`${width}x${height}` as Size)
+              : freeSize;
         puzzle = createGradient(size, seed);
       }
       open(kept(puzzle.day) ?? beginAttempt(target, puzzle));
@@ -334,7 +339,7 @@ export function useGame() {
     else request('start', button, 'Classic', puzzle);
   }
 
-  function chooseSize(size: Size) {
+  function chooseSize(size: Choice) {
     saveSize(size);
     setFreeSize(size);
     setMessage('');

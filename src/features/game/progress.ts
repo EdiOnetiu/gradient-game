@@ -3,7 +3,7 @@ import { badgesOf, isBadge } from './badgeRules';
 import { dailyOn } from './daily';
 import { isDailyPuzzle, validDay } from './engine/daily';
 import { beginAttempt, modes, type initialState } from './engine/game';
-import { sizes, type Size } from './engine/generate';
+import { sizes, type Choice } from './engine/generate';
 import { classicScore, hintFor, minimumMoves } from './engine/classic';
 import { isSolved, swap } from './engine/puzzle';
 import { isLocked, parsePuzzle, type Puzzle } from './engine/puzzleId';
@@ -141,14 +141,14 @@ export function savePreferences(options: ReturnType<typeof preferences>) {
 }
 
 // Before Zen had more sizes, a number stood for both sides.
-const sizeFrom = (value: unknown) =>
-  sizes.find((size) => size === value || size === value + 'x' + value);
+const sizeFrom = (value: unknown): Choice | undefined =>
+  value === 'any' ? value : sizes.find((size) => size === value || size === value + 'x' + value);
 
-export function preferredSize(): Size {
+export function preferredSize(): Choice {
   return sizeFrom(read(sizeKey)) ?? '4x4';
 }
 
-export function saveSize(size: Size) {
+export function saveSize(size: Choice) {
   write(sizeKey, size);
 }
 
