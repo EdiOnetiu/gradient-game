@@ -432,7 +432,9 @@ test('the gallery starts with an invitation and opens each solve with its number
     // An unknown piece shows the gallery alone.
     open('#me/' + id.replace('42', '44'));
     expect(screen.queryByRole('dialog')).toBeNull();
-    expect(screen.getAllByRole('listitem')).toHaveLength(2);
+    expect(
+      within(screen.getByRole('region', { name: 'Gallery' })).getAllByRole('listitem'),
+    ).toHaveLength(2);
   } finally {
     history.replaceState(null, '', '/');
   }
@@ -764,6 +766,78 @@ test('an ended streak is mentioned to someone who plays on every day', () => {
     expect(shown.slice(0, 5)).toEqual([0, 0, 0, 0, 0]);
     expect(shown.reduce((sum, one) => sum + one)).toBe(1);
   } finally {
+    vi.useRealTimers();
+  }
+});
+
+test('a win names new badges once, and a badge can be title and shelf', () => {
+  vi.useFakeTimers({ now: new Date('2026-12-23T12:00Z') });
+  try {
+    const { container, unmount } = render(<App />);
+    fireEvent.click(find('Start Daily'));
+    solve(
+      Array.from(container.querySelectorAll<HTMLButtonElement>('[role=gridcell] button')),
+      dailyOn('2026-12-23')!.puzzle.colors.map((color) => 'rgb(' + color.join(', ') + ')'),
+    );
+    // Perfect Match and Big Picture in one note.
+    expect(screen.getByRole('link', { name: '2 new badge steps' })).toHaveAttribute(
+      'href',
+      '#me/badges',
+    );
+    unmount();
+    history.replaceState(null, '', '/#me/badges');
+    const wall = render(<App />);
+    expect(screen.getByText('2 of 21')).toBeVisible();
+    expect(screen.getAllByRole('button', { name: /^Secret, not earned/ })).toHaveLength(3);
+    fireEvent.click(find(/^Collector, not earned/));
+    expect(screen.getByText('1 of 10 so far.', { exact: false })).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Use as title' })).toBeNull();
+    fireEvent.click(find('Close Collector'));
+    fireEvent.click(find(/^Big Picture, step 1 of 3/));
+    fireEvent.click(find('Use as title'));
+    fireEvent.click(find('Put on shelf'));
+    fireEvent.click(find('Close Big Picture'));
+    wall.unmount();
+    history.replaceState(null, '', '/#me');
+    render(<App />);
+    const shelf = within(screen.getByRole('region', { name: 'Badges' }));
+    expect(shelf.getAllByRole('listitem')).toHaveLength(1);
+    // The title and the shelf.
+    expect(screen.getAllByText('Big Picture')).toHaveLength(2);
+  } finally {
+    history.replaceState(null, '', '/');
+    vi.useRealTimers();
+  }
+});
+
+test('Me shows the main numbers and the stats page all of them', () => {
+  vi.useFakeTimers();
+  const show = (hash: string) => {
+    history.replaceState(null, '', '/' + hash);
+    return render(<App />).unmount;
+  };
+  try {
+    let leave = show('#me/stats');
+    expect(screen.getByText('Your numbers begin with your first solve.')).toBeVisible();
+    leave();
+    recordDaily('2026-12-22');
+    recordDaily('2026-12-23');
+    leave = show('#me');
+    const stats = () => screen.getByRole('region', { name: 'Stats' });
+    expect(stats()).toHaveTextContent('2 gradients solved2 perfect1000 average score');
+    expect(stats()).not.toHaveTextContent('Favorite size');
+    expect(within(stats()).getByRole('link', { name: /^More ?stats$/ })).toHaveAttribute(
+      'href',
+      '#me/stats',
+    );
+    leave();
+    show('#me/stats');
+    const bars = within(stats()).getByRole('list', { name: 'Scores of 2 solves' });
+    expect(within(bars).getAllByRole('listitem')[0]).toHaveTextContent('1000: 2');
+    expect(stats()).toHaveTextContent('Current streak2 days');
+    expect(stats()).toHaveTextContent('Solved without hints100%');
+  } finally {
+    history.replaceState(null, '', '/');
     vi.useRealTimers();
   }
 });

@@ -1317,3 +1317,22 @@ test('older days open from the Daily card, by keyboard and back', async ({ page 
   await page.goBack();
   await expect(page.getByRole('heading', { name: 'Calendar' })).toBeVisible();
 });
+
+test('stats and badges fit a narrow screen and a badge opens by keyboard', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto('./#me/stats');
+  await expect(page.getByText('Your numbers begin with your first solve.')).toBeVisible();
+  await store(page, [perfectSolve(chapters[0]!.levels[0]!.id, 0)]);
+  await page.reload();
+  await expect(page.getByRole('region', { name: 'Stats' })).toContainText('1 gradient solved');
+  await page.goto('./#me/badges');
+  await expect(page.getByText('1 of 21')).toBeVisible();
+  const badge = page.getByRole('button', { name: /^Perfect Match, step 1 of 3/ });
+  await badge.focus();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('dialog', { name: 'Perfect Match' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(badge).toBeFocused();
+  await page.addStyleTag({ content: 'html {font-size: 200%}' });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});

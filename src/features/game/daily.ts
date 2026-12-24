@@ -4,6 +4,8 @@ import { dailyFor, validDay } from './engine/daily';
 import { parsePuzzle, type Puzzle } from './engine/puzzleId';
 
 export const firstDay = list.start;
+// Such as 02-14.
+export const specialDays: ReadonlySet<string> = new Set(Object.keys(list.special));
 
 // Null for a day that has not begun or lies before the first Daily.
 export function dailyOn(day: string) {

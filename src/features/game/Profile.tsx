@@ -1,4 +1,5 @@
 import { useRef, type ReactNode } from 'react';
+import { badgesOf } from './badgeRules';
 import { createAfterglow } from './engine/afterglow';
 import styles from './Game.module.css';
 import { cornersOf } from './progress';
@@ -28,6 +29,7 @@ export function Picture({ corners = standard }: { corners?: string | undefined }
 // Everything here is optional. The children are the heading.
 export default function Profile({ play, children }: { play: Play; children: ReactNode }) {
   const { profile, changeProfile, after } = play;
+  const title = badgesOf(after).find(({ id, step }) => id === profile.title && step);
   const dialog = useRef<HTMLDialogElement>(null);
   return (
     <>
@@ -35,6 +37,7 @@ export default function Profile({ play, children }: { play: Play; children: Reac
         <Picture corners={profile.corners} />
         <div>
           {children}
+          {title && <p>{title.name}</p>}
           {after.gallery.length > 0 && <p>Playing since {startOf(after.since)}</p>}
         </div>
         <button aria-label="Edit profile" onClick={() => dialog.current?.showModal()}>
