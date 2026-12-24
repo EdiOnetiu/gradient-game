@@ -61,6 +61,23 @@ export function removeOldProgress() {
     write('gradient-game.' + name, null);
 }
 
+// The part of a puzzle ID that holds its four colors.
+export const cornersOf = (id: string) => id.split('-')[2]!;
+export type Profile = { name?: string | undefined; corners?: string | undefined };
+const profileKey = 'gradient-game.profile.v1';
+export function savedProfile(): Profile {
+  const { name, corners } = read(profileKey) ?? {};
+  return {
+    name: typeof name === 'string' ? shortName(name) : undefined,
+    corners: /^[0-9a-f]{24}$/.test(corners) ? corners : undefined,
+  };
+}
+// Counts an emoji of two code units as one.
+const shortName = (name: string) => [...name].slice(0, 20).join('');
+export function saveProfile({ name = '', corners }: Profile) {
+  return write(profileKey, name.trim() || corners ? { name: shortName(name), corners } : null);
+}
+
 const settingsKey = 'gradient-game.preferences';
 export function preferences() {
   const saved = read(settingsKey);
@@ -174,13 +191,15 @@ export function moveFavorites() {
   if (rest.length < old.length) write(key, rest.length ? rest : null);
 }
 
-// Reports solves, favorites and saved games changed by another tab, or while this page was kept for
+// Reports solves, favorites, the profile and saved games changed by another tab, or while this page was kept for
 // the Back button.
 export function watchProgress(report: () => void) {
   const changed = ({ key }: StorageEvent) => {
     if (
       key === null ||
-      [solvePrefix, attemptPrefix, favoritePrefix].some((prefix) => key.startsWith(prefix))
+      [solvePrefix, attemptPrefix, favoritePrefix, profileKey].some((prefix) =>
+        key.startsWith(prefix),
+      )
     )
       report();
   };
@@ -209,9 +228,11 @@ export function records(today: string) {
   // Each solved day with the gradient it had then, because the list may change.
   const solved = new Map<string, Puzzle>();
   const pieces = new Map<string, Piece>();
+  let since = Infinity;
   for (const solve of solves()) {
     const { mode, puzzle, day, at, late, score } = solve;
     if (!day || day <= today) {
+      since = Math.min(since, at);
       const hung = pieces.get(puzzle.id);
       const keep = hung && (value(hung) - value(solve) || hung.at - at) >= 0;
       const best = keep ? hung : solve;
@@ -233,7 +254,7 @@ export function records(today: string) {
   const favorites = new Set(
     keysWith(favoritePrefix).map((key) => key.slice(favoritePrefix.length)),
   );
-  return { best, bySize, solved, last, streak, repair, gallery, favorites, today };
+  return { best, bySize, solved, last, streak, repair, gallery, favorites, since, today };
 }
 
 // Every read and write of the saved Daily goes through here first, so nothing replaces an early one.

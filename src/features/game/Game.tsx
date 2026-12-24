@@ -84,6 +84,7 @@ export default function Game({ offline }: { offline: string }) {
         zen={zen}
         change={play.change}
         onMe={onMe}
+        corners={play.profile.corners}
         heading={heading}
       />
       {onMe ? (

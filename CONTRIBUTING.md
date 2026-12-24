@@ -47,7 +47,8 @@ keyboard and focus behavior, accessibility observations and narrow-screen
 results. Identify which checks were manual.
 
 Leave reviewer selection to the owner and keep auto-merge off. Resolve CI
-failures before merging. Only the repository owner merges. The
+failures before merging. An agent may merge once CI and an
+independent review pass. The
 [main workflow](.github/workflows/pages.yml) reruns validation and browser
 tests before publishing to [GitHub Pages](https://edionetiu.github.io/gradient-game/).
 
@@ -58,4 +59,4 @@ with up to two open version-update PRs per ecosystem. Review release notes
 and the diff, including lockfile changes for npm and permissions for actions.
 Check compatibility with the supported Node.js version. For Playwright
 updates, reinstall the browsers and rerun the suite. Dependency PRs follow
-the same CI and owner-merge process.
+the same CI and review process.

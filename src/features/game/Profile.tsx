@@ -1,0 +1,74 @@
+import { useRef, type ReactNode } from 'react';
+import { createAfterglow } from './engine/afterglow';
+import styles from './Game.module.css';
+import { cornersOf } from './progress';
+import { Sheet } from './Tools';
+import type { Play } from './useGame';
+
+const month = new Intl.DateTimeFormat('en-GB', { month: 'long' });
+const monthAndYear = new Intl.DateTimeFormat('en-GB', { month: 'long', year: 'numeric' });
+const startOf = (at: number) =>
+  (new Date(at).getFullYear() === new Date().getFullYear() ? month : monthAndYear).format(at);
+const standard = cornersOf(createAfterglow(4, 0).id);
+
+// Four colors blended in a circle.
+export function Picture({ corners = standard }: { corners?: string | undefined }) {
+  const [a, b, c, d] = corners.match(/.{6}/g)!.map((color) => '#' + color);
+  const across = (from?: string, to?: string) => ({
+    background: `linear-gradient(to right in oklab, ${from}, ${to})`,
+  });
+  return (
+    <span className={styles.picture} style={across(a, b)} aria-hidden="true">
+      <span style={across(c, d)} />
+    </span>
+  );
+}
+
+// Everything here is optional. The children are the heading.
+export default function Profile({ play, children }: { play: Play; children: ReactNode }) {
+  const { profile, changeProfile, after } = play;
+  const dialog = useRef<HTMLDialogElement>(null);
+  return (
+    <>
+      <div className={styles.profile}>
+        <Picture corners={profile.corners} />
+        <div>
+          {children}
+          {after.gallery.length > 0 && <p>Playing since {startOf(after.since)}</p>}
+        </div>
+        <button aria-label="Edit profile" onClick={() => dialog.current?.showModal()}>
+          Edit
+        </button>
+      </div>
+      {after.streak > 0 && <p className={styles.streak}>{after.streak}-day streak</p>}
+      <Sheet title="Your profile" dialog={dialog}>
+        <label>
+          Nickname
+          <input
+            type="text"
+            dir="auto"
+            autoComplete="nickname"
+            aria-describedby="about-name"
+            value={profile.name ?? ''}
+            onChange={({ target }) => changeProfile({ name: target.value })}
+          />
+        </label>
+        <p id="about-name">Optional, up to 20 characters. It stays on this device.</p>
+        <div className={styles.portrait}>
+          <Picture corners={profile.corners} />
+          <p>
+            For another picture, open a gradient in your gallery and choose <b>Use as my picture</b>
+            .
+          </p>
+        </div>
+        {profile.corners && (
+          <div className={styles.controls}>
+            <button onClick={() => changeProfile({ corners: undefined })}>
+              Use the first picture
+            </button>
+          </div>
+        )}
+      </Sheet>
+    </>
+  );
+}

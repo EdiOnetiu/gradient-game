@@ -995,6 +995,41 @@ test('leaving a win that could not be stored keeps the game and the warning', ()
   }
 });
 
+test('the profile is optional, keeps a short name and takes its picture from a solve', () => {
+  render(<App />);
+  const go = (hash: string) => {
+    location.hash = hash;
+    fireEvent(window, new HashChangeEvent('hashchange'));
+  };
+  go('#me');
+  expect(screen.getByRole('heading', { name: 'Me' })).toBeVisible();
+  expect(screen.queryByText(/Playing since/)).toBeNull();
+  go('#');
+  const { tiles, target } = begin('Classic');
+  solve(tiles, target);
+  fireEvent.click(find('Back to start'));
+  const { at } = solves()[0]!;
+  go('#me');
+  const month = new Date(at).toLocaleString('en-GB', { month: 'long' });
+  expect(screen.getByText('Playing since ' + month)).toBeVisible();
+  fireEvent.click(find('Edit profile'));
+  const input = screen.getByLabelText('Nickname');
+  fireEvent.change(input, { target: { value: '🎨'.repeat(25) } });
+  expect(input).toHaveValue('🎨'.repeat(20));
+  expect(screen.getByRole('heading', { name: '🎨'.repeat(20) })).toBeVisible();
+  const id = solves()[0]!.id;
+  go('#me/' + id);
+  fireEvent.click(find('Use as my picture'));
+  const saved = () => JSON.parse(localStorage.getItem('gradient-game.profile.v1')!);
+  expect(saved()).toEqual({ name: '🎨'.repeat(20), corners: id.split('-')[2] });
+  go('#me');
+  fireEvent.click(find('Use the first picture'));
+  fireEvent.change(input, { target: { value: ' ' } });
+  expect(saved()).toBeNull();
+  expect(screen.getByRole('heading', { name: 'Me' })).toBeVisible();
+  go('#');
+});
+
 test('a shared puzzle can be removed, after a question once it has moves', () => {
   const click = (label: string | RegExp) => fireEvent.click(find(label));
   const card = () => screen.queryByRole('region', { name: 'Shared puzzle' });

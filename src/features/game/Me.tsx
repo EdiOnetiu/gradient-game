@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useSyncExternalStore, type RefObject } from 'react';
 import Gallery, { Opened } from './Gallery';
+import Profile from './Profile';
 import type { Play } from './useGame';
 
 function watchHash(report: () => void) {
@@ -30,11 +31,15 @@ export default function Me({
     shown.current = part;
     heading.current?.focus({ preventScroll: true });
   }, [part, heading]);
+  const name = play.profile.name?.trim() || 'Me';
+  const title = (
+    <h2 ref={heading} tabIndex={-1} dir="auto">
+      {part === 'gallery' ? 'Gallery' : part ? 'Favorites' : name}
+    </h2>
+  );
   return (
     <section>
-      <h2 ref={heading} tabIndex={-1}>
-        {part === 'gallery' ? 'Gallery' : part ? 'Favorites' : 'Me'}
-      </h2>
+      {part ? title : <Profile play={play}>{title}</Profile>}
       {part !== 'favorites' && <Gallery name="Gallery" pieces={gallery} full={!!part} />}
       {part !== 'gallery' && !!gallery.length && (
         <Gallery name="Favorites" pieces={marked} full={!!part} />

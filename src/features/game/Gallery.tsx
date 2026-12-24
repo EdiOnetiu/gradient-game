@@ -6,7 +6,8 @@ import type { Puzzle } from './engine/puzzleId';
 import Favorite from './Favorite';
 import styles from './Game.module.css';
 import Icon from './Icon';
-import type { Piece } from './progress';
+import { Picture } from './Profile';
+import { cornersOf, type Piece } from './progress';
 import { Sheet } from './Tools';
 import type { Play } from './useGame';
 
@@ -141,6 +142,15 @@ export function Opened({
           Download PNG
         </button>
         <Favorite play={play} id={puzzle.id} />
+        <button
+          onClick={() => {
+            play.changeProfile({ corners: cornersOf(puzzle.id) });
+            setNotice('This is your picture now.');
+          }}
+        >
+          <Picture corners={cornersOf(puzzle.id)} />
+          Use as my picture
+        </button>
       </div>
       <p aria-live="polite">{notice}</p>
     </Sheet>

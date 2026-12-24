@@ -104,7 +104,9 @@ Choose **Original** for the plain gradient or **Fingerprint** to draw an arc
 from the first tile of each swap to the second. Undo removes that swap from
 the drawing.
 
-The person icon opens **Me** with your **Gallery**. Every gradient you restore
+The round picture at the top opens **Me** with your name, your streak and your **Gallery**.
+Name and picture are optional and stay on your device. **Edit** changes the name, and
+**Use as my picture** in an open gradient changes the picture. Every gradient you restore
 hangs there once, newest first. A better replay takes its place. **See all** opens
 the full gallery. Open a gradient to see
 its date, moves, hints and score, to turn it between gradient and fingerprint,
