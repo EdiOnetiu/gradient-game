@@ -1366,4 +1366,10 @@ test('a sheet closes when pulled down or when tapped outside', async ({ page }) 
   await settings.click();
   await sheet.getByText('Appearance').click();
   await expect(sheet).toBeVisible();
+  // Neither does a press that begins outside and ends on it.
+  await page.mouse.move(195, 10);
+  await page.mouse.down();
+  await sheet.getByText('Appearance').hover();
+  await page.mouse.up();
+  await expect(sheet).toBeVisible();
 });

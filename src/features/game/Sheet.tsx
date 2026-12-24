@@ -1,4 +1,4 @@
-import { useRef, type PointerEvent, type ReactNode, type RefObject } from 'react';
+import { useRef, type MouseEvent, type PointerEvent, type ReactNode, type RefObject } from 'react';
 import Icon from './Icon';
 import styles from './Game.module.css';
 
@@ -18,7 +18,7 @@ export function Sheet({
   const pull = useRef<{ y: number; at: number } | null>(null);
   const outside = useRef(false);
 
-  function isOutside({ target, clientX: x, clientY: y }: PointerEvent) {
+  function isOutside({ target, clientX: x, clientY: y }: MouseEvent) {
     if (target !== dialog.current) return false;
     const { left, right, top, bottom } = dialog.current!.getBoundingClientRect();
     return x < left || x > right || y < top || y > bottom;
@@ -47,8 +47,8 @@ export function Sheet({
       onClose={onClose}
       onPointerDown={(event) => (outside.current = isOutside(event))}
       onClick={(event) => {
-        // A press that began inside, such as selecting text, does not close.
-        if (outside.current && event.target === dialog.current) dialog.current?.close();
+        // Only a tap that begins and ends outside closes, not selecting text.
+        if (outside.current && isOutside(event)) dialog.current?.close();
       }}
     >
       <div
