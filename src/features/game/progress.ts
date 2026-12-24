@@ -2,7 +2,7 @@ import { today } from './clock';
 import { dailyOn } from './daily';
 import { isDailyPuzzle, validDay } from './engine/daily';
 import { beginAttempt, modes, type initialState } from './engine/game';
-import type { Size } from './engine/afterglow';
+import { sizes, type Size } from './engine/generate';
 import { classicScore, hintFor, minimumMoves } from './engine/classic';
 import { isSolved, swap } from './engine/puzzle';
 import { isLocked, parsePuzzle, type Puzzle } from './engine/puzzleId';
@@ -91,9 +91,12 @@ export function savePreferences(options: ReturnType<typeof preferences>) {
   return write(settingsKey, options);
 }
 
+// Before Zen had more sizes, a number stood for both sides.
+const sizeFrom = (value: unknown) =>
+  sizes.find((size) => size === value || size === value + 'x' + value);
+
 export function preferredSize(): Size {
-  const size = read(sizeKey);
-  return size === 5 || size === 6 ? size : 4;
+  return sizeFrom(read(sizeKey)) ?? '4x4';
 }
 
 export function saveSize(size: Size) {
@@ -403,7 +406,7 @@ const portable: Record<string, (value: any, rest: string) => boolean> = {
   [waitingPrefix]: (value, rest) => restore('Daily', value)?.puzzle.day === rest,
   [profileKey]: (value, rest) => !rest && Object.values(parseProfile(value)).some(Boolean),
   [settingsKey]: (value, rest) => !rest && value !== null && typeof value === 'object',
-  [sizeKey]: (value, rest) => !rest && [4, 5, 6].includes(value),
+  [sizeKey]: (value, rest) => !rest && !!sizeFrom(value),
 };
 
 function isPortable(key: string, value: unknown) {

@@ -30,7 +30,7 @@ export function toOklab(rgb: Color): Color {
 }
 
 // Null outside sRGB, with a small tolerance for rounding in the conversion.
-function toRgb([L, a, b]: Color): Color | null {
+export function toRgb([L, a, b]: Color): Color | null {
   const l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3;
   const m = (L - 0.1055613458 * a - 0.0638541728 * b) ** 3;
   const s = (L - 0.0894841775 * a - 1.291485548 * b) ** 3;
@@ -49,27 +49,34 @@ const mix = (a: Color, b: Color, t: number): Color => [
   a[2] + (b[2] - a[2]) * t,
 ];
 
-// Colors in reading order. Null when any blend leaves sRGB.
-export function blendCorners(
-  corners: Corners,
-  width: number,
-  height: number,
-): readonly Color[] | null {
-  const topLeft = toOklab(corners[0]);
-  const topRight = toOklab(corners[1]);
-  const bottomLeft = toOklab(corners[2]);
-  const bottomRight = toOklab(corners[3]);
+// Oklab in reading order.
+export function blend(corners: Corners, width: number, height: number): Color[] {
+  const [topLeft, topRight, bottomLeft, bottomRight] = corners;
   const colors: Color[] = [];
   for (let row = 0; row < height; row++)
     for (let col = 0; col < width; col++) {
       const across = col / (width - 1);
       const top = mix(topLeft, topRight, across);
       const bottom = mix(bottomLeft, bottomRight, across);
-      const color = toRgb(mix(top, bottom, row / (height - 1)));
-      if (!color) return null;
-      colors.push(color);
+      colors.push(mix(top, bottom, row / (height - 1)));
     }
   return colors;
+}
+
+// Null when any blend leaves sRGB.
+export function blendCorners(
+  [topLeft, topRight, bottomLeft, bottomRight]: Corners,
+  width: number,
+  height: number,
+): readonly Color[] | null {
+  const corners = [
+    toOklab(topLeft),
+    toOklab(topRight),
+    toOklab(bottomLeft),
+    toOklab(bottomRight),
+  ] as const;
+  const colors = blend(corners, width, height).map(toRgb);
+  return colors.every((color) => color !== null) ? colors : null;
 }
 
 function contrast(a: Color, b: Color) {

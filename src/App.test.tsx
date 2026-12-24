@@ -179,7 +179,7 @@ test('the cards follow a game saved or finished in another tab', () => {
   const entry = { id, history: [[1, 2]], hints: 0, undos: 0, activeHint: false };
   localStorage.setItem(key, JSON.stringify(entry));
   report();
-  expect(find('Continue Zen Medium')).toBeVisible();
+  expect(find('Continue Zen 5×5')).toBeVisible();
   localStorage.removeItem(key);
   report();
   expect(screen.queryByRole('button', { name: /Continue Zen/ })).toBeNull();
@@ -443,7 +443,7 @@ test('development numbers follow tiles through swaps and Undo', () => {
   const random = vi.spyOn(Math, 'random').mockReturnValue(0);
   try {
     render(<App />);
-    fireEvent.click(screen.getByLabelText(/Hard/));
+    fireEvent.click(screen.getByLabelText('6×6'));
     const row = () =>
       screen
         .getAllByRole('gridcell')
@@ -452,17 +452,17 @@ test('development numbers follow tiles through swaps and Undo', () => {
     expect(row()).toEqual([1, 2, 3, 4, 5, 6]);
     fireEvent.click(find('Start Zen'));
     expect(row()).toEqual([1, 32, 24, 26, 28, 6]);
-    expect(screen.getByText('Seed: v3-6x6-35236fda346627c1c9ffd572-c-0')).toBeVisible();
+    expect(screen.getByText('Seed: v3-6x6-71eb726bbcff538b39254bb6-c-0')).toBeVisible();
     fireEvent.click(screen.getByText('32'));
     fireEvent.click(screen.getByText('24'));
     expect(row()).toEqual([1, 24, 32, 26, 28, 6]);
     fireEvent.click(screen.getByText('Undo'));
     expect(row()).toEqual([1, 32, 24, 26, 28, 6]);
     fireEvent.click(screen.getByText('Restart'));
-    expect(screen.getByText('Seed: v3-6x6-35236fda346627c1c9ffd572-c-0')).toBeVisible();
+    expect(screen.getByText('Seed: v3-6x6-71eb726bbcff538b39254bb6-c-0')).toBeVisible();
     random.mockReturnValue(0.5);
     fireEvent.click(screen.getByText('Shuffle Tiles'));
-    expect(screen.getByText('Seed: v3-6x6-35236fda346627c1c9ffd572-c-2147483648')).toBeVisible();
+    expect(screen.getByText('Seed: v3-6x6-71eb726bbcff538b39254bb6-c-2147483648')).toBeVisible();
     fireEvent.click(screen.getByText('Back to start'));
     expect(screen.queryByText(/^Seed:/)).toBeNull();
   } finally {
@@ -479,7 +479,9 @@ test('Classic offers a suggested swap and charges two moves for it', () => {
     fireEvent.click(screen.getByText('Hint'));
     expect(tiles[1]).toHaveFocus();
     expect(screen.getAllByRole('button', { name: /hinted/ })).toHaveLength(2);
-    expect(screen.getByRole('status')).toHaveTextContent('row 1, column 2 with row 2, column 2');
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'row 1, column 2 with row 2, column 2. The first tile is lighter than the rest of its row.',
+    );
     expect(screen.getByText('Hint')).toBeDisabled();
     const moves = solve(tiles, target);
     expect(screen.getByRole('status')).toHaveTextContent(
@@ -509,7 +511,7 @@ test('Zen leaves counters out of actions and victory', () => {
   expect(screen.getByRole('status')).toHaveTextContent(/^Undone\.$/);
   solve(tiles, target);
   expect(screen.getByRole('status')).toHaveTextContent(/^Solved!$/);
-  click('New puzzle');
+  click('New gradient');
   expect(tiles.map((t) => t.style.backgroundColor)).not.toEqual(opening);
   expect(screen.getByText(/Zen · Take your time/)).toBeVisible();
   expect(text()).not.toMatch(/\d+ moves?|total moves|score|minimum|points/i);
@@ -1106,8 +1108,8 @@ test('Continue keeps the Daily opening, date and assistance after undo to zero',
     vi.setSystemTime(new Date('2026-12-31T23:59:59Z'));
     const click = (label: string | RegExp) => fireEvent.click(find(label));
     const first = render(<App />);
-    click('Hard');
-    expect(screen.getByLabelText(/Hard/)).toBeChecked();
+    click('6×6');
+    expect(screen.getByLabelText('6×6')).toBeChecked();
     click('Start Daily');
     click('Hint');
     const pair = screen.getAllByRole('button', { name: /hinted/ });
@@ -1123,7 +1125,7 @@ test('Continue keeps the Daily opening, date and assistance after undo to zero',
     resumed.unmount();
     vi.setSystemTime(new Date('2027-01-01T00:00:00Z'));
     render(<App />);
-    expect(screen.getByLabelText(/Hard/)).toBeChecked();
+    expect(screen.getByLabelText('6×6')).toBeChecked();
     click(/Continue Daily 2026-12-31/);
     expect(screen.getByText('Hints: 2')).toBeVisible();
     expect(screen.getByText('Undos: 1')).toBeVisible();
@@ -1206,7 +1208,7 @@ test('levels open one after another, and only when played in Classic', async () 
     cleanup();
     history.replaceState(null, '', '/');
     render(<App />);
-    expect(screen.getByText('Level 2 of 12')).toBeVisible();
+    expect(screen.getByText('Soft Light · 2 of 12')).toBeVisible();
     expect(find('Continue Classic level 2')).toBeVisible();
   } finally {
     history.replaceState(null, '', '/');
@@ -1233,7 +1235,7 @@ test('native sharing respects cancellation and falls back to copying an unscored
     fireEvent.click(screen.getByText('Share result'));
     await screen.findByText('Result copied.');
     expect(writeText.mock.calls[0]?.[0]).toMatch(
-      /Zen .*Solved!.*\n.*puzzle=v3-4x4-35236fda346627c1c9ffd572-c-\d+$/,
+      /Zen .*Solved!.*\n.*puzzle=v3-4x4-[0-9a-f]{24}-c-\d+$/,
     );
     expect(writeText.mock.calls[0]?.[0]).not.toMatch(/moves|hints|undos|score/i);
   } finally {

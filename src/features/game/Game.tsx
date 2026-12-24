@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef } from 'react';
 import Board from './Board';
 import Chapters from './Chapters';
+import { reasonFor } from './engine/reason';
 import { levelOf } from './levels';
 import Confirm from './Confirm';
 import styles from './Game.module.css';
@@ -149,7 +150,8 @@ export default function Game({ offline }: { offline: string }) {
             className={phase === 'won' ? styles.victory : styles.description}
           >
             {phase === 'won' ? <Result play={play} /> : play.message}
-            {hint && ` Swap ${coordinates(hint[0])} with ${coordinates(hint[1])}.`}
+            {hint && ` Swap ${coordinates(hint[0])} with ${coordinates(hint[1])}. `}
+            {hint && reasonFor(puzzle, current.board, hint)}
           </p>
 
           {phase === 'won' && <Victory play={play} />}

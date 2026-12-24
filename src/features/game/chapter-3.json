@@ -1,0 +1,17 @@
+{
+  "name": "Far North",
+  "levels": [
+    { "name": "Cold Harbor", "id": "v3-4x4-1b4b990ebde5bf47b9fee7fd-c-301" },
+    { "name": "Moss Valley", "id": "v3-4x4-1a7a39a8dd102ca2d5f7ffe3-c-302" },
+    { "name": "Red Cabins", "id": "v3-4x4-b60c22fe8834762fa9f9e1e2-c-303" },
+    { "name": "Fishing Village", "id": "v3-4x6-1f3aba19aacabe80faf9f4fe-c-304" },
+    { "name": "Midnight Sun", "id": "v3-5x5-f98100f9ed85c73e97f9b4fb-c-305" },
+    { "name": "Winter Berries", "id": "v3-5x5-a2013dfe64604a2cb3f0c2fe-e-306" },
+    { "name": "Long Inlet", "id": "v3-4x6-0a662221cc4d2d39aea1bdff-c-307" },
+    { "name": "Lava Field", "id": "v3-5x5-790f2dff65125320acf7bccc-c-308" },
+    { "name": "Heather Moor", "id": "v3-6x6-6a1baaf672d20d8ceef9e6fa-e-309" },
+    { "name": "Puffin Rock", "id": "v3-6x6-f97909fceba7bf2a8ae89bfe-e-310" },
+    { "name": "Polar Dusk", "id": "v3-6x6-3a1a8ae060b01c80daffcff5-c-311" },
+    { "name": "Northern Lights", "id": "v3-7x7-09883ccefc313a30b059ccfe-c-312" }
+  ]
+}

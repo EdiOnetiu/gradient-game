@@ -1,7 +1,12 @@
 import { expect, test, type Page } from '@playwright/test';
+import chapter1 from '../src/features/game/chapter-1.json' with { type: 'json' };
+import chapter2 from '../src/features/game/chapter-2.json' with { type: 'json' };
+import chapter3 from '../src/features/game/chapter-3.json' with { type: 'json' };
 import { hintFor } from '../src/features/game/engine/classic';
 import { beginAttempt, gameReducer } from '../src/features/game/engine/game';
 import { parsePuzzle } from '../src/features/game/engine/puzzleId';
+
+const chapters = [chapter1, chapter2, chapter3];
 
 // The solved colors of the game this mode has saved.
 async function solvedColors(page: Page, mode: string) {
@@ -10,6 +15,38 @@ async function solvedColors(page: Page, mode: string) {
     'gradient-game.attempt.v3.' + mode,
   );
   return parsePuzzle(id)!.colors.map((color) => 'rgb(' + color.join(', ') + ')');
+}
+
+// A stored Classic solve without a wasted swap, the given number of minutes into 2026.
+function perfectSolve(id: string, minutes: number) {
+  const alphabet = '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ';
+  let game = beginAttempt('Classic', parsePuzzle(id)!);
+  while (game.phase === 'playing') {
+    const [from, position] = hintFor(game.board)!;
+    game = gameReducer(game, { type: 'drag', from, position });
+  }
+  const swaps = game.history.map(([a, b]) => alphabet.charAt(a) + alphabet.charAt(b)).join('');
+  const at = Date.UTC(2026, 0, 1) + minutes * 60_000;
+  return { id, mode: 'Classic', at, swaps, hints: 0, undos: 0, patterns: false };
+}
+
+const store = (page: Page, solves: ReturnType<typeof perfectSolve>[]) =>
+  page.evaluate((all) => {
+    for (const solve of all)
+      localStorage.setItem('gradient-game.solve.v1.' + solve.at, JSON.stringify(solve));
+  }, solves);
+
+// Swaps every tile home.
+async function solveLevel(page: Page) {
+  const tiles = page.getByRole('gridcell').getByRole('button');
+  const target = await solvedColors(page, 'Classic');
+  for (const [i, color] of target.entries()) {
+    const now = await tiles.evaluateAll((all) => all.map((one) => one.style.backgroundColor));
+    if (now[i] === color) continue;
+    await tiles.nth(i).click();
+    await tiles.nth(now.indexOf(color)).click();
+  }
+  await expect(page.getByRole('status')).toContainText('Perfect gradient!');
 }
 
 test('start, swap two tiles and reset the gradient', async ({ page, hasTouch }) => {
@@ -128,7 +165,7 @@ test('board and controls fit without horizontal scrolling', async ({ page }) => 
   const start = page.getByRole('button', { name: 'Start Daily' });
   const stackedWidth = (await start.boundingBox())!.width;
   for (const radio of await page.getByRole('radio').all()) {
-    expect((await radio.boundingBox())!.width).toBeGreaterThan(stackedWidth * 0.9);
+    expect((await radio.boundingBox())!.width).toBeGreaterThanOrEqual(80);
   }
   await start.click();
   for (const name of ['Undo', 'Hint', 'More']) {
@@ -184,7 +221,8 @@ test('one board tab stop, positional keyboard play and reset focus', async ({ pa
   await key('Tab');
   await expect(page.getByRole('button', { name: 'Start Zen' })).toBeFocused();
   await key('Tab');
-  await expect(page.getByRole('radio', { name: /Easy/ })).toBeFocused();
+  await expect(page.getByRole('radio', { name: '4×4' })).toBeFocused();
+  await key('ArrowRight');
   await key('ArrowRight');
   await key('ArrowRight');
   await key('Shift+Tab');
@@ -224,7 +262,7 @@ test('one board tab stop, positional keyboard play and reset focus', async ({ pa
   await expect(page.getByRole('button', { name: 'Back to start' })).toBeFocused();
   await key('Enter');
   // The game stays, and the quiet link below asks before replacing it.
-  await expect(page.getByRole('button', { name: 'Continue Zen Hard' })).toBeFocused();
+  await expect(page.getByRole('button', { name: 'Continue Zen 6×6' })).toBeFocused();
   await key('Tab');
   const again = page.getByRole('button', { name: 'Start new Zen' });
   await expect(again).toBeFocused();
@@ -263,8 +301,8 @@ test('resizing and theme changes preserve the attempt', async ({ page }) => {
 
 for (const [mode, level, size] of [
   ['Classic', 'level 1', 4],
-  ['Zen', 'Medium', 5],
-  ['Zen', 'Hard', 6],
+  ['Zen', '5×5', 5],
+  ['Zen', '6×6', 6],
   ['Daily', 'Daily', 6],
 ] as const) {
   const title = mode === 'Daily' ? mode : mode + ' ' + level;
@@ -323,7 +361,7 @@ for (const [mode, level, size] of [
     await expect(page.getByRole('grid').locator('svg')).toHaveCount(0);
     await expect(page.getByText('Score breakdown')).toHaveCount(mode === 'Zen' ? 0 : 1);
     const reset = page.getByRole('button', { name: 'Back to start' });
-    const fresh = page.getByRole('button', { name: 'New puzzle' });
+    const fresh = page.getByRole('button', { name: 'New gradient' });
     await expect(fresh).toHaveCount(mode === 'Zen' ? 1 : 0);
     const widths = await page
       .getByRole('region', { name: 'Completed puzzle' })
@@ -378,24 +416,12 @@ test('production ignores the development flag', async ({ page }) => {
 });
 
 test('a gallery of 1000 solves opens a piece and returns to the same place', async ({ page }) => {
-  const alphabet = '0123456789abcdefghijklmnopqrstuvwxyz';
-  const solves = Array.from({ length: 1000 }, (_, seed) => {
-    const id = 'v3-6x6-35236fda346627c1c9ffd572-c-' + seed;
-    let game = beginAttempt('Classic', parsePuzzle(id)!);
-    while (game.phase === 'playing') {
-      const [from, position] = hintFor(game.board)!;
-      game = gameReducer(game, { type: 'drag', from, position });
-    }
-    const swaps = game.history.map(([a, b]) => alphabet.charAt(a) + alphabet.charAt(b)).join('');
-    const at = Date.UTC(2026, 0, 1) + seed * 60_000;
-    return { id, mode: 'Classic', at, swaps, hints: 0, undos: 0, patterns: false };
-  });
+  const solves = Array.from({ length: 1000 }, (_, seed) =>
+    perfectSolve('v3-6x6-35236fda346627c1c9ffd572-c-' + seed, seed),
+  );
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.goto('./');
-  await page.evaluate((all) => {
-    for (const solve of all)
-      localStorage.setItem('gradient-game.solve.v1.' + solve.at, JSON.stringify(solve));
-  }, solves);
+  await store(page, solves);
   await page.reload();
   await page.getByRole('link', { name: 'Me' }).click();
   const pieces = page.getByRole('listitem').getByRole('link');
@@ -1066,35 +1092,48 @@ for (const [size, id] of [
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   });
 
-test('the first chapter can be played from the first level to the last', async ({ page }) => {
+test('the first chapter can be played from the first level into the next chapter', async ({
+  page,
+}) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('./#classic');
   await expect(page.getByText('0 of 12')).toBeVisible();
+  await expect(page.getByText(/^Far North/)).toHaveText(
+    'Far North, locked. Finish Bold Color to open it.',
+  );
   await page.getByRole('button', { name: /, level 1, next/ }).click();
-  const tiles = page.getByRole('gridcell').getByRole('button');
   for (let number = 1; number <= 12; number++) {
     await expect(page.getByText('Level ' + number + ' · ')).toBeVisible();
-    const target = await solvedColors(page, 'Classic');
-    for (const [i, color] of target.entries()) {
-      const now = await tiles.evaluateAll((all) => all.map((one) => one.style.backgroundColor));
-      if (now[i] === color) continue;
-      await tiles.nth(i).click();
-      await tiles.nth(now.indexOf(color)).click();
-    }
-    await expect(page.getByRole('status')).toContainText('Perfect gradient!');
-    if (number === 12) break;
+    await solveLevel(page);
     if (number === 6) {
       // The next level stays open after a reload.
       await page.reload();
-      await expect(page.getByText('Level 7 of 12')).toBeVisible();
+      await expect(page.getByText('Soft Light · 7 of 12')).toBeVisible();
       await page.getByRole('button', { name: 'Start Classic' }).click();
-    } else await page.getByRole('button', { name: 'Next level' }).click();
+    } else if (number < 12) await page.getByRole('button', { name: 'Next level' }).click();
   }
-  await expect(page.getByText(/^You finished .*, the last chapter\.$/)).toBeVisible();
+  await expect(page.getByText('You finished Soft Light.')).toBeVisible();
+  await page.getByRole('button', { name: 'Next level' }).click();
+  await expect(page.getByText('Level 1 · ' + chapters[1]!.levels[0]!.name)).toBeVisible();
+});
+
+test('the last level ends without a dead button', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('./');
+  const levels = chapters.flatMap((chapter) => chapter.levels);
+  await store(
+    page,
+    levels.slice(0, -1).map(({ id }, i) => perfectSolve(id, i)),
+  );
+  await page.reload();
+  await expect(page.getByText('Far North · 12 of 12')).toBeVisible();
+  await page.getByRole('button', { name: 'Start Classic' }).click();
+  await solveLevel(page);
+  await expect(page.getByText('You finished Far North, the last chapter.')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Next level' })).toHaveCount(0);
   await page.getByRole('link', { name: 'See all levels' }).click();
-  await expect(page.getByText('12 of 12')).toBeVisible();
-  await expect(page.getByRole('button', { name: /, perfect$/ })).toHaveCount(12);
+  await expect(page.getByText('12 of 12')).toHaveCount(chapters.length);
+  await expect(page.getByRole('button', { name: /, perfect$/ })).toHaveCount(levels.length);
   await page.goBack();
   await page.getByRole('button', { name: 'Back to start' }).click();
   await expect(page.getByText('Every level solved')).toBeVisible();

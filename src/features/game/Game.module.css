@@ -119,6 +119,21 @@ body {
 .cards .goal {
   margin: 0 auto 8px;
 }
+.row .difficulty {
+  grid-column: 1 / -1;
+  grid-template-columns: repeat(auto-fit, minmax(2.75rem, 1fr));
+  gap: 2px;
+  padding: 0;
+  position: relative;
+}
+.row .difficulty span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  font-size: 0.9375rem;
+  white-space: pre;
+}
 .daily {
   background: var(--panel);
   border-radius: 16px;
@@ -704,7 +719,7 @@ body {
   outline-offset: 1px;
 }
 
-.difficulty input[name='artwork']:checked + span::before,
+.difficulty input:is([name='artwork'], [name='size']):checked + span::before,
 .difficulty input:checked + span small::before {
   content: '✓ ';
 }

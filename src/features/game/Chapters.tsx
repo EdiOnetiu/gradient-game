@@ -6,7 +6,17 @@ import Icon from './Icon';
 import { Thumb } from './Thumb';
 import type { Play } from './useGame';
 
-function Tile({ level, play, open }: { level: Level; play: Play; open: boolean }) {
+function Tile({
+  level,
+  play,
+  open,
+  needs,
+}: {
+  level: Level;
+  play: Play;
+  open: boolean;
+  needs: string;
+}) {
   const { name, number, puzzle } = level;
   const score = play.after.best[puzzle.id];
   if (score === undefined && !open)
@@ -17,7 +27,7 @@ function Tile({ level, play, open }: { level: Level; play: Play; open: boolean }
           <Icon name="lock" />
         </span>
         Level {number}
-        <span className={styles.spoken}>, locked. Solve level {number - 1} to open it.</span>
+        <span className={styles.spoken}>, locked. {needs} to open it.</span>
       </p>
     );
   const state = score === undefined ? 'next' : score === 1000 ? 'perfect' : 'solved, best ' + score;
@@ -51,13 +61,12 @@ export default function Chapters({
       <p>{next ? 'Solve a level to open the next one.' : 'You solved every level.'}</p>
       {chapters.map(({ name, levels }, i) => {
         const done = levels.filter(isDone(best)).length;
+        const before = 'Finish ' + chapters[i - 1]?.name;
         if (!done && !levels.includes(next!))
           return (
             <h3 key={name} className={styles.closed}>
               {name}
-              <span className={styles.spoken}>
-                , locked. Finish {chapters[i - 1]!.name} to open it.
-              </span>
+              <span className={styles.spoken}>, locked. {before} to open it.</span>
               <Icon name="lock" />
             </h3>
           );
@@ -72,7 +81,12 @@ export default function Chapters({
             <ol className={styles.gallery}>
               {levels.map((level) => (
                 <li key={level.puzzle.id}>
-                  <Tile level={level} play={play} open={level === next} />
+                  <Tile
+                    level={level}
+                    play={play}
+                    open={level === next}
+                    needs={level.number > 1 ? 'Solve level ' + (level.number - 1) : before}
+                  />
                 </li>
               ))}
             </ol>

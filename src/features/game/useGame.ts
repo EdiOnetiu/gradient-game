@@ -11,10 +11,10 @@ import {
 } from 'react';
 import { checkedDay, today, watchClock } from './clock';
 import { dailyOn } from './daily';
-import { createAfterglow, type Size } from './engine/afterglow';
+import { createGradient, type Size } from './engine/generate';
 import { beginAttempt, gameReducer, initialState } from './engine/game';
 import { levelOf, openLevel } from './levels';
-import { openingOf, reseed, solutionOf, type Puzzle } from './engine/puzzleId';
+import { openingOf, solutionOf, type Puzzle } from './engine/puzzleId';
 import {
   challengeFromUrl,
   clearAttempt,
@@ -36,12 +36,6 @@ import {
   watchProgress,
 } from './progress';
 
-export const sizes = [
-  [4, 'Easy'],
-  [5, 'Medium'],
-  [6, 'Hard'],
-] as const;
-
 type Attempt = typeof initialState;
 type Mode = Attempt['mode'];
 
@@ -50,12 +44,11 @@ export function dimensions({ puzzle }: Attempt) {
 }
 
 export function label(game: Attempt) {
-  const { width, height, day } = game.puzzle;
+  const { day } = game.puzzle;
   if (day) return day;
-  if (game.mode === 'Shared') return dimensions(game);
   const level = game.mode === 'Classic' ? levelOf(game.puzzle.id) : undefined;
   if (level) return 'level ' + level.number;
-  return sizes.find(([n]) => n === width && n === height)?.[1] ?? dimensions(game);
+  return dimensions(game);
 }
 
 type DiscardAction = 'challenge' | 'start' | 'restart' | 'shuffle' | 'leave' | 'remove';
@@ -244,13 +237,21 @@ export function useGame() {
     }
     const seed = Math.floor(Math.random() * 2 ** 32);
     if (action === 'start') {
-      let puzzle: Attempt['puzzle'] = reseed(createAfterglow(freeSize, 0), seed);
+      let puzzle: Attempt['puzzle'];
       if (target === 'Daily') {
         const next = dailyOn(today());
         if (!next) return setSummary(records(today()));
         puzzle = next.puzzle;
+      } else if (target === 'Classic') {
+        const next = level ?? openLevel(summary.best)?.puzzle;
+        if (!next) return;
+        puzzle = next;
+      } else {
+        // Another gradient after a win keeps the size of that game.
+        const { width, height } = game.puzzle;
+        const size = phase === 'won' && zen ? (`${width}x${height}` as Size) : freeSize;
+        puzzle = createGradient(size, seed);
       }
-      if (target === 'Classic') puzzle = level ?? openLevel(summary.best)?.puzzle ?? puzzle;
       open(kept(puzzle.day) ?? beginAttempt(target, puzzle));
     } else if (action === 'shuffle') dispatch({ type: action, seed });
     else if (leaves) dispatch({ type: 'reset' });
