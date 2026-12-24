@@ -3,14 +3,14 @@
   "levels": [
     { "name": "Paprika Sacks", "id": "v3-4x4-fbf3efd44bc0fd9811a10617-c-401" },
     { "name": "Indigo Cloth", "id": "v3-4x4-006e9fc2f0fd330b75b269f0-c-402" },
-    { "name": "Saffron Tent", "id": "v3-4x6-f97512fafb54881799fe91fe-c-403" },
+    { "name": "Saffron Tent", "id": "v3-4x6-fa7a04fafd208230abf8a3fe-c-403" },
     { "name": "Rose Water", "id": "v3-5x5-8f6afaa40358fee5f9f57c3f-c-404" },
     { "name": "Mint Tea", "id": "v3-4x6-4cb3090f5a39ebfee115b1f3-c-405" },
     { "name": "Plum Lanterns", "id": "v3-5x5-ec4757ffcba74707528d42ce-c-406" },
-    { "name": "Copper Pots", "id": "v3-5x5-b02204f0ae06f668aefbfef6-c-407" },
+    { "name": "Copper Pots", "id": "v3-5x5-f668aefbfef6b02204f0ae06-c-407" },
     { "name": "Peacock Rug", "id": "v3-6x6-249c58152c7b91fcd78b69f0-c-408" },
     { "name": "Dusty Pink Gate", "id": "v3-5x5-ffebeef6974cc361ecbb1153-e-409" },
-    { "name": "Tile Courtyard", "id": "v3-6x6-08c2cc162990f8fffd9a59ec-c-410" },
+    { "name": "Tile Courtyard", "id": "v3-6x6-02bff31f1098fefbfea64bd3-c-410" },
     { "name": "Evening Bazaar", "id": "v3-6x6-feedf15760f1ec55b541166d-c-411" },
     { "name": "Road Home", "id": "v3-7x7-61009dfb96ffc34606ffd836-c-412" }
   ]
