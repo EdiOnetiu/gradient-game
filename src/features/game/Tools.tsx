@@ -1,5 +1,6 @@
 import { useRef, type ReactNode, type RefObject } from 'react';
 import Icon from './Icon';
+import Install from './Install';
 import { Marks } from './Board';
 import styles from './Game.module.css';
 import { Picture } from './Profile';
@@ -132,6 +133,7 @@ export default function Tools({
         </Group>
         <Group title="On this device">
           <p aria-live="polite">{offline || 'Checking offline availability…'}</p>
+          <Install />
         </Group>
       </Sheet>
       <Sheet title="How to play" dialog={help}>

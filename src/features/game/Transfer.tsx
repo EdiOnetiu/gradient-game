@@ -3,27 +3,18 @@ import styles from './Game.module.css';
 import Icon from './Icon';
 import {
   addProgress,
-  exportProgress,
   largestFile,
+  lastSaved,
   otherProfile,
   readProgress,
   resetEverything,
   resetSolves,
 } from './progress';
+import { saveFile } from './saveFile';
 
 type Question = { text: string; answers: [string, () => void][] };
 
-function save() {
-  const content = exportProgress();
-  if (!content) return 'There is nothing to save yet.';
-  const url = URL.createObjectURL(new Blob([content], { type: 'application/json' }));
-  const a = document.createElement('a');
-  a.download = `gradient-game-${new Date().toISOString().slice(0, 10)}.json`;
-  a.href = url;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 60_000);
-  return 'File requested. Keep it somewhere safe.';
-}
+const day = new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium' });
 
 export default function Transfer({ refresh }: { refresh: () => void }) {
   const input = useRef<HTMLInputElement>(null);
@@ -79,6 +70,7 @@ export default function Transfer({ refresh }: { refresh: () => void }) {
     });
   }
 
+  const saved = lastSaved();
   // The rest stays in place behind a question, so the focus can go back to it.
   return (
     <>
@@ -104,8 +96,9 @@ export default function Transfer({ refresh }: { refresh: () => void }) {
           Your progress is only in this browser, and browsers can clear it. A file keeps a copy and
           moves it to another device.
         </p>
+        {saved && <p>Last saved to a file on {day.format(saved)}.</p>}
         <div className={styles.controls}>
-          <button onClick={() => setNotice(save())}>
+          <button onClick={() => setNotice(saveFile())}>
             <Icon name="download" />
             Save progress to a file
           </button>
