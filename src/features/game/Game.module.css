@@ -801,6 +801,8 @@ body {
 
 .difficulty input[name='artwork']:checked + span::before,
 .difficulty input:checked + span small::before {
+  content: '✓ ';
+  /* Silent, where supported. */
   content: '✓ ' / '';
 }
 

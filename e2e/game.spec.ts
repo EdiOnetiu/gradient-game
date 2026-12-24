@@ -1340,6 +1340,10 @@ test('Back from a part of Me returns to the same place', async ({ page }) => {
     await link.click();
     await expect(page.getByRole('heading', { level: 2, name: part })).toBeFocused();
     await expect.poll(top).toBe(0);
+    if (part === 'badges') {
+      await page.reload();
+      await expect(page.getByRole('heading', { level: 2, name: part })).toBeVisible();
+    }
     await page.goBack();
     await expect.poll(top).toBe(before);
   }

@@ -31,16 +31,16 @@ export default function Me({
   const marked = gallery.filter(({ puzzle }) => favorites.has(puzzle.id));
   const opened = gallery.find(({ puzzle }) => puzzle.id === id);
   const shown = useRef(part);
-  // Where the overview was left. Browsers lose it when the opened part is shorter.
-  const place = useRef(0);
-  const followed = useRef(false);
   useLayoutEffect(() => {
     if (shown.current === part) return;
     shown.current = part;
     heading.current?.focus({ preventScroll: true });
-    if (!part) scrollTo(0, place.current);
-    else if (followed.current) scrollTo(0, 0);
-    followed.current = false;
+    // A new part opens at its top. Going back finds the place kept below.
+    const { place } = history.state ?? {};
+    if (part && !history.state) {
+      scrollTo(0, 0);
+      history.replaceState('part', '');
+    } else if (!part && place !== undefined) scrollTo(0, place);
   }, [part, heading]);
   const name = play.profile.name?.trim() || 'Me';
   const title = (
@@ -51,9 +51,9 @@ export default function Me({
   return (
     <section
       onClickCapture={({ target }) => {
-        if (part || !(target as Element).closest('a')) return;
-        place.current = scrollY;
-        followed.current = true;
+        // Browsers lose the place when the opened part is shorter than this screen.
+        if (!part && !id && (target as Element).closest('a'))
+          history.replaceState({ place: scrollY }, '');
       }}
     >
       {part ? title : <Profile play={play}>{title}</Profile>}
