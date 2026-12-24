@@ -1,16 +1,21 @@
 import chapter1 from './chapter-1.json';
 import chapter2 from './chapter-2.json';
 import chapter3 from './chapter-3.json';
+import chapter4 from './chapter-4.json';
+import chapter5 from './chapter-5.json';
+import chapter6 from './chapter-6.json';
 import { parsePuzzle } from './engine/puzzleId';
 
-export const chapters = [chapter1, chapter2, chapter3].map((chapter) => ({
-  name: chapter.name,
-  levels: chapter.levels.map(({ name, id }, i) => ({
-    name,
-    number: i + 1,
-    puzzle: parsePuzzle(id)!,
-  })),
-}));
+export const chapters = [chapter1, chapter2, chapter3, chapter4, chapter5, chapter6].map(
+  (chapter) => ({
+    name: chapter.name,
+    levels: chapter.levels.map(({ name, id }, i) => ({
+      name,
+      number: i + 1,
+      puzzle: parsePuzzle(id)!,
+    })),
+  }),
+);
 
 const levels = chapters.flatMap((chapter) => chapter.levels);
 

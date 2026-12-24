@@ -1,0 +1,17 @@
+{
+  "name": "Night Sky",
+  "levels": [
+    { "name": "First Star", "id": "v3-4x6-feead9b93ea17e6cfd181569-c-601" },
+    { "name": "Red Planet", "id": "v3-5x5-fee9bcbf4204f670d4630155-c-602" },
+    { "name": "Moon Halo", "id": "v3-5x5-fff7fc0dc5f9aa5ee31c3c9b-c-603" },
+    { "name": "Comet Tail", "id": "v3-6x6-7262f7631350f2e2fbfb5673-e-604" },
+    { "name": "Green Flash", "id": "v3-5x5-1086f00c615aeefecb77d329-c-605" },
+    { "name": "Rose Nebula", "id": "v3-6x6-fd661a8e0237facefe7e54ea-c-606" },
+    { "name": "Evening Planet", "id": "v3-4x6-910295f9bdf8e74805fef824-c-607" },
+    { "name": "Winter Stars", "id": "v3-6x6-6965ed08295dcafdfe0cb79d-c-608" },
+    { "name": "Shooting Star", "id": "v3-7x7-800258b86bfdf6770bfdf5f2-e-609" },
+    { "name": "Violet Cloud", "id": "v3-6x6-e568d2f2dcff4b00873173df-c-610" },
+    { "name": "Before Sunrise", "id": "v3-6x6-7f044f6b4fe3fd7545f8dcf4-c-611" },
+    { "name": "Milky Way", "id": "v3-7x7-066fd2fae7fe350d50ed4da9-c-612" }
+  ]
+}
