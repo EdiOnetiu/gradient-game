@@ -196,9 +196,16 @@ function monthOf({ day, at }: Piece) {
 const everything = { mode: '', color: '', month: '' };
 
 // Every choice narrows what hangs, and all three work together.
-function useFilter(pieces: readonly Piece[]) {
-  const [chosen, setChosen] = useState(everything);
-  const { mode, color, month } = chosen;
+function useFilter(pieces: readonly Piece[], offered: boolean) {
+  const [last, setChosen] = useState(everything);
+  const modes = ['Daily', 'Classic', 'Zen', 'Shared'].filter((mode) =>
+    pieces.some((piece) => piece.mode === mode),
+  );
+  const months = [...new Set(pieces.map(monthOf))].sort().reverse();
+  // A choice that is no longer on screen could not be undone.
+  const mode = offered && modes.length > 1 && modes.includes(last.mode) ? last.mode : '';
+  const month = offered && months.includes(last.month) ? last.month : '';
+  const color = offered ? last.color : '';
   const shown = useMemo(
     () =>
       pieces.filter(
@@ -209,21 +216,17 @@ function useFilter(pieces: readonly Piece[]) {
       ),
     [pieces, mode, color, month],
   );
-  return { chosen, setChosen, shown };
+  return { chosen: { mode, color, month }, setChosen, shown, modes, months };
 }
 
 function Filter({
   pieces,
-  filter: { chosen, setChosen, shown },
+  filter: { chosen, setChosen, shown, modes, months },
 }: {
   pieces: readonly Piece[];
   filter: ReturnType<typeof useFilter>;
 }) {
   const id = useId();
-  const modes = ['Daily', 'Classic', 'Zen', 'Shared'].filter((mode) =>
-    pieces.some((piece) => piece.mode === mode),
-  );
-  const months = [...new Set(pieces.map(monthOf))].sort().reverse();
   return (
     <div className={styles.filter}>
       {modes.length > 1 && (
@@ -289,7 +292,8 @@ export default function Gallery({
 }) {
   const address = '#me/' + name.toLowerCase();
   const from = full ? address + '/' : '#me/';
-  const filter = useFilter(pieces);
+  const filters = full && pieces.length > preview;
+  const filter = useFilter(pieces, filters);
   return (
     <section aria-label={name}>
       {!full && (
@@ -303,7 +307,7 @@ export default function Gallery({
           )}
         </div>
       )}
-      {full && pieces.length > preview && <Filter pieces={pieces} filter={filter} />}
+      {filters && <Filter pieces={pieces} filter={filter} />}
       {pieces.length ? (
         <ul
           className={styles.gallery}

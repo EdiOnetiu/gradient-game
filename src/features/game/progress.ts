@@ -262,7 +262,13 @@ export function saveFavorite(id: string, on: boolean) {
 }
 
 export function saveName(id: string, name: string) {
-  return write(namePrefix + id, name.trimStart().slice(0, longestName) || null);
+  return write(
+    namePrefix + id,
+    name
+      .trimStart()
+      .slice(0, longestName)
+      .replace(/[\uD800-\uDBFF]$/, '') || null,
+  );
 }
 
 // Favorites were copies of an artwork before the gallery. One without a stored solve waits
@@ -577,15 +583,17 @@ export function addProgress(entries: Record<string, unknown>, theirProfile: bool
 // come back on every visit.
 export const needsIntro = () =>
   !read(introKey) &&
-  write(introKey, null) &&
   !solves().length &&
-  !Object.keys(loadAttempts()).length;
+  !Object.keys(loadAttempts()).length &&
+  write(introKey, false);
 export const saveIntro = () => write(introKey, true);
 
 // Without solves there is nothing left to favor or name. Unfinished games, the profile and the
 // settings stay.
 export function resetSolves() {
   const old = 'gradient-game.favorites.v3';
+  // Whoever has solves to delete is not new.
+  saveIntro();
   return [
     ...[solvePrefix, favoritePrefix, namePrefix].flatMap((prefix) => keysWith(prefix)),
     seenKey,

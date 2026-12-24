@@ -14,8 +14,10 @@ export function useWakeLock(playing: boolean, game: unknown) {
     async function hold() {
       if (ended || document.visibilityState !== 'visible') return;
       try {
-        lock = await navigator.wakeLock.request('screen');
-        if (ended) release();
+        const next = await navigator.wakeLock.request('screen');
+        // Hiding and showing the page can lead to two answers.
+        if (ended || (lock && !lock.released)) void next.release().catch(() => {});
+        else lock = next;
       } catch {
         // The screen turns off as usual.
       }

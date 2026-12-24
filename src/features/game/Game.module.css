@@ -1549,17 +1549,6 @@ body {
   forced-color-adjust: none;
 }
 
-/* The picked tile lies above the others. The two thin lines show on any color. */
-.grid button[aria-pressed='true'] {
-  position: relative;
-  z-index: 2;
-  scale: 1.1;
-  outline: 2px solid #171625;
-  outline-offset: 0;
-  box-shadow:
-    0 0 0 4px white,
-    0 6px 14px 4px #0007;
-}
 .grid:has([aria-pressed='true']) {
   overflow: visible;
 }
@@ -1635,6 +1624,22 @@ body {
   outline: 2px solid black;
   outline-offset: -5px;
   box-shadow: inset 0 0 0 5px white;
+}
+/* The picked tile lies above the others. The two thin lines show on any color. */
+.grid button[aria-pressed='true'] {
+  position: relative;
+  z-index: 2;
+  scale: 1.1;
+  outline: 2px solid #171625;
+  outline-offset: 0;
+  box-shadow:
+    0 0 0 4px white,
+    0 6px 14px 4px #0007;
+}
+/* The focus ring moves outside the picked look. */
+.grid button[aria-pressed='true']:focus-visible {
+  outline-width: 3px;
+  outline-offset: 1px;
 }
 
 .controls {
@@ -1824,7 +1829,8 @@ body {
   }
 
   /* A pressed button gives way a little. */
-  .container :is(.controls :is(button, a), .actions button, .skip):active:not(:disabled) {
+  [data-reduced='false']
+    :is(.controls :is(button, a), .actions button, .skip):active:not(:disabled) {
     scale: 0.97;
   }
 
@@ -1899,11 +1905,8 @@ body {
 [data-reduced='true'] :is(.grid, .grid button, .turn, .victory, .sheet[open]) {
   animation: none;
 }
-[data-reduced='true'] :is(.grid button, .controls :is(button, a), .actions button, .skip) {
+[data-reduced='true'] .grid button {
   transition: none;
-}
-[data-reduced='true'] :is(.controls :is(button, a), .actions button, .skip):active {
-  scale: none;
 }
 [data-reduced='true'] .sheet [role='switch']::before {
   transition: none;

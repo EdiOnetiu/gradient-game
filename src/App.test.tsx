@@ -1591,3 +1591,61 @@ test('the screen stays on during a game and may turn off after it', async () => 
     vi.unstubAllGlobals();
   }
 });
+
+test('a filter ends with its controls', () => {
+  const solve = (mode: 'Classic' | 'Zen', puzzle: ReturnType<typeof parsePuzzle>) => {
+    let game = beginAttempt(mode, puzzle!);
+    while (game.phase === 'playing') {
+      const [from, position] = hintFor(game.board)!;
+      game = gameReducer(game, { type: 'drag', from, position });
+    }
+    syncProgress(game, false, () => {});
+    localStorage.setItem('gradient-game.favorite.v1.' + puzzle!.id, 'true');
+  };
+  const zen = 'v3-4x4-0a5a30a8e06f1f7a5cd8f5a0-c-7';
+  for (const { puzzle } of chapters[0]!.levels.slice(0, 6)) solve('Classic', puzzle);
+  solve('Zen', parsePuzzle(zen));
+  location.hash = '#me/favorites';
+  try {
+    render(<App />);
+    const favorites = within(screen.getByRole('region', { name: 'Favorites' }));
+    fireEvent.click(favorites.getByRole('radio', { name: 'Zen' }));
+    expect(favorites.getAllByRole('link')).toHaveLength(1);
+    const key = 'gradient-game.favorite.v1.' + zen;
+    localStorage.removeItem(key);
+    fireEvent(window, new StorageEvent('storage', { key }));
+    expect(favorites.queryByRole('radio')).toBeNull();
+    expect(favorites.getAllByRole('link')).toHaveLength(6);
+  } finally {
+    history.replaceState(null, '', '/');
+  }
+});
+
+test('the first gradient stays away from anyone who already plays', () => {
+  localStorage.clear();
+  location.hash = '#classic';
+  try {
+    render(<App />);
+    fireEvent.click(screen.getByRole('button', { name: /^Early Haze/ }));
+    const tiles = boardTiles();
+    fireEvent.click(tiles[1]!);
+    fireEvent.click(tiles[2]!);
+    fireEvent.click(screen.getByText('Back to start'));
+    expect(find('Start Daily')).toBeVisible();
+  } finally {
+    history.replaceState(null, '', '/');
+  }
+});
+
+test('the first gradient does not come back when nothing can be stored', () => {
+  localStorage.clear();
+  const full = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+    throw Error('full');
+  });
+  try {
+    render(<App />);
+    expect(find('Start Daily')).toBeVisible();
+  } finally {
+    full.mockRestore();
+  }
+});

@@ -185,7 +185,7 @@ test('board and controls fit without horizontal scrolling', async ({ page }) => 
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   const tile = tiles.nth(1);
   await tile.scrollIntoViewIfNeeded();
-  // The picked tile grows without moving the others.
+  // The picked tile grows without moving the others, also when picked by keyboard.
   const next = tiles.nth(2);
   const before = await next.boundingBox();
   await tile.click();
@@ -1512,4 +1512,32 @@ test('the first visit is one tiny gradient, played by touch or drag', async ({
   await expect(page.getByRole('button', { name: 'Start Daily' })).toBeFocused();
   await page.reload();
   await expect(page.getByRole('button', { name: 'Start Daily' })).toBeVisible();
+});
+
+test('a tile picked by keyboard lifts, and Reduce motion keeps buttons still', async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, 'Keyboard and mouse');
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('./');
+  await page.getByRole('button', { name: 'Start Classic' }).click();
+  const tile = page.getByRole('gridcell').getByRole('button').nth(1);
+  await tile.press('Enter');
+  await expect(tile).toHaveCSS('scale', '1.1');
+  await expect(tile).toHaveCSS('box-shadow', /14px 4px/);
+  const hint = page.getByRole('button', { name: 'Hint', exact: true });
+  const press = async () => {
+    await hint.hover();
+    await page.mouse.down();
+    const scale = await hint.evaluate((node) => getComputedStyle(node).scale);
+    await page.mouse.move(0, 0);
+    await page.mouse.up();
+    return scale;
+  };
+  expect(await press()).toBe('0.97');
+  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  await page.getByRole('switch', { name: 'Reduce motion' }).click();
+  await page.keyboard.press('Escape');
+  expect(await press()).toBe('none');
 });

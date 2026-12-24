@@ -423,7 +423,8 @@ export function useGame() {
     freeSize,
     chooseSize,
     showHint,
-    intro,
+    // A game or a solve may arrive from a level page, a file or another tab.
+    intro: intro && !Object.keys(saved).length && !after.solves.length,
     finishIntro,
     favorite,
     rename,

@@ -37,6 +37,7 @@ export default function Intro({ play }: { play: Play }) {
   const [selected, setSelected] = useState<number | null>(null);
   const first = useRef<HTMLButtonElement>(null);
   const done = isSolved(board);
+  const wrong = board.filter((id, i) => id !== i).length;
   const { finishIntro } = play;
   useEffect(() => {
     if (!done) return;
@@ -48,7 +49,13 @@ export default function Intro({ play }: { play: Play }) {
       <p role="status">
         {done
           ? 'That is the whole game.'
-          : 'Two tiles are in the wrong place. Tap one, then the other.'}
+          : `${['Two', 'Three', 'Four', 'Five'][wrong - 2]} tiles are in the wrong place. Tap one, then ${wrong > 2 ? 'another' : 'the other'}.`}
+        {selected !== null && (
+          <span className={styles.spoken}>
+            {' '}
+            Selected row {Math.floor(selected / 3) + 1}, column {(selected % 3) + 1}.
+          </span>
+        )}
       </p>
       <Board
         hint={null}
