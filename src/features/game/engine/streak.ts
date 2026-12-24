@@ -36,12 +36,17 @@ export function streakOf(solves: readonly DailySolve[], today: string) {
   };
   const current = currentOf(counted);
 
-  let best = 0;
-  let run = 0;
-  for (const day of [...counted].sort((a, b) => a - b)) {
-    run = counted.has(day - 1) ? run + 1 : 1;
-    best = Math.max(best, run);
-  }
+  const runs: number[][] = [];
+  for (const day of [...counted].sort((a, b) => a - b))
+    if (counted.has(day - 1)) runs.at(-1)!.push(day);
+    else runs.push([day]);
+  const best = Math.max(0, ...runs.map(({ length }) => length));
+  const run = runs.at(-1) ?? [];
+  // The last day of the latest streak that is over. A single day is none.
+  const over = runs
+    .filter((days) => days.length > 1 && days.at(-1)! < now - 1)
+    .at(-1)
+    ?.at(-1);
 
   let repair: { day: string; restores: number } | null = null;
   for (let day = now - 1; day >= now - 7; day--) {
@@ -51,5 +56,10 @@ export function streakOf(solves: readonly DailySolve[], today: string) {
     if (restores > Math.max(current, repair?.restores ?? 0))
       repair = { day: dayName(day), restores };
   }
-  return { current, best, repair };
+  // The latest run of days. It is the current streak, unless that has ended.
+  const latest = run.map((day) => ({
+    day: dayName(day),
+    repaired: repairs.get(weekOf(day)) === day,
+  }));
+  return { current, best, repair, run: latest, ended: over === undefined ? null : dayName(over) };
 }

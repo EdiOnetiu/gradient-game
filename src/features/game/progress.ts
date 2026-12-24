@@ -6,6 +6,7 @@ import { sizes, type Size } from './engine/generate';
 import { classicScore, hintFor, minimumMoves } from './engine/classic';
 import { isSolved, swap } from './engine/puzzle';
 import { isLocked, parsePuzzle, type Puzzle } from './engine/puzzleId';
+import { rewards } from './rewards';
 import { streakOf, type DailySolve } from './engine/streak';
 
 type Game = typeof initialState;
@@ -78,6 +79,20 @@ const shortName = (name: string) => [...name].slice(0, 20).join('');
 export function saveProfile({ name = '', corners }: Profile) {
   return write(profileKey, name.trim() || corners ? { name: shortName(name), corners } : null);
 }
+
+// What has been shown or reached once and must not depend on later solves.
+const seenKey = 'gradient-game.seen.v1';
+export type Seen = { ended?: string | undefined; gradients?: number[] | undefined };
+export const savedSeen = () => parseSeen(read(seenKey));
+function parseSeen(saved: any): Seen {
+  const { ended, gradients } = saved ?? {};
+  const known = rewards.map(({ days }) => days);
+  return {
+    ended: validDay(ended) ? ended : undefined,
+    gradients: Array.isArray(gradients) ? known.filter((n) => gradients.includes(n)) : undefined,
+  };
+}
+export const saveSeen = (news: Seen) => write(seenKey, { ...savedSeen(), ...news });
 
 const settingsKey = 'gradient-game.preferences';
 export function preferences() {
@@ -152,7 +167,14 @@ function recordSolve(game: Game, patterns: boolean) {
   };
   const saved = write(solvePrefix + at + '-' + Math.random().toString(36).slice(2), solve);
   moveFavorites();
+  keepGradients();
   return saved;
+}
+
+// Once reached they stay, even if an import later changes which day was repaired.
+function keepGradients(more: number[] = []) {
+  const gradients = [...records(today()).reached.map(({ days }) => days), ...more];
+  if (gradients.length) saveSeen({ gradients });
 }
 
 // A stored solve never changes, so its text is only replayed once.
@@ -249,12 +271,15 @@ export function records(today: string) {
     best[puzzle.id] = Math.max(best[puzzle.id] ?? 0, score);
   }
   const last = [...solved.keys()].sort().at(-1);
-  const { current: streak, repair } = streakOf(daily, today);
+  const { current: streak, best: longest, repair, run, ended } = streakOf(daily, today);
+  const { gradients = [] } = savedSeen();
+  const reached = rewards.filter(({ days }) => longest >= days || gradients.includes(days));
   const gallery = [...pieces.values()].sort((a, b) => b.at - a.at);
   const favorites = new Set(
     keysWith(favoritePrefix).map((key) => key.slice(favoritePrefix.length)),
   );
-  return { best, solved, last, streak, repair, gallery, favorites, since, today };
+  const streaks = { streak, longest, repair, run, ended, reached };
+  return { best, solved, last, ...streaks, gallery, favorites, since, today };
 }
 
 // Every read and write of the saved Daily goes through here first, so nothing replaces an early one.
@@ -405,6 +430,7 @@ const portable: Record<string, (value: any, rest: string) => boolean> = {
     [...modes, 'Shared'].includes(rest) && restore(rest as Mode, value) !== null,
   [waitingPrefix]: (value, rest) => restore('Daily', value)?.puzzle.day === rest,
   [profileKey]: (value, rest) => !rest && Object.values(parseProfile(value)).some(Boolean),
+  [seenKey]: (value, rest) => !rest && Object.values(parseSeen(value)).some(Boolean),
   [settingsKey]: (value, rest) => !rest && value !== null && typeof value === 'object',
   [sizeKey]: (value, rest) => !rest && !!sizeFrom(value),
 };
@@ -472,6 +498,7 @@ export function addProgress(entries: Record<string, unknown>, theirProfile: bool
     }
     added.push(key);
   }
+  keepGradients(parseSeen(entries[seenKey]).gradients);
   return added.filter((key) => key.startsWith(solvePrefix)).length;
 }
 
@@ -479,7 +506,7 @@ export function addProgress(entries: Record<string, unknown>, theirProfile: bool
 // settings stay.
 export function resetSolves() {
   const old = 'gradient-game.favorites.v3';
-  return [...keysWith(solvePrefix), ...keysWith(favoritePrefix), old]
+  return [...keysWith(solvePrefix), ...keysWith(favoritePrefix), seenKey, old]
     .map((key) => write(key, null))
     .every(Boolean);
 }

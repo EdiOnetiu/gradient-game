@@ -3,6 +3,8 @@ import list from './daily.json';
 import { dailyFor, validDay } from './engine/daily';
 import { parsePuzzle, type Puzzle } from './engine/puzzleId';
 
+export const firstDay = list.start;
+
 // Null for a day that has not begun or lies before the first Daily.
 export function dailyOn(day: string) {
   const entry = day > today() ? null : dailyFor(day, list);
