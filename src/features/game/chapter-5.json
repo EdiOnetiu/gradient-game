@@ -1,0 +1,17 @@
+{
+  "name": "Reef Life",
+  "levels": [
+    { "name": "Shallow Water", "id": "v3-4x4-fcfdda3299f908d594075e6f-c-501" },
+    { "name": "Clownfish", "id": "v3-4x6-ef76e5fdfff7830337f1710b-c-502" },
+    { "name": "Sea Fan", "id": "v3-5x5-327ef9f9e4fc6c0d92fb62c4-c-503" },
+    { "name": "Parrotfish", "id": "v3-5x5-e2d2fe72f265367cf5077546-c-504" },
+    { "name": "Red Anemone", "id": "v3-4x6-fae0c4e057c1f34915700226-c-505" },
+    { "name": "Purple Urchin", "id": "v3-6x6-c21d86380262ded9fa1e86fe-e-506" },
+    { "name": "Sunlit Sand", "id": "v3-5x5-dd45adf8cefdec7d09fff051-c-507" },
+    { "name": "Kelp Garden", "id": "v3-6x6-d1ffcf52b902188ae40b4e39-c-508" },
+    { "name": "Pink Drifter", "id": "v3-6x6-5768f7efdffe9f0165fe6b4d-c-509" },
+    { "name": "Blue Hole", "id": "v3-6x6-81f3f0028afd82119e110438-c-510" },
+    { "name": "Glowing Tide", "id": "v3-6x6-027bab4c0982c1effff563c0-c-511" },
+    { "name": "Open Water", "id": "v3-7x7-984ddffefffe18098211b9af-c-512" }
+  ]
+}

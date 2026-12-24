@@ -106,7 +106,7 @@ const rules: Rule[] = [
   ['mended', 'Mended', 'Repair a streak with a missed day', 'repaired', [1, 5, 15]],
   ['every-shape', 'Every Shape', 'Solve different board sizes', 'sizes', [3, 4, 5]],
   ['time-traveler', 'Time Traveler', 'Solve Dailies of older days', 'old', [1, 10, 50]],
-  ['storyteller', 'Storyteller', 'Finish Classic chapters', 'chapters', [1, 2, 3]],
+  ['storyteller', 'Storyteller', 'Finish Classic chapters', 'chapters', [1, 3, 6]],
   ['quiet-mind', 'Quiet Mind', 'Solve gradients in Zen', 'zen', [5, 25, 100]],
   ['pattern-reader', 'Pattern Reader', 'Solve with patterns on', 'patterns', [1, 10, 50]],
   ['around-the-wheel', 'Around the Wheel', 'Collect hues in the corners', 'hues', [6, 9, 12]],

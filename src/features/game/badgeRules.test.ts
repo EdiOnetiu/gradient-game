@@ -117,9 +117,10 @@ test('full months count every Daily of a month, the first one from the first Dai
 });
 
 test('chapters count once their last level is solved', () => {
-  chapters.forEach((_, i) => {
+  // Steps come with the first, the third and the last chapter.
+  [1, 3, 6].forEach((needed, i) => {
     const ids = chapters
-      .slice(0, i + 1)
+      .slice(0, needed)
       .flatMap(({ levels }) => levels.map((one) => one.puzzle.id));
     const best = Object.fromEntries(ids.map((id) => [id, 500]));
     expect(stepOf('storyteller', [], { best })).toBe(i + 1);
