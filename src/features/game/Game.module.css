@@ -279,6 +279,15 @@ body {
     600 1.5rem 'Space Grotesk',
     sans-serif;
 }
+.sheet p a {
+  display: inline-block;
+  padding-block: 12px;
+  color: var(--ink);
+  font-weight: 600;
+}
+.sheet .controls + details {
+  margin-top: 12px;
+}
 .sheet h3 {
   font-size: 0.875rem;
   letter-spacing: 0.04em;

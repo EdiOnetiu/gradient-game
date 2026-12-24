@@ -3,6 +3,7 @@ import Icon from './Icon';
 import { Marks } from './Board';
 import styles from './Game.module.css';
 import { Picture } from './Profile';
+import Transfer from './Transfer';
 import type { preferences } from './progress';
 
 export function Sheet({
@@ -37,6 +38,7 @@ export default function Tools({
   zen,
   onMe,
   corners,
+  refresh,
   heading,
 }: {
   options: Options;
@@ -45,6 +47,7 @@ export default function Tools({
   zen: boolean;
   onMe: boolean;
   corners: string | undefined;
+  refresh: () => void;
   heading: RefObject<HTMLHeadingElement | null>;
 }) {
   const settings = useRef<HTMLDialogElement>(null);
@@ -138,13 +141,8 @@ export default function Tools({
         </details>
         <h3>On this device</h3>
         <p aria-live="polite">{offline || 'Checking offline availability…'}</p>
-        <details>
-          <summary>Local saves</summary>
-          <p>
-            This browser keeps one unfinished game per mode, your solved puzzles and preferences.
-            Clearing site data removes them. Solving clears that game.
-          </p>
-        </details>
+        <h3>Your progress</h3>
+        <Transfer refresh={refresh} />
       </Sheet>
       <Sheet title="How to play" dialog={help}>
         <p>

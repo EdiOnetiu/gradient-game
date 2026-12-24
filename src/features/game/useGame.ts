@@ -270,6 +270,17 @@ export function useGame() {
     setProfile(stored ? savedProfile() : next);
   }
 
+  // After an import or a reset.
+  function reload() {
+    const latest = records(today());
+    setAfter(latest);
+    setSummary(latest);
+    setProfile(savedProfile());
+    setOptions(preferences());
+    setFreeSize(preferredSize());
+    if (phase === 'preview') setSaved(loadAttempts());
+  }
+
   function backToStart() {
     setSaved(loadAttempts());
     clearChallenge();
@@ -307,6 +318,7 @@ export function useGame() {
     change,
     profile,
     changeProfile,
+    reload,
     saveFailed,
     settingsFailed,
     game,

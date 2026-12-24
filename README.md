@@ -78,7 +78,9 @@ Replays count. **Personal best** appears when you beat your earlier score on
 the same Classic puzzle. Zen keeps no scores. The browser keeps a
 [record of every solve](docs/adr/0006-record-every-solve.md) and calculates best
 scores and the streak from them. Clearing site data removes
-these local records and progress.
+these local records and progress. **Settings** can save them to a file and open one.
+A file adds what is missing and never replaces an unfinished game. **Start over** deletes
+your solves, or everything, after a question.
 If browser storage is blocked or full, play can continue without saving.
 
 In Classic and Zen, choose **Easy** (4×4), **Medium** (5×5) or **Hard** (6×6). All three use the
@@ -112,7 +114,7 @@ the full gallery. Open a gradient to see
 its date, moves, hints and score, to turn it between gradient and fingerprint,
 and to share or download it. Zen pieces show no numbers. **Add to favorites**, there
 or after a win, also hangs it under **Favorites**. Clearing site data
-empties both, so download a PNG to keep a separate copy.
+empties both, so save your progress to a file to keep a copy.
 
 Select **Start Daily**, or choose a difficulty and select **Start Classic** or
 **Start Zen**. After solving today’s puzzle, choose
