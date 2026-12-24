@@ -6,33 +6,174 @@ import App from './App';
 import { dailyOn } from './features/game/daily';
 import { hintFor } from './features/game/engine/classic';
 import { beginAttempt, gameReducer } from './features/game/engine/game';
+import { parsePuzzle } from './features/game/engine/puzzleId';
 import { syncProgress } from './features/game/progress';
 
 beforeEach(() => localStorage.clear());
 
-test('start, swap two movable tiles, and reset the original board', async () => {
+const attemptKey = (mode: string) => 'gradient-game.attempt.v3.' + mode;
+const boardTiles = () =>
+  screen.getAllByRole('gridcell').map((cell) => cell.querySelector('button')!);
+const rgb = (colors: readonly (readonly number[])[]) =>
+  colors.map((color) => 'rgb(' + color.join(', ') + ')');
+
+// Starts a mode from its card. The solved colors come from the saved puzzle.
+function begin(mode: string) {
+  fireEvent.click(screen.getByText('Start ' + mode));
+  const { id } = JSON.parse(localStorage.getItem(attemptKey(mode))!);
+  return { tiles: boardTiles(), target: rgb(parsePuzzle(id)!.colors) };
+}
+
+test('start, swap two movable tiles, and give the game up', async () => {
   const user = userEvent.setup();
-  const { container } = render(<App />);
-  const tiles = container.querySelectorAll<HTMLButtonElement>('[role=gridcell] button');
-  const colors = () => Array.from(tiles, (tile) => tile.style.backgroundColor);
+  render(<App />);
+  const { tiles, target } = begin('Classic');
+  const colors = () => tiles.map((tile) => tile.style.backgroundColor);
   expect(tiles).toHaveLength(16);
-  const original = colors();
-  expect(original[0]).toBe('rgb(53, 35, 111)');
-  expect(original[3]).toBe('rgb(218, 52, 102)');
-  expect(original[15]).toBe('rgb(255, 213, 114)');
-  await user.click(screen.getByText('Start Classic'));
+  expect(target[0]).toBe('rgb(53, 35, 111)');
+  expect(target[3]).toBe('rgb(218, 52, 102)');
+  expect(target[15]).toBe('rgb(255, 213, 114)');
   const shuffled = colors();
-  expect([...shuffled].sort()).toEqual([...original].sort());
-  for (const i of [0, 3, 12, 15]) expect(shuffled[i]).toBe(original[i]);
-  await user.click(tiles.item(0));
-  await user.click(tiles.item(1));
-  await user.click(tiles.item(2));
+  expect([...shuffled].sort()).toEqual([...target].sort());
+  for (const i of [0, 3, 12, 15]) expect(shuffled[i]).toBe(target[i]);
+  await user.click(tiles[0]!);
+  await user.click(tiles[1]!);
+  await user.click(tiles[2]!);
   expect(colors().slice(1, 3)).toEqual([shuffled[2], shuffled[1]]);
   expect(screen.getByText('Total moves: 1')).toBeInTheDocument();
   await user.click(screen.getByText('Reset game'));
   await user.click(screen.getByText('Confirm reset'));
-  expect(colors()).toEqual(original);
-  expect(screen.getByText('Start Classic')).toBeInTheDocument();
+  expect(screen.getByText('Start Classic')).toHaveFocus();
+});
+
+test('each mode keeps its own game on its card, in the order Daily, Classic, Zen', () => {
+  const click = (label: string | RegExp) => fireEvent.click(screen.getByText(label));
+  const moves = () => screen.queryByText('Total moves: 1');
+  history.replaceState(null, '', '?puzzle=v3-4x6-1f3f9a8a5ae018b0c8becfff-c-107');
+  try {
+    render(<App />);
+    expect(screen.queryByText('Start Classic')).toBeNull();
+    click(/Play shared puzzle/);
+    const swap = () => {
+      fireEvent.click(boardTiles()[1]!);
+      fireEvent.click(boardTiles()[2]!);
+    };
+    const leave = () => click('Back to start');
+    swap();
+    leave();
+    for (const mode of ['Daily', 'Classic', 'Zen']) {
+      // Nothing in this mode is lost, so nothing is asked.
+      begin(mode);
+      expect(screen.queryByRole('dialog')).toBeNull();
+      swap();
+      leave();
+      expect(screen.getByText(new RegExp('Continue ' + mode)).closest('button')).toHaveFocus();
+    }
+    const cards = screen.getAllByRole('heading', { level: 2 }).map((node) => node.textContent);
+    expect(cards.filter((name) => !/actions|Settings|How/.test(name!))).toEqual([
+      'Daily',
+      'Classic',
+      'Zen',
+      'Shared puzzle',
+    ]);
+    cleanup();
+    render(<App />);
+    for (const mode of ['Daily', 'Classic', 'shared puzzle']) {
+      click(new RegExp('Continue ' + mode));
+      expect(moves()).toBeVisible();
+      leave();
+    }
+    // Only the mode with moves to lose asks, and only that game is replaced.
+    click('Start new Classic');
+    expect(screen.getByRole('dialog')).toHaveTextContent('Replace your saved Classic game?');
+    click('Confirm start');
+    expect(screen.getByText('Total moves: 0')).toBeVisible();
+    leave();
+    click('Start new Classic');
+    expect(screen.queryByRole('dialog')).toBeNull();
+    leave();
+    expect(screen.getAllByText(/^Continue/)).toHaveLength(4);
+  } finally {
+    history.replaceState(null, '', '/');
+  }
+});
+
+test.each(['solve', 'Play again', 'New puzzle', 'Reset game', 'Restart'])(
+  '%s keeps a game that another tab saved in the same mode',
+  (action) => {
+    const id = 'v3-4x4-35236fda346627c1c9ffd572-c-42';
+    const other = JSON.stringify({ id, history: [[1, 2]], hints: 0, undos: 0, activeHint: false });
+    const saved = () => localStorage.getItem(attemptKey('Classic'));
+    render(<App />);
+    const { tiles, target } = begin('Classic');
+    if (action === 'Reset game' || action === 'Restart') {
+      localStorage.setItem(attemptKey('Classic'), other);
+    } else {
+      const match = () => localStorage.setItem(attemptKey('Classic'), other);
+      // The other tab saves right before the winning swap.
+      for (let last = false; !last;) {
+        const wrong = tiles.filter((tile, i) => tile.style.backgroundColor !== target[i]);
+        last = wrong.length === 2;
+        const color = target[tiles.indexOf(wrong[0]!)];
+        const partner = tiles.find((tile) => tile.style.backgroundColor === color)!;
+        fireEvent.click(wrong[0]!);
+        if (last) match();
+        fireEvent.click(partner);
+      }
+      expect(saved()).toBe(other);
+    }
+    if (action !== 'solve') fireEvent.click(screen.getByText(action));
+    if (action !== 'solve' && action !== 'Reset game') {
+      expect(screen.getByRole('dialog')).toHaveTextContent('Replace your saved Classic game?');
+      fireEvent.click(screen.getByText('Cancel'));
+    }
+    expect(saved()).toBe(other);
+    if (action === 'Reset game') expect(screen.getByText(/Continue Classic/)).toBeVisible();
+  },
+);
+
+test('leaving keeps the moves on screen when another tab replaced or removed the save', () => {
+  const key = attemptKey('Classic');
+  const id = 'v3-4x4-35236fda346627c1c9ffd572-c-42';
+  const other = JSON.stringify({ id, history: [[1, 2]], hints: 0, undos: 0, activeHint: false });
+  const click = (label: string) => fireEvent.click(screen.getByText(label));
+  render(<App />);
+  begin('Classic');
+  // Without moves there is nothing to keep, so the other game stays.
+  localStorage.setItem(key, other);
+  click('Back to start');
+  expect(localStorage.getItem(key)).toBe(other);
+  localStorage.removeItem(key);
+  cleanup();
+  render(<App />);
+  begin('Classic');
+  fireEvent.click(boardTiles()[1]!);
+  fireEvent.click(boardTiles()[2]!);
+  const own = localStorage.getItem(key);
+  localStorage.setItem(key, other);
+  click('Back to start');
+  expect(screen.getByRole('dialog')).toHaveTextContent('Another tab saved a different game.');
+  click('Cancel');
+  expect(localStorage.getItem(key)).toBe(other);
+  localStorage.removeItem(key);
+  click('Back to start');
+  expect(screen.queryByRole('dialog')).toBeNull();
+  expect(localStorage.getItem(key)).toBe(own);
+  expect(screen.getByText('Continue Classic Easy')).toBeVisible();
+});
+
+test('the cards follow a game saved or finished in another tab', () => {
+  render(<App />);
+  const key = attemptKey('Zen');
+  const report = () => fireEvent(window, new StorageEvent('storage', { key }));
+  const id = 'v3-5x5-35236fda346627c1c9ffd572-c-42';
+  const entry = { id, history: [[1, 2]], hints: 0, undos: 0, activeHint: false };
+  localStorage.setItem(key, JSON.stringify(entry));
+  report();
+  expect(screen.getByText('Continue Zen Medium')).toBeVisible();
+  localStorage.removeItem(key);
+  report();
+  expect(screen.queryByText(/Continue Zen/)).toBeNull();
 });
 
 let unfinished = '';
@@ -57,16 +198,14 @@ function solve(tiles: HTMLButtonElement[], target: string[]) {
 }
 
 test('solving announces the final count, records each victory once and stays inspectable', () => {
-  const { container } = render(
+  render(
     <StrictMode>
       <App />
     </StrictMode>,
   );
-  const tiles = Array.from(container.querySelectorAll<HTMLButtonElement>('[role=gridcell] button'));
-  const colors = () => tiles.map((tile) => tile.style.backgroundColor);
-  const target = colors();
   const status = screen.getByRole('status');
-  fireEvent.click(screen.getByText('Start Classic'));
+  const { tiles, target } = begin('Classic');
+  const colors = () => tiles.map((tile) => tile.style.backgroundColor);
   for (let attempt = 0; attempt < 2; attempt++) {
     const moves = solve(tiles, target);
     expect(screen.getByRole('status')).toBe(status);
@@ -91,7 +230,7 @@ test('solving announces the final count, records each victory once and stays ins
       continue;
     }
     fireEvent.click(screen.getByText('Reset game'));
-    expect(status).toHaveTextContent('Reset');
+    expect(status).toHaveTextContent('Back to the start screen.');
   }
 });
 
@@ -115,36 +254,35 @@ test('one live region describes tile actions', () => {
 });
 
 test('locked corners ignore clicks and a repeated click cancels selection', () => {
-  const { container } = render(<App />);
-  const tiles = container.querySelectorAll<HTMLButtonElement>('[role=gridcell] button');
-  fireEvent.click(screen.getByText('Start Classic'));
-  fireEvent.click(tiles.item(1));
+  render(<App />);
+  const { tiles } = begin('Classic');
+  fireEvent.click(tiles[1]!);
   for (const i of [0, 3, 12, 15]) {
-    expect(tiles.item(i)).toHaveAccessibleName(/locked/);
-    expect(tiles.item(i)).toHaveAttribute('aria-disabled', 'true');
-    fireEvent.click(tiles.item(i));
-    expect(tiles.item(1)).toHaveAttribute('aria-pressed', 'true');
+    expect(tiles[i]).toHaveAccessibleName(/locked/);
+    expect(tiles[i]).toHaveAttribute('aria-disabled', 'true');
+    fireEvent.click(tiles[i]!);
+    expect(tiles[1]).toHaveAttribute('aria-pressed', 'true');
   }
-  fireEvent.click(tiles.item(1));
-  expect(tiles.item(1)).toHaveAttribute('aria-pressed', 'false');
+  fireEvent.click(tiles[1]!);
+  expect(tiles[1]).toHaveAttribute('aria-pressed', 'false');
 });
 
 test('preview hides shuffle and ignores tile input', () => {
-  const { container } = render(<App />);
-  const tiles = container.querySelectorAll<HTMLButtonElement>('[role=gridcell] button');
+  render(<App />);
+  const names = () => boardTiles().map((tile) => tile.getAttribute('aria-label'));
+  const before = names();
   expect(screen.queryByText('Shuffle Tiles')).not.toBeInTheDocument();
-  fireEvent.click(tiles.item(1));
-  fireEvent.click(tiles.item(2));
-  expect(tiles.item(1).style.backgroundColor).toBe('rgb(105, 50, 111)');
+  fireEvent.click(boardTiles()[1]!);
+  fireEvent.click(boardTiles()[2]!);
+  expect(names()).toEqual(before);
 });
 
 test('Undo returns to the opening and Restart restores the latest opening', async () => {
   const user = userEvent.setup();
   render(<App />);
-  const tiles = screen.getAllByRole('gridcell').map((cell) => cell.querySelector('button')!);
+  const { tiles } = begin('Classic');
   const colors = () => tiles.map((tile) => tile.style.backgroundColor);
   const click = (name: string) => user.click(screen.getByText(name));
-  await click('Start Classic');
   await user.click(tiles[1]!);
   await click('Shuffle Tiles');
   const opening = colors();
@@ -184,11 +322,10 @@ test('the Me screen keeps the game and moves the focus, with Back and the title'
   const { container } = render(<App />);
   const tiles = () =>
     Array.from(container.querySelectorAll<HTMLButtonElement>('[role=gridcell] button'));
-  const target = tiles().map((tile) => tile.style.backgroundColor);
   // The name holds position, color, lock and hint.
   const shown = () =>
     tiles().map((tile) => [tile.getAttribute('aria-label'), tile.getAttribute('aria-pressed')]);
-  await user.click(screen.getByText('Start Classic'));
+  const { target } = begin('Classic');
   await user.click(tiles()[1]!);
   await user.click(tiles()[2]!);
   await user.click(screen.getByText('Hint'));
@@ -263,12 +400,8 @@ test('development numbers follow tiles through swaps and Undo', () => {
 test('Classic offers a suggested swap and charges two moves for it', () => {
   const random = vi.spyOn(Math, 'random').mockReturnValue(0);
   try {
-    const { container } = render(<App />);
-    const tiles = Array.from(
-      container.querySelectorAll<HTMLButtonElement>('[role=gridcell] button'),
-    );
-    const target = tiles.map((t) => t.style.backgroundColor);
-    fireEvent.click(screen.getByText('Start Classic'));
+    render(<App />);
+    const { tiles, target } = begin('Classic');
     fireEvent.click(screen.getByText('Hint'));
     expect(tiles[1]).toHaveFocus();
     expect(screen.getAllByRole('button', { name: /hinted/ })).toHaveLength(2);
@@ -285,11 +418,8 @@ test('Classic offers a suggested swap and charges two moves for it', () => {
 
 test('Zen leaves counters out of actions and victory', () => {
   const { container } = render(<App />);
-  fireEvent.click(screen.getByLabelText('Zen'));
-  const tiles = Array.from(container.querySelectorAll<HTMLButtonElement>('[role=gridcell] button'));
-  const target = tiles.map((t) => t.style.backgroundColor);
   const click = (label: string) => fireEvent.click(screen.getByText(label));
-  click('Start Zen');
+  const { tiles, target } = begin('Zen');
   const opening = tiles.map((t) => t.style.backgroundColor);
   click('Hint');
   fireEvent.click(tiles[1]!);
@@ -309,13 +439,8 @@ test('Daily preview rolls over at midnight UTC without a reload', () => {
   vi.useFakeTimers();
   try {
     vi.setSystemTime(new Date('2026-12-31T23:59:59Z'));
-    const { container } = render(<App />);
-    fireEvent.click(screen.getByLabelText('Daily'));
-    const tiles = Array.from(
-      container.querySelectorAll<HTMLButtonElement>('[role=gridcell] button'),
-    );
-    const target = tiles.map((t) => t.style.backgroundColor);
-    fireEvent.click(screen.getByText('Start Daily'));
+    render(<App />);
+    const { tiles, target } = begin('Daily');
     solve(tiles, target);
     fireEvent.click(screen.getByText('Reset game'));
     expect(screen.getByText('Completed today')).toBeVisible();
@@ -335,15 +460,10 @@ test('Daily starts by UTC date and keeps its date through a midnight restart', (
   vi.useFakeTimers();
   try {
     vi.setSystemTime(new Date('2026-12-31T23:59:59Z'));
-    const { container } = render(<App />);
-    fireEvent.click(screen.getByLabelText('Daily'));
+    render(<App />);
     const click = (label: string) => fireEvent.click(screen.getByText(label));
-    const tiles = Array.from(
-      container.querySelectorAll<HTMLButtonElement>('[role=gridcell] button'),
-    );
-    const colors = () => tiles.map((t) => t.style.backgroundColor);
-    const target = colors();
-    click('Start Daily');
+    const { tiles, target } = begin('Daily');
+    const colors = () => boardTiles().map((t) => t.style.backgroundColor);
     expect(screen.queryByText('Shuffle Tiles')).toBeNull();
     const opening = colors();
     vi.setSystemTime(new Date('2027-01-01T00:00:00Z'));
@@ -372,8 +492,8 @@ test('a Daily link opened before midnight and played after it is late', () => {
     render(<App />);
     vi.setSystemTime(new Date('2027-01-01T00:00:00Z'));
     fireEvent.click(screen.getByText(/Play shared Daily/));
-    const saved = JSON.parse(localStorage.getItem('gradient-game.attempts.v3')!);
-    expect(saved.Daily).toMatchObject({ day: '2026-12-31', late: true });
+    const saved = JSON.parse(localStorage.getItem(attemptKey('Daily'))!);
+    expect(saved).toMatchObject({ day: '2026-12-31', late: true });
   } finally {
     history.replaceState(null, '', '/');
     vi.useRealTimers();
@@ -383,18 +503,13 @@ test('a Daily link opened before midnight and played after it is late', () => {
 test('the name of a Daily appears only once it is solved', () => {
   vi.useFakeTimers({ now: new Date('2026-12-19T12:00Z') });
   try {
-    const { container, unmount } = render(<App />);
+    const { unmount } = render(<App />);
     const click = (label: string) => fireEvent.click(screen.getByText(label));
     const everything = () => document.title + document.documentElement.outerHTML;
-    fireEvent.click(screen.getByLabelText('Daily'));
     const number = (Date.parse('2026-12-19') - Date.parse('2024-01-01')) / 86_400_000 + 1;
-    expect(screen.getByText(new RegExp(`^Daily · No. ${number} · `))).toBeVisible();
-    const tiles = Array.from(
-      container.querySelectorAll<HTMLButtonElement>('[role=gridcell] button'),
-    );
-    const target = tiles.map((t) => t.style.backgroundColor);
+    expect(screen.getByText(new RegExp(`^No. ${number} · `))).toBeVisible();
     expect(everything()).not.toContain('Made-up');
-    click('Start Daily');
+    const { tiles, target } = begin('Daily');
     fireEvent.click(tiles[1]!);
     fireEvent.click(tiles[2]!);
     expect(everything()).not.toContain('Made-up');
@@ -421,8 +536,7 @@ test('the name of a Daily appears only once it is solved', () => {
     fireEvent(favorites, new Event('toggle'));
     click('Download PNG');
     expect(names[1]).toBe(names[0]);
-    fireEvent.click(screen.getByLabelText('Daily'));
-    expect(screen.getByText(/^Daily · No\..* · Made-up \d$/)).toBeVisible();
+    expect(screen.getByText(/^No\..* · Made-up \d$/)).toBeVisible();
     expect(screen.getByText('Made-up fact.')).toBeVisible();
   } finally {
     vi.restoreAllMocks();
@@ -464,8 +578,6 @@ test('a solved Daily shows the week and offers the one day that saves the streak
         .map((item) => item.querySelector('span')!.textContent);
 
     const { container, unmount } = render(<App />);
-    expect(screen.queryByRole('link', repairLink)).toBeNull();
-    fireEvent.click(screen.getByLabelText('Daily'));
     expect(screen.queryByRole('region', { name: 'Your week' })).toBeNull();
     expect(screen.getByRole('link', repairLink)).toHaveTextContent(
       'Solve 22 December to keep your 5-day streak',
@@ -508,13 +620,8 @@ test('a victory left open past midnight keeps its week and repair offer current'
   try {
     recordDaily('2026-12-21');
     vi.setSystemTime(new Date('2026-12-23T23:59:59Z'));
-    const { container } = render(<App />);
-    fireEvent.click(screen.getByLabelText('Daily'));
-    const tiles = Array.from(
-      container.querySelectorAll<HTMLButtonElement>('[role=gridcell] button'),
-    );
-    const target = tiles.map((t) => t.style.backgroundColor);
-    fireEvent.click(screen.getByText('Start Daily'));
+    render(<App />);
+    const { tiles, target } = begin('Daily');
     solve(tiles, target);
     expect(screen.getByText('Completed today')).toBeVisible();
     expect(screen.getByRole('link', repairLink)).toHaveAttribute('href', '?daily=2026-12-22');
@@ -539,13 +646,8 @@ test.each(['victory', 'start'])('a repair in another tab updates the open %s scr
   try {
     recordDaily('2026-12-21');
     vi.setSystemTime(new Date('2026-12-23T12:00Z'));
-    const { container } = render(<App />);
-    fireEvent.click(screen.getByLabelText('Daily'));
-    const tiles = Array.from(
-      container.querySelectorAll<HTMLButtonElement>('[role=gridcell] button'),
-    );
-    const target = tiles.map((t) => t.style.backgroundColor);
-    fireEvent.click(screen.getByText('Start Daily'));
+    render(<App />);
+    const { tiles, target } = begin('Daily');
     solve(tiles, target);
     if (view === 'start') fireEvent.click(screen.getByText('Reset game'));
     const status = screen.getByRole('status').textContent;
@@ -588,7 +690,7 @@ test('a future Daily opened offline cannot be started or continued once the site
       history.replaceState(null, '', stage === 'saved' ? '/' : '?daily=' + day);
       const { container, unmount } = render(<App />);
       if (stage === 'playing' || stage === 'won') {
-        localStorage.removeItem('gradient-game.attempts.v3');
+        localStorage.removeItem(attemptKey('Daily'));
         fireEvent.click(screen.getByText(/Play shared Daily/));
       }
       while (stage === 'won' && screen.queryByText('Hint')) {
@@ -598,21 +700,19 @@ test('a future Daily opened offline cannot be started or continued once the site
       if (stage === 'won') expect(screen.getByText('Play again')).toBeVisible();
       if (stage === 'saved') {
         unmount();
-        localStorage.setItem('gradient-game.attempts.v3', unfinished);
+        localStorage.setItem(attemptKey('Daily'), unfinished);
         render(<App />);
         expect(screen.getByText(/Continue Daily/)).toBeVisible();
       }
-      if (stage === 'playing') unfinished = localStorage.getItem('gradient-game.attempts.v3')!;
+      if (stage === 'playing') unfinished = localStorage.getItem(attemptKey('Daily'))!;
       await online(site);
       const early = /Play shared|Continue|Keep my game|Restart|Play again/;
       expect(screen.queryByRole('button', { name: early })).toBeNull();
       expect(document.body.textContent).not.toMatch(/2026-12-19|19 December|Made-up/);
-      expect(screen.getByRole('button', { name: /^Start/ })).toBeEnabled();
+      expect(screen.getByRole('button', { name: 'Start Daily' })).toBeEnabled();
       // The saved game waits for its day.
       if (stage === 'playing' || stage === 'saved')
-        expect(localStorage.getItem('gradient-game.waiting.v1.' + day)).toBe(
-          JSON.stringify(JSON.parse(unfinished).Daily),
-        );
+        expect(localStorage.getItem('gradient-game.waiting.v1.' + day)).toBe(unfinished);
       await online(offline);
       cleanup();
     }
@@ -628,11 +728,11 @@ test('a future Daily opened offline cannot be started or continued once the site
 });
 
 test('no action in any tab replaces a hidden Daily, and it returns on its day', async () => {
-  const key = 'gradient-game.attempts.v3';
+  const key = attemptKey('Daily');
   const play = (mode: string) => {
-    fireEvent.click(screen.getByLabelText(mode));
-    fireEvent.click(screen.getByText('Start ' + mode));
+    begin(mode);
     fireEvent.click(screen.getByText('Hint'));
+    for (const tile of screen.getAllByRole('button', { name: /hinted/ })) fireEvent.click(tile);
   };
   const visit = (query = '') => {
     cleanup();
@@ -647,16 +747,16 @@ test('no action in any tab replaces a hidden Daily, and it returns on its day', 
     vi.setSystemTime(new Date('2026-12-18T12:00Z'));
     const open = () => {
       visit();
-      play('Classic');
+      play('Daily');
     };
     // Each case: what this tab shows, then what it does after another tab saved the Daily.
     for (const [prepare, label] of [
       [() => visit('?daily=2026-12-18'), /Play shared Daily/],
       [() => visit('?puzzle=v3-4x4-35236fda346627c1c9ffd572-c-42'), /Play shared puzzle/],
       [visit, 'Start Classic'],
-      [() => (visit(), fireEvent.click(screen.getByLabelText('Zen'))), 'Start Zen'],
-      [() => (visit(), fireEvent.click(screen.getByLabelText('Daily'))), 'Start Daily'],
-      [() => (open(), visit()), /Continue Classic/],
+      [visit, 'Start Zen'],
+      [visit, 'Start Daily'],
+      [() => (open(), visit()), /Continue Daily/],
       [open, 'Undo'],
       [open, 'Reset game'],
     ] as const) {
@@ -669,7 +769,7 @@ test('no action in any tab replaces a hidden Daily, and it returns on its day', 
       visit();
       expect(screen.queryByText(/Continue Daily 2026-12-19/)).toBeNull();
       expect(JSON.stringify({ ...localStorage })).toContain('2026-12-19');
-      // Its day begins while the page is open and no other game is saved.
+      // Its day begins while the page is open and no other Daily is saved.
       localStorage.removeItem(key);
       vi.setSystemTime(new Date('2026-12-18T23:59:59Z'));
       visit();
@@ -679,7 +779,7 @@ test('no action in any tab replaces a hidden Daily, and it returns on its day', 
       vi.setSystemTime(new Date('2026-12-18T12:00Z'));
     }
 
-    // Behind another saved game, starting that Daily goes on where it stopped.
+    // Behind another saved Daily, starting that Daily goes on where it stopped.
     for (const query of ['', '?daily=2026-12-19']) {
       localStorage.clear();
       localStorage.setItem(key, hidden);
@@ -687,8 +787,7 @@ test('no action in any tab replaces a hidden Daily, and it returns on its day', 
       open();
       vi.setSystemTime(new Date('2026-12-19T12:00Z'));
       visit(query);
-      expect(screen.getByText(/(Continue|Keep my game ·) Classic/)).toBeVisible();
-      if (!query) fireEvent.click(screen.getByLabelText('Daily'));
+      expect(screen.getByText(/(Continue|Keep my game ·) Daily 2026-12-18/)).toBeVisible();
       fireEvent.click(screen.getByText(query ? /Play shared Daily/ : 'Start Daily'));
       fireEvent.click(screen.getByText(/^Confirm /));
       expect(localStorage.getItem(key)).toBe(hidden);
@@ -705,7 +804,6 @@ test('Sunday hides every color but the corners until the start, also behind a li
   localStorage.setItem('gradient-game.preferences', '{"patterns":true}');
   try {
     const { container, unmount } = render(<App />);
-    fireEvent.click(screen.getByLabelText('Daily'));
     const tiles = () =>
       Array.from(container.querySelectorAll<HTMLButtonElement>('[role=gridcell] button'));
     const check = (list: HTMLButtonElement[]) => {
@@ -726,13 +824,16 @@ test('Sunday hides every color but the corners until the start, also behind a li
     expect(tiles().every((tile) => tile.style.backgroundColor)).toBe(true);
     unmount();
     const resumed = render(<App />);
-    const cells = screen.getByText(/Continue Daily/).querySelectorAll('i');
+    const cells = screen
+      .getByText(/Continue Daily/)
+      .closest('button')!
+      .querySelectorAll('i');
     expect(cells).toHaveLength(36);
     expect([...cells].flatMap((cell, i) => (cell.style.backgroundColor ? [i] : []))).toEqual([
       0, 5, 30, 35,
     ]);
     resumed.unmount();
-    localStorage.removeItem('gradient-game.attempts.v3');
+    localStorage.removeItem(attemptKey('Daily'));
     history.replaceState(null, '', '?daily=2026-12-20');
     const linked = render(<App />);
     check(Array.from(linked.container.querySelectorAll('[role=gridcell] button')));
@@ -748,11 +849,9 @@ test('a date before the first Daily cannot start one', () => {
   vi.useFakeTimers({ now: new Date('2023-12-31T12:00Z') });
   try {
     render(<App />);
-    fireEvent.click(screen.getByLabelText('Daily'));
     expect(screen.getByText(/No Daily for this date/)).toBeVisible();
     expect(screen.queryByRole('grid')).toBeNull();
     expect(screen.getByText('Start Daily')).toBeDisabled();
-    fireEvent.click(screen.getByLabelText('Zen'));
     expect(screen.getByText('Start Zen')).toBeEnabled();
   } finally {
     vi.useRealTimers();
@@ -764,20 +863,72 @@ test('Daily remains playable when browser storage is blocked', () => {
     throw new Error('blocked');
   });
   try {
-    const { container } = render(<App />);
-    fireEvent.click(screen.getByLabelText('Daily'));
-    const tiles = Array.from(
-      container.querySelectorAll<HTMLButtonElement>('[role=gridcell] button'),
-    );
-    const target = tiles.map((t) => t.style.backgroundColor);
+    render(<App />);
     fireEvent.click(screen.getByText('Start Daily'));
+    const tiles = boardTiles();
+    const target = rgb(dailyOn(new Date().toISOString().slice(0, 10))!.puzzle.colors);
     expect(screen.getByRole('alert')).toHaveTextContent('save your progress');
-    solve(tiles, target);
-    expect(screen.getByRole('status')).toHaveTextContent('Score: 1000/1000');
+    // Leaving keeps the game for as long as the tab is open, also after playing another mode.
+    fireEvent.click(tiles[1]!);
+    fireEvent.click(tiles[2]!);
+    fireEvent.click(screen.getByText('Back to start'));
+    fireEvent.click(screen.getByText('Start Zen'));
+    fireEvent.click(screen.getByText('Reset game'));
+    fireEvent.click(screen.getByText(/Continue Daily/));
+    expect(screen.getByText('Total moves: 1')).toBeVisible();
+    fireEvent.click(screen.getByText('Undo'));
+    solve(boardTiles(), target);
+    expect(screen.getByRole('status')).toHaveTextContent('Solved in');
     expect(screen.queryByText('Daily best')).toBeNull();
+    fireEvent.click(screen.getByText('Play again'));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    fireEvent.click(screen.getByText('Reset game'));
   } finally {
     storage.mockRestore();
   }
+});
+
+test('the warning stays while a game of another mode is unsaved', () => {
+  const click = (label: string | RegExp) => fireEvent.click(screen.getByText(label));
+  render(<App />);
+  begin('Daily');
+  const full = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+    throw Error('full');
+  });
+  try {
+    fireEvent.click(boardTiles()[1]!);
+    fireEvent.click(boardTiles()[2]!);
+  } finally {
+    full.mockRestore();
+  }
+  const alert = () => screen.queryByRole('alert');
+  expect(alert()).toHaveTextContent('save your progress');
+  const blocked = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+    throw Error('full');
+  });
+  click('Back to start');
+  blocked.mockRestore();
+  click('Start Zen');
+  expect(alert()).toBeVisible();
+  click('Reset game');
+  expect(alert()).toBeVisible();
+  click(/Continue Daily/);
+  expect(screen.getByText('Total moves: 1')).toBeVisible();
+  expect(alert()).toBeNull();
+});
+
+test('Restart names a game from another tab beside the moves on screen', () => {
+  render(<App />);
+  begin('Classic');
+  fireEvent.click(boardTiles()[1]!);
+  fireEvent.click(boardTiles()[2]!);
+  const id = 'v3-4x4-35236fda346627c1c9ffd572-c-42';
+  const other = { id, history: [[1, 2]], hints: 0, undos: 0, activeHint: false };
+  localStorage.setItem(attemptKey('Classic'), JSON.stringify(other));
+  fireEvent.click(screen.getByText('Restart'));
+  expect(screen.getByRole('dialog')).toHaveTextContent(
+    'lose 1 move. Restart this puzzle? This also replaces a game saved in another tab.',
+  );
 });
 
 test('Continue keeps the Daily opening, date and assistance after undo to zero', () => {
@@ -787,29 +938,23 @@ test('Continue keeps the Daily opening, date and assistance after undo to zero',
     const click = (label: string | RegExp) => fireEvent.click(screen.getByText(label));
     const first = render(<App />);
     click('Hard');
-    click('Daily');
-    click('Classic');
     expect(screen.getByLabelText(/Hard/)).toBeChecked();
-    click('Daily');
     click('Start Daily');
     click('Hint');
     const pair = screen.getAllByRole('button', { name: /hinted/ });
     pair.forEach((button) => fireEvent.click(button));
-    click('Undo');
-    click('Hint');
     first.unmount();
     const resumed = render(<App />);
-    click('Daily');
-    expect(screen.getByText(/Today’s puzzle is in progress/)).toBeVisible();
     click('Restart Daily');
     expect(screen.getByRole('dialog')).toHaveTextContent('replace your saved progress');
     click('Cancel');
+    click(/Continue Daily/);
+    click('Undo');
+    click('Hint');
     resumed.unmount();
     vi.setSystemTime(new Date('2027-01-01T00:00:00Z'));
     render(<App />);
     expect(screen.getByLabelText(/Hard/)).toBeChecked();
-    click('Start new Classic');
-    click('Cancel');
     click(/Continue Daily 2026-12-31/);
     expect(screen.getByText('Hints: 2')).toBeVisible();
     expect(screen.getByText('Undos: 1')).toBeVisible();
@@ -817,18 +962,16 @@ test('Continue keeps the Daily opening, date and assistance after undo to zero',
     expect(screen.getByText('Undo')).toBeDisabled();
     expect(screen.getByText('31 December 2026 UTC')).toBeVisible();
     click('Reset game');
-    expect(localStorage.getItem('gradient-game.attempts.v3')).toBeNull();
+    expect(localStorage.getItem(attemptKey('Daily'))).toBeNull();
   } finally {
     vi.useRealTimers();
   }
 });
 
 test('Classic replays improve the best only for their difficulty', () => {
-  const { container } = render(<App />);
-  const tiles = Array.from(container.querySelectorAll<HTMLButtonElement>('[role=gridcell] button'));
-  const target = tiles.map((t) => t.style.backgroundColor);
+  render(<App />);
   const click = (label: string) => fireEvent.click(screen.getByText(label));
-  click('Start Classic');
+  const { tiles, target } = begin('Classic');
   click('Hint');
   solve(tiles, target);
   // A first solve has nothing to beat.
@@ -853,13 +996,8 @@ test('native sharing respects cancellation and falls back to copying an unscored
   Object.defineProperties(mock, { share: { value: share }, clipboard: { value: { writeText } } });
   vi.stubGlobal('navigator', mock);
   try {
-    const { container } = render(<App />);
-    fireEvent.click(screen.getByText('Zen'));
-    const tiles = Array.from(
-      container.querySelectorAll<HTMLButtonElement>('[role=gridcell] button'),
-    );
-    const target = tiles.map((t) => t.style.backgroundColor);
-    fireEvent.click(screen.getByText('Start Zen'));
+    render(<App />);
+    const { tiles, target } = begin('Zen');
     fireEvent.click(screen.getByText('Share puzzle'));
     await Promise.resolve();
     expect(writeText).not.toHaveBeenCalled();

@@ -134,8 +134,8 @@ export default function Tools({
         <details>
           <summary>Local saves</summary>
           <p>
-            This browser keeps one unfinished puzzle, best results, favorites and preferences.
-            Clearing site data removes them. Resetting or solving clears the current attempt.
+            This browser keeps one unfinished game per mode, best results, favorites and
+            preferences. Clearing site data removes them. Resetting or solving clears that game.
           </p>
         </details>
       </Sheet>
@@ -194,8 +194,8 @@ export default function Tools({
         <details>
           <summary>Restart, shuffle or reset?</summary>
           <p>
-            Restart repeats the opening. Shuffle draws another puzzle outside Daily. Reset returns
-            to the start screen.
+            Restart repeats the opening. Shuffle draws another puzzle outside Daily. Back to start
+            keeps your game on its card. Reset gives it up.
           </p>
         </details>
       </Sheet>

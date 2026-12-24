@@ -1,124 +1,165 @@
+import type { ReactNode } from 'react';
 import { Favorites, Snapshot } from './Artwork';
+import { createAfterglow } from './engine/afterglow';
 import { isSunday } from './engine/daily';
-import { modes } from './engine/game';
+import { solutionOf } from './engine/puzzleId';
 import styles from './Game.module.css';
-import { label, levels, type Play } from './useGame';
+import { cardButton, label, levels, type Play } from './useGame';
 import Week, { Repair } from './Week';
 
-// Shown above the board: a shared puzzle and the unfinished game.
-export function Resume({ play }: { play: Play }) {
-  const { saved, challenge, daily, summary, pending, request, resume, backToStart } = play;
-  if (!saved && !challenge) return null;
-  const savedDay = saved?.puzzle.day;
-  const sealed = !!savedDay && isSunday(savedDay) && !summary.solved.has(savedDay);
+type Mode = Play['mode'];
+
+function Continue({
+  play,
+  mode,
+  main = false,
+  children = 'Continue',
+}: {
+  play: Play;
+  mode: Mode;
+  main?: boolean;
+  children?: ReactNode;
+}) {
+  const game = play.saved[mode];
+  if (!game) return null;
+  const { day } = game.puzzle;
+  const sealed = !!day && isSunday(day) && !play.summary.solved.has(day);
+  return (
+    <button
+      id={main ? cardButton(mode) : undefined}
+      className={main ? styles.start : undefined}
+      onClick={() => play.resume(mode)}
+    >
+      <Snapshot puzzle={game.puzzle} board={game.board} sealed={sealed} />
+      <span>
+        {children} {mode === 'Shared' ? 'shared puzzle' : mode} {label(game)}
+      </span>
+    </button>
+  );
+}
+
+// Shown above the board of a link.
+export function Challenge({ play }: { play: Play }) {
+  const { challenge, daily, pending, request, backToStart } = play;
+  if (!challenge) return null;
   return (
     <div inert={pending !== null} className={styles.controls}>
-      {challenge && (
-        <button className={styles.start} onClick={(e) => request('challenge', e.currentTarget)}>
-          Play shared {daily ? 'Daily' : 'puzzle'} · {label(challenge)}
-        </button>
-      )}
-      {challenge && !saved && <button onClick={backToStart}>Back to start</button>}
-      {saved && (
-        <button className={styles.resume} onClick={resume}>
-          <Snapshot puzzle={saved.puzzle} board={saved.board} sealed={sealed} />
-          {challenge ? 'Keep my game · ' : 'Continue '}
-          {saved.mode === 'Shared' ? 'shared puzzle' : saved.mode} {label(saved)}
-        </button>
-      )}
+      <button className={styles.start} onClick={(e) => request('challenge', e.currentTarget)}>
+        Play shared {daily ? 'Daily' : 'puzzle'} · {label(challenge)}
+      </button>
+      <Continue play={play} mode={challenge.mode}>
+        Keep my game ·
+      </Continue>
+      <button onClick={backToStart}>Back to start</button>
     </div>
   );
 }
 
-export default function Start({ play }: { play: Play }) {
-  const { mode, daily, zen, setup, saved, summary, current, fact, startButton } = play;
-  const { completedDaily, savedToday, solvedToday, noDaily, cornersOnly } = play;
-  const { request, chooseMode, chooseSize } = play;
-  const { width } = current.puzzle;
-  const sizeBest = summary.bySize[width];
-  const dailyAction = savedToday
-    ? 'Restart Daily'
-    : completedDaily
-      ? 'Replay Daily'
-      : 'Start Daily';
-  const startLabel = daily ? dailyAction : (saved ? 'Start new ' : 'Start ') + mode;
+function FreeCard({ play, mode }: { play: Play; mode: 'Classic' | 'Zen' }) {
+  const { saved, summary, freeSize, request } = play;
+  const game = saved[mode];
+  const target = createAfterglow(freeSize, 0);
+  const best = summary.bySize[freeSize];
+  const level = levels.find(([n]) => n === freeSize)![1];
+  const description = 'about-' + mode;
   return (
-    <>
-      {fact && <p className={styles.description}>{fact}</p>}
-      {setup && (
-        <>
-          {completedDaily && <Week summary={summary} />}
-          <fieldset className={styles.difficulty}>
-            <legend>Mode</legend>
-            {modes.map((name) => (
-              <label key={name}>
-                <input
-                  type="radio"
-                  name="mode"
-                  checked={mode === name}
-                  onChange={() => chooseMode(name)}
-                />
-                <span>{name}</span>
-              </label>
-            ))}
-          </fieldset>
-          {!daily && (
-            <fieldset className={styles.difficulty}>
-              <legend>Difficulty</legend>
-              {levels.map(([n, label]) => (
-                <label key={n}>
-                  <input
-                    type="radio"
-                    name="difficulty"
-                    checked={width === n}
-                    onChange={() => chooseSize(n)}
-                  />
-                  <span>
-                    {label}
-                    <small>
-                      {n}×{n}
-                    </small>
-                  </span>
-                </label>
-              ))}
-            </fieldset>
-          )}
+    <section aria-labelledby={mode} className={styles.card}>
+      <h2 id={mode}>{mode}</h2>
+      <p id={description} className={styles.description}>
+        {mode === 'Classic'
+          ? 'Use fewer swaps to score up to 1,000 points.'
+          : 'Play at your own pace without a score or move counter.'}
+        {mode === 'Classic' && best !== undefined && (
+          <>
+            {' '}
+            <span>
+              Best on {level}: {best}/1000
+            </span>
+          </>
+        )}
+      </p>
+      <div className={styles.controls}>
+        <Continue play={play} mode={mode} main />
+        <button
+          id={game ? undefined : cardButton(mode)}
+          aria-describedby={description}
+          className={game ? undefined : styles.start}
+          onClick={(e) => request('start', e.currentTarget, mode)}
+        >
+          {!game && <Snapshot puzzle={target} board={solutionOf(target)} />}
+          {game ? 'Start new' : 'Start'} {mode}
+        </button>
+      </div>
+    </section>
+  );
+}
 
+// One card per mode. The children show today's Daily.
+export default function Start({ play, children }: { play: Play; children: ReactNode }) {
+  const { summary, saved, fact, noDaily, cornersOnly, pending, freeSize, chooseSize } = play;
+  const { completedDaily, savedToday, solvedToday, request } = play;
+  const dailyAction = savedToday ? 'Restart' : completedDaily ? 'Replay' : 'Start';
+  return (
+    <div inert={pending !== null} className={styles.cards}>
+      <section aria-labelledby="Daily" className={styles.daily}>
+        <h2 id="Daily">Daily</h2>
+        {children}
+        <div className={styles.controls}>
+          {savedToday && <Continue play={play} mode="Daily" main />}
+          <button
+            id={savedToday ? undefined : cardButton('Daily')}
+            aria-describedby={completedDaily ? 'completion about-Daily' : 'about-Daily'}
+            className={savedToday ? undefined : styles.start}
+            disabled={noDaily}
+            onClick={(e) => request('start', e.currentTarget, 'Daily')}
+          >
+            {dailyAction} Daily
+          </button>
+          {!savedToday && <Continue play={play} mode="Daily" />}
+        </div>
+        {fact && <p className={styles.description}>{fact}</p>}
+        {completedDaily && <Week summary={summary} />}
+        <p id="about-Daily" className={styles.description}>
+          {!completedDaily && 'A new puzzle for everyone each day at midnight UTC. '}
+          Classic scoring applies.
+          {cornersOnly && ' On Sundays you see only the corners until you start.'}
+          {summary.last &&
+            !solvedToday &&
+            ' Last solved: ' + summary.last + '. Streak: ' + summary.streak + '.'}
+        </p>
+        {!solvedToday && <Repair summary={summary} />}
+      </section>
+
+      <fieldset className={styles.difficulty}>
+        <legend>Difficulty for Classic and Zen</legend>
+        {levels.map(([n, label]) => (
+          <label key={n}>
+            <input
+              type="radio"
+              name="difficulty"
+              checked={freeSize === n}
+              onChange={() => chooseSize(n)}
+            />
+            <span>
+              {label}
+              <small>
+                {n}×{n}
+              </small>
+            </span>
+          </label>
+        ))}
+      </fieldset>
+      <FreeCard play={play} mode="Classic" />
+      <FreeCard play={play} mode="Zen" />
+      {saved.Shared && (
+        <section aria-labelledby="Shared" className={styles.card}>
+          <h2 id="Shared">Shared puzzle</h2>
           <div className={styles.controls}>
-            <button
-              ref={startButton}
-              aria-describedby={completedDaily ? 'completion mode-description' : 'mode-description'}
-              className={!saved ? styles.start : undefined}
-              disabled={noDaily}
-              onClick={(e) => request('start', e.currentTarget)}
-            >
-              {startLabel}
-            </button>
+            <Continue play={play} mode="Shared" main />
           </div>
-          <p id="mode-description" className={styles.description}>
-            {mode === 'Classic' && 'Use fewer swaps to score up to 1,000 points.'}
-            {zen && 'Play at your own pace without a score or move counter.'}
-            {daily && (
-              <>
-                {!completedDaily && 'A new puzzle for everyone each day at midnight UTC. '}
-                Classic scoring applies.
-                {cornersOnly && ' On Sundays you see only the corners until you start.'}
-                {savedToday && ' Today’s puzzle is in progress. Use Continue to resume.'}
-                {summary.last &&
-                  !solvedToday &&
-                  ' Last solved: ' + summary.last + '. Streak: ' + summary.streak + '.'}
-              </>
-            )}
-          </p>
-          {daily && !solvedToday && <Repair summary={summary} />}
-          {mode === 'Classic' && sizeBest !== undefined && (
-            <p className={styles.description}>
-              Best on {label(current)}: {sizeBest}/1000
-            </p>
-          )}
-          <Favorites />
-        </>
+        </section>
       )}
-    </>
+      <Favorites />
+    </div>
   );
 }

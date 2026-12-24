@@ -8,14 +8,19 @@ const warning = {
 };
 
 export default function Confirm({ play }: { play: Play }) {
-  const { pending, mode, daily, savedToday, moves, confirm, cancelButton, cancel, perform } = play;
+  const { pending, phase, savedToday, moves, confirm, cancelButton, cancel, perform } = play;
   if (!pending) return null;
+  const { action, mode, replaces } = pending;
+  // Otherwise the game at risk is the saved one, which another tab may have stored.
+  const losesMoves = phase === 'playing' && moves > 0;
   const replaceQuestion =
-    pending === 'challenge'
-      ? `Replace your saved game with this shared ${daily ? 'Daily' : 'puzzle'}?`
-      : savedToday
-        ? 'Restart today’s Daily and replace your saved progress?'
-        : `Replace your saved game with a new ${mode} game?`;
+    action === 'challenge'
+      ? `Replace your saved game with this shared ${mode === 'Daily' ? 'Daily' : 'puzzle'}?`
+      : action === 'leave'
+        ? 'Another tab saved a different game. Replace it with this one?'
+        : phase === 'preview' && mode === 'Daily' && savedToday
+          ? 'Restart today’s Daily and replace your saved progress?'
+          : `Replace your saved ${mode === 'Shared' ? 'shared puzzle' : mode + ' game'}?`;
   return (
     <dialog
       ref={confirm}
@@ -33,15 +38,15 @@ export default function Confirm({ play }: { play: Play }) {
       }}
     >
       <p id="question">
-        {pending === 'challenge' || pending === 'start'
-          ? replaceQuestion
-          : `You’ll lose ${moves} ${moves === 1 ? 'move' : 'moves'}. ${warning[pending]}`}
+        {losesMoves && action in warning
+          ? `You’ll lose ${moves} ${moves === 1 ? 'move' : 'moves'}. ${warning[action as keyof typeof warning]}${replaces ? ' This also replaces a game saved in another tab.' : ''}`
+          : replaceQuestion}
       </p>
       <div className={styles.controls}>
         <button ref={cancelButton} onClick={cancel}>
           Cancel
         </button>
-        <button onClick={() => perform(pending)}>Confirm {pending}</button>
+        <button onClick={() => perform(action, mode)}>Confirm {action}</button>
       </div>
     </dialog>
   );

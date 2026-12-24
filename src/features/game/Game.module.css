@@ -94,9 +94,51 @@ body {
   margin-block: 12px;
 }
 
-.controls .resume {
+.controls button:has(.snapshot) {
   gap: 12px;
   padding: 8px 16px 8px 8px;
+}
+
+.cards {
+  display: grid;
+  gap: 16px;
+}
+.cards section {
+  min-width: 0;
+}
+.cards h2 {
+  font:
+    600 1.25rem 'Space Grotesk',
+    sans-serif;
+  margin: 0;
+}
+.cards .difficulty {
+  margin: 0;
+}
+.cards .goal {
+  margin: 0 auto 8px;
+}
+.daily > .controls {
+  margin-top: 12px;
+}
+.card {
+  background: var(--panel);
+  border-radius: 16px;
+  padding: 12px;
+}
+.card .description {
+  margin: 4px auto 12px;
+}
+.card .controls button:not(.start) {
+  background: var(--paper);
+}
+.waiting {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  margin: 0;
+  background: var(--panel);
+  border-radius: 9px;
 }
 
 .snapshot {
@@ -490,14 +532,7 @@ body {
   margin-top: 8px;
 }
 
-.difficulty + .difficulty {
-  margin-top: 8px;
-}
-
-.difficulty + .controls {
-  margin-top: 12px;
-}
-.difficulty input:is([name='mode'], [name='artwork']) + span {
+.difficulty input[name='artwork'] + span {
   display: flex;
   align-items: center;
   gap: 4px;
@@ -572,7 +607,7 @@ body {
   outline-offset: 1px;
 }
 
-.difficulty input:is([name='mode'], [name='artwork']):checked + span::before,
+.difficulty input[name='artwork']:checked + span::before,
 .difficulty input:checked + span small::before {
   content: '✓ ';
 }
@@ -706,14 +741,13 @@ body {
 }
 
 .controls .start,
-.controls .resume,
 .controls button:enabled:hover {
   background: var(--accent);
   color: var(--on-accent);
   border-color: var(--accent);
 }
 
-.difficulty + .controls button,
+.cards .controls button,
 .container > .controls button {
   min-height: 54px;
   font-size: 1.125rem;
@@ -723,16 +757,10 @@ body {
   .layout {
     gap: 8px;
   }
-  .difficulty + .difficulty {
-    margin-top: 6px;
-  }
-  .difficulty + .controls {
-    margin-top: 8px;
-  }
   .difficulty span {
     min-height: 48px;
   }
-  .difficulty + .controls button {
+  .cards .controls button {
     min-height: 50px;
   }
 }

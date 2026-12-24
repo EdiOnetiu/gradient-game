@@ -38,19 +38,20 @@ See the [game glossary](GLOSSARY.md) and [puzzle state decision](docs/adr/0001-p
 
 ## How to play
 
-Choose a mode before starting. Reset returns to the preview so you can switch.
+The start screen has a card for each mode. **Back to start** under **More**
+keeps your game on its card. **Reset game** gives it up.
 
 - **Classic** scores your solution against the fewest possible swaps.
 - **Zen** hides scores and counters. Hint, Undo and Shuffle remain available.
 - **Daily** gives everyone the same new 6×6 gradient for each UTC date with
   Classic scoring. Restart retries the same puzzle, even after midnight.
-  Reset and start again for the current day. Daily has no Shuffle.
+  Go back to the start for the current day. Daily has no Shuffle.
 
 Each Daily has a number and a date. Its name appears once you solve it, also in
 the file name of a download. Each day adds a short fact about color. The week
 gets gradually harder, and on Sundays the preview shows only the four corners.
 
-The date above the Daily board changes at midnight UTC in preview. When online,
+The date on the Daily card changes at midnight UTC. When online,
 the game compares your device clock with its own site, so a clock set ahead does
 not open future days. Continuing or replaying keeps the original puzzle date.
 A streak counts consecutive solved UTC puzzle dates through today or yesterday.
@@ -62,14 +63,15 @@ After you solve a Daily, a row of seven days shows your week, Monday first.
 Solved days show their gradient. If solving a missed day would save your
 streak, a link offers that day.
 
-The **Continue** button above the board shows a snapshot of your unfinished
-game. It restores your moves, Undo history and hint costs on this browser.
-Starting another puzzle or a shared one asks before replacing the save.
-Reset and victory clear it. Classic and Zen share a
+Each mode keeps [its own unfinished game](docs/adr/0008-one-unfinished-game-per-mode.md),
+and so does a shared puzzle. Its card shows **Continue** with a small snapshot.
+Continue restores your moves, Undo history and hint costs on this browser.
+Starting another game asks first only if that mode has moves to lose.
+Reset and victory clear the game of that mode. Classic and Zen share a
 remembered difficulty. Daily is always 6×6.
 
-Preview shows the best Classic score for the selected difficulty. After a solve,
-Daily shows the finished artwork, **Completed today**, your streak and best score.
+The Classic card shows the best score for the selected difficulty. After a solve,
+the Daily card shows the finished artwork, **Completed today**, your streak and best score.
 **Restart Daily** asks before replacing an unfinished attempt at today's puzzle.
 Replays count. **Personal best** appears when you beat your earlier score on
 the same Classic puzzle. Zen keeps no scores. The browser keeps a
@@ -79,15 +81,15 @@ these local records and progress.
 If browser storage is blocked or full, play can continue without saving.
 
 In Classic and Zen, choose **Easy** (4×4), **Medium** (5×5) or **Hard** (6×6). All three use the
-[Afterglow gradient](docs/adr/0005-self-contained-puzzle-ids.md). Reset keeps the size and
-lets you change difficulty.
+[Afterglow gradient](docs/adr/0005-self-contained-puzzle-ids.md). The start screen
+remembers the size.
 
 **Share puzzle** sends a link to the same gradient and opening. It opens as a
 shared puzzle with Classic scoring, without changing your personal bests.
 Daily links open the Daily of the original UTC date. Inspect the shared opening before choosing **Play shared**.
-**Keep my game** resumes your saved puzzle. If there is no save,
-**Back to start** returns to setup.
-Opening a link leaves your saved game intact. Invalid or future Daily links
+If you have an unfinished shared puzzle or, for a Daily link, an unfinished Daily,
+**Keep my game** resumes it. **Back to start** opens the start screen.
+Opening a link leaves your saved games intact. Invalid or future Daily links
 return to regular play.
 
 After a win, **Share result** includes the link, score, moves, hints and
@@ -104,8 +106,8 @@ installed app. Fingerprints store the swaps locally. Open **Favorites** on
 the start screen to browse, download or remove saved artwork. Clearing site
 data removes favorites, so download a PNG to keep a separate copy.
 
-Choose a mode and difficulty below the board, then select **Start Classic**,
-**Start Zen** or **Start Daily**. After solving today’s puzzle, choose
+Select **Start Daily**, or choose a difficulty and select **Start Classic** or
+**Start Zen**. After solving today’s puzzle, choose
 **Replay Daily** to try again.
 Open **Help** for scoring and keyboard controls. Select two tiles to swap
 them. Tiles with a lock stay in place. Select the same tile twice to cancel.

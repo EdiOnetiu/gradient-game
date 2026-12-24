@@ -1,14 +1,21 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
+import { parsePuzzle } from '../src/features/game/engine/puzzleId';
+
+// The solved colors of the game this mode has saved.
+async function solvedColors(page: Page, mode: string) {
+  const { id } = await page.evaluate(
+    (key) => JSON.parse(localStorage.getItem(key)!),
+    'gradient-game.attempt.v3.' + mode,
+  );
+  return parsePuzzle(id)!.colors.map((color) => 'rgb(' + color.join(', ') + ')');
+}
 
 test('start, swap two tiles and reset the gradient', async ({ page, hasTouch }) => {
   await page.goto('./', { waitUntil: 'domcontentloaded' });
   const tiles = page.getByRole('grid').getByRole('button');
   await page.getByRole('radio', { name: /Hard/ }).check();
-  await expect(tiles).toHaveCount(36);
   const colors = () =>
     tiles.evaluateAll((nodes) => nodes.map((node) => getComputedStyle(node).backgroundColor));
-  const original = await colors();
-  expect(new Set(original).size).toBe(36);
 
   const action = hasTouch ? 'tap' : 'click';
   const start = page.getByRole('button', { name: 'Start Classic' });
@@ -17,6 +24,9 @@ test('start, swap two tiles and reset the gradient', async ({ page, hasTouch }) 
   await start[action]();
   await expect(shuffle).toHaveCount(0);
   await expect(page.getByText('Total moves: 0', { exact: true })).toBeVisible();
+  await expect(tiles).toHaveCount(36);
+  const original = await solvedColors(page, 'Classic');
+  expect(new Set(original).size).toBe(36);
   const shuffled = await colors();
   expect([...shuffled].sort()).toEqual([...original].sort());
   for (const i of [0, 5, 30, 35]) expect(shuffled[i]).toBe(original[i]);
@@ -64,14 +74,13 @@ test('start, swap two tiles and reset the gradient', async ({ page, hasTouch }) 
   await page.getByText('More', { exact: true })[action]();
   await page.getByRole('button', { name: 'Reset game' })[action]();
   await expect(start).toBeVisible();
+  await expect(start).toBeFocused();
   await expect(shuffle).toHaveCount(0);
-  expect(await colors()).toEqual(original);
 });
 
 test('board and controls fit without horizontal scrolling', async ({ page }) => {
   await page.goto('./');
   const tiles = page.getByRole('grid').getByRole('button');
-  await page.getByRole('radio', { name: /Hard/ }).check();
   await expect(tiles).toHaveCount(36);
   for (const viewport of [
     { width: 320, height: 568 },
@@ -80,9 +89,10 @@ test('board and controls fit without horizontal scrolling', async ({ page }) => 
     await page.setViewportSize(viewport);
     await page.evaluate(() => document.fonts.ready);
     await expect(page.getByRole('grid')).toBeInViewport({ ratio: 1 });
-    await expect(page.getByText('Start Classic')).toBeInViewport({ ratio: 1 });
+    const action = page.getByRole('button', { name: 'Start Daily' });
+    await expect(action).toBeInViewport({ ratio: 1 });
     const board = await page.getByRole('grid').boundingBox();
-    const start = await page.getByText('Start Classic').boundingBox();
+    const start = await action.boundingBox();
     expect(start?.width).toBe(board?.width);
     expect(start?.height).toBeGreaterThanOrEqual(50);
     for (const radio of await page.getByRole('radio').all()) {
@@ -110,7 +120,7 @@ test('board and controls fit without horizontal scrolling', async ({ page }) => 
   await page.setViewportSize({ width: 320, height: 640 });
   await page.addStyleTag({ content: 'html {font-size: 200%}' });
   await page.evaluate(() => document.fonts.ready);
-  const start = page.getByText('Start Classic');
+  const start = page.getByText('Start Daily');
   const stackedWidth = (await start.boundingBox())!.width;
   for (const radio of await page.getByRole('radio').all()) {
     expect((await radio.boundingBox())!.width).toBeGreaterThan(stackedWidth * 0.9);
@@ -140,7 +150,7 @@ test('one board tab stop, positional keyboard play and reset focus', async ({ pa
   await page.goto('./');
   const grid = page.getByRole('grid', { name: 'Gradient puzzle' });
   const tiles = grid.getByRole('button');
-  await expect(grid.getByRole('row')).toHaveCount(4);
+  await expect(grid.getByRole('row')).toHaveCount(6);
   const key = (value: string) => page.keyboard.press(value);
   for (const name of [/Theme:/, 'Settings', 'Help']) {
     await key('Tab');
@@ -149,15 +159,17 @@ test('one board tab stop, positional keyboard play and reset focus', async ({ pa
   await key('Tab');
   await expect(tiles.first()).toBeFocused();
   await key('Tab');
-  await expect(page.getByRole('radio', { name: 'Classic' })).toBeFocused();
+  await expect(page.getByRole('button', { name: 'Start Daily' })).toBeFocused();
   await key('Tab');
   await expect(page.getByRole('radio', { name: /Easy/ })).toBeFocused();
   await key('ArrowRight');
   await key('ArrowRight');
-  await expect(grid.getByRole('row')).toHaveCount(6);
   await key('Tab');
   const start = page.getByRole('button', { name: 'Start Classic' });
   await expect(start).toBeFocused();
+  await key('Tab');
+  await expect(page.getByRole('button', { name: 'Start Zen' })).toBeFocused();
+  await key('Shift+Tab');
   await key('Enter');
   await expect(tiles.nth(1)).toBeFocused();
   await expect(tiles.nth(1)).toHaveCSS('outline-style', 'solid');
@@ -190,6 +202,8 @@ test('one board tab stop, positional keyboard play and reset focus', async ({ pa
   await expect(page.getByRole('button', { name: 'Close More actions' })).toBeFocused();
   await key('Tab');
   await key('Tab');
+  await key('Tab');
+  await expect(page.getByRole('button', { name: 'Back to start' })).toBeFocused();
   await key('Tab');
   const reset = page.getByText('Reset game');
   await expect(reset).toBeFocused();
@@ -239,30 +253,27 @@ for (const [mode, level, size] of [
   ['Daily', 'Daily', 6],
 ] as const) {
   const title = mode === 'Daily' ? mode : mode + ' ' + level;
-  test('solve ' + title + ' and return to preview', async ({ page, hasTouch }) => {
+  test('solve ' + title + ' and return to its card', async ({ page, hasTouch }) => {
     if (mode === 'Daily') await page.clock.setFixedTime(new Date('2026-12-21T23:59:59Z'));
     await page.goto('./');
     const tiles = page.getByRole('grid').getByRole('button');
     const colors = () =>
       tiles.evaluateAll((nodes) => nodes.map((node) => getComputedStyle(node).backgroundColor));
-    await page.getByRole('radio', { name: mode }).check();
     if (mode === 'Daily') await expect(page.getByText('21 December 2026 UTC')).toBeVisible();
     const choice = page.getByRole('radio', { name: new RegExp(level) });
-    await choice.check();
-    await choice.focus();
-    await expect(tiles).toHaveCount(size * size);
+    if (mode !== 'Daily') await choice.check();
     await page.setViewportSize(
       hasTouch ? { width: 390, height: 664 } : { width: 1280, height: 720 },
     );
-    const target = await colors();
     const start = page.getByRole('button', { name: 'Start ' + mode });
     const key = (name: string) => page.keyboard.press(name);
+    // Daily waits for the date check.
+    await expect(start).toBeEnabled();
     if (hasTouch) await start.tap();
-    else {
-      await key('Tab');
-      await expect(start).toBeFocused();
-      await key('Enter');
-    }
+    else await start.press('Enter');
+    await expect(page.getByRole('button', { name: 'Undo' })).toBeVisible();
+    await expect(tiles).toHaveCount(size * size);
+    const target = await solvedColors(page, mode);
     let current = 1;
     async function select(position: number) {
       if (hasTouch) return tiles.nth(position).tap();
@@ -320,11 +331,9 @@ for (const [mode, level, size] of [
     }
     const replay = page.getByRole('button', { name: 'Replay Daily' });
     await expect(mode === 'Daily' ? replay : start).toBeFocused();
-    await expect(choice).toBeChecked();
-    await expect(page.getByRole('radio', { name: mode })).toBeChecked();
-    if (mode === 'Daily') {
+    if (mode !== 'Daily') await expect(choice).toBeChecked();
+    else {
       await page.reload();
-      await page.getByRole('radio', { name: 'Daily' }).check();
       await expect(replay).toBeVisible();
       await expect(page.getByRole('grid')).toHaveCSS('gap', '0px');
       await expect(page.getByText('Best: 1000/1000')).toBeVisible();
@@ -335,8 +344,8 @@ for (const [mode, level, size] of [
       await page.addStyleTag({ content: 'html {font-size: 200%}' });
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
       await expect(replay).toHaveAccessibleDescription(/Completed today.*Streak: 1/);
+      expect(await colors()).toEqual(target);
     }
-    expect(await colors()).toEqual(target);
   });
 }
 test('production ignores the development flag', async ({ page }) => {
@@ -361,6 +370,7 @@ test('Classic suggests swaps and undoes back to the opening', async ({ page, has
   const press = hasTouch ? 'tap' : 'click';
   await page.getByText('Start Classic')[press]();
   const tiles = page.getByRole('gridcell').getByRole('button');
+  await expect(tiles).toHaveCount(16);
   const colors = () =>
     tiles.evaluateAll((nodes) => nodes.map((node) => node.style.backgroundColor));
   const opening = await colors();
@@ -403,7 +413,7 @@ test('Continue restores swaps and Undo after reload', async ({ page, hasTouch })
   const changed = await colors();
   await page.reload();
   const resume = page.getByRole('button', { name: 'Continue Classic Hard' });
-  await expect(resume).toBeInViewport({ ratio: 1 });
+  await expect(resume).toBeVisible();
   expect(
     await resume
       .locator('i')
@@ -443,11 +453,19 @@ test('challenge links reproduce the opening and ask before replacing progress', 
   await expect(tiles.nth(1)).toBeDisabled();
   expect(await colors()).toEqual(opening);
   await expect(page.getByRole('radio')).toHaveCount(0);
-  await page.getByText(/Keep my game/)[press]();
+  await expect(page.getByText(/Keep my game/)).toHaveCount(0);
+  await page.getByRole('button', { name: 'Back to start' })[press]();
+  await page.getByText('Continue Classic Easy')[press]();
   await expect(page.getByText('Total moves: 1', { exact: true })).toBeVisible();
   expect(page.url()).not.toContain('puzzle=');
   await page.goto(link);
   const play = page.getByText('Play shared puzzle · 4×4');
+  await play[press]();
+  await tiles.nth(1)[press]();
+  await tiles.nth(2)[press]();
+  await expect(page.getByText('Total moves: 1', { exact: true })).toBeVisible();
+  await page.goto(link);
+  await expect(page.getByText(/Keep my game/)).toBeVisible();
   await play[press]();
   await expect(page.getByRole('dialog')).toContainText('this shared puzzle');
   await page.getByRole('button', { name: 'Cancel', exact: true })[press]();
@@ -485,7 +503,7 @@ test('a 4×6 link shows its own colors and can be solved by keyboard and downloa
   await page.getByText('Play shared puzzle · 4×6').press('Enter');
   await expect(tiles.nth(1)).toBeFocused();
   await page.reload();
-  await page.getByText('Continue shared puzzle 4×6').press('Enter');
+  await page.getByRole('button', { name: 'Continue shared puzzle 4×6' }).press('Enter');
   await expect(tiles.nth(1)).toBeFocused();
   const hint = page.getByRole('button', { name: 'Hint', exact: true });
   const press = (key: string) => page.keyboard.press(key);
@@ -522,8 +540,7 @@ test('a 4×6 link shows its own colors and can be solved by keyboard and downloa
     });
   expect(size).toEqual([1600, 2400]);
   await page.getByRole('button', { name: 'Reset game' }).press('Enter');
-  await expect(page.getByRole('button', { name: 'Start Classic' })).toBeFocused();
-  await expect(tiles).toHaveCount(16);
+  await expect(page.getByRole('button', { name: 'Start Daily' })).toBeFocused();
 });
 
 test('a shared puzzle asks before replacing a game saved in another tab', async ({
@@ -535,14 +552,14 @@ test('a shared puzzle asks before replacing a game saved in another tab', async 
   await expect(play).toBeVisible();
 
   const other = await context.newPage();
-  await other.goto('./');
-  await other.getByText('Start Classic').click();
+  await other.goto('./?puzzle=v3-4x4-35236fda346627c1c9ffd572-c-42');
+  await other.getByText('Play shared puzzle · 4×4').click();
   await other.getByRole('grid').getByRole('button').nth(1).click();
   await other.getByRole('grid').getByRole('button').nth(2).click();
   await expect(other.getByText('Total moves: 1')).toBeVisible();
-  const save = () => page.evaluate(() => localStorage.getItem('gradient-game.attempts.v3'));
+  const save = () => page.evaluate(() => localStorage.getItem('gradient-game.attempt.v3.Shared'));
   const before = await save();
-  expect(before).toContain('Classic');
+  expect(before).toContain('v3-4x4');
 
   await play.click();
   await expect(page.getByRole('dialog')).toBeVisible();
@@ -569,13 +586,13 @@ test('two tabs winning at the same moment record both solves and a reload adds n
     for (const tab of tabs) {
       await tab.goto('./');
       const tiles = tab.getByRole('gridcell').getByRole('button');
-      await expect(tiles).toHaveCount(16);
       const colors = () =>
         tiles.evaluateAll((nodes) => nodes.map((node) => node.style.backgroundColor));
-      const target = await colors();
       await tab.getByRole('button', { name: /^Start (new )?Classic/ }).click();
       const confirm = tab.getByRole('button', { name: 'Confirm start' });
       if (await confirm.isVisible()) await confirm.click();
+      await expect(tiles).toHaveCount(16);
+      const target = await solvedColors(tab, 'Classic');
       for (;;) {
         const now = await colors();
         const wrong = target.flatMap((color, i) => (color === now[i] ? [] : [i]));
@@ -635,16 +652,15 @@ test('a clock set ahead opens no future day while online', async ({ page, contex
   const date = page.locator('time');
 
   // Changed while the page is open.
-  await page.getByRole('radio', { name: 'Daily' }).check();
   await expect(date).toHaveAttribute('datetime', today);
   await page.clock.setFixedTime(ahead);
-  await page.getByRole('radio', { name: 'Zen' }).check();
-  await page.getByRole('radio', { name: 'Daily' }).check();
+  await page.getByText('Start Zen').click();
+  await page.getByText('More', { exact: true }).click();
+  await page.getByRole('button', { name: 'Back to start' }).click();
   await expect(date).toHaveAttribute('datetime', today);
 
   // Changed before loading, then through a link.
   await page.reload();
-  await page.getByRole('radio', { name: 'Daily' }).check();
   await expect(date).toHaveAttribute('datetime', today);
   await page.goto('./?daily=' + tomorrow);
   await expect(page.getByText('Start Classic')).toBeVisible();
@@ -787,8 +803,8 @@ test('glides leave hit targets fixed and allow the next swap immediately', async
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.goto('./?puzzle=v3-6x6-35236fda346627c1c9ffd572-c-42');
   await expect(page.getByRole('gridcell')).toHaveCount(36);
-  await page.getByText('Back to start').click();
-  await expect(page.getByText('Start Classic')).toBeFocused();
+  await page.getByRole('button', { name: 'Back to start' }).click();
+  await expect(page.getByRole('button', { name: 'Start Daily' })).toBeFocused();
   await page.goto('./?puzzle=v3-6x6-35236fda346627c1c9ffd572-c-42');
   await page.getByText('Play shared puzzle · 6×6').click();
   await page.addStyleTag({ content: '[data-face] { animation-play-state: paused !important }' });
@@ -891,6 +907,7 @@ test('solve with patterns alone and respect the motion preference', async ({ pag
   await page.addStyleTag({ content: '[role=grid] button {background:gray!important}' });
   await page.getByRole('radio', { name: /Hard/ }).check();
   await page.getByText('Start Classic').click();
+  await expect(tiles).toHaveCount(36);
   const press = hasTouch ? 'tap' : 'click';
   for (let i = 0; i < 36; i++) {
     const pattern = new RegExp(1 + (i % 6) + ' dots?, ' + (1 + Math.floor(i / 6)) + ' bars?');
@@ -963,7 +980,6 @@ test('cached game reopens saved progress, Daily and challenge links offline', as
   await page.getByText('Undo', { exact: true }).click();
   await page.getByText('More', { exact: true }).click();
   await page.getByText('Reset game').click();
-  await page.getByLabel('Daily').check();
   await page.getByText('Start Daily').click();
   await expect(tiles).toHaveCount(36);
   await page.getByText('More', { exact: true }).click();
