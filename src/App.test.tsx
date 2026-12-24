@@ -441,7 +441,7 @@ test('development numbers follow tiles through swaps and Undo', () => {
   const random = vi.spyOn(Math, 'random').mockReturnValue(0);
   try {
     render(<App />);
-    fireEvent.click(screen.getByLabelText('6×6'));
+    fireEvent.click(screen.getByLabelText('6×6 Hard'));
     const row = () =>
       screen
         .getAllByRole('gridcell')
@@ -1305,7 +1305,7 @@ test('Continue keeps the Daily opening, date and assistance after undo to zero',
     const click = (label: string | RegExp) => fireEvent.click(find(label));
     const first = render(<App />);
     click('6×6');
-    expect(screen.getByLabelText('6×6')).toBeChecked();
+    expect(screen.getByLabelText('6×6 Hard')).toBeChecked();
     click('Start Daily');
     click('Hint');
     const pair = screen.getAllByRole('button', { name: /hinted/ });
@@ -1321,7 +1321,7 @@ test('Continue keeps the Daily opening, date and assistance after undo to zero',
     resumed.unmount();
     vi.setSystemTime(new Date('2027-01-01T00:00:00Z'));
     render(<App />);
-    expect(screen.getByLabelText('6×6')).toBeChecked();
+    expect(screen.getByLabelText('6×6 Hard')).toBeChecked();
     click(/Continue Daily 2026-12-31/);
     expect(screen.getByText('Hints: 2')).toBeVisible();
     expect(screen.getByText('Undos: 1')).toBeVisible();

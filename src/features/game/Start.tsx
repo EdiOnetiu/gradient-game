@@ -3,7 +3,7 @@ import { Snapshot } from './Artwork';
 import { chapterOf, levelOf, openLevel } from './levels';
 import { createAfterglow } from './engine/afterglow';
 import { isSunday } from './engine/daily';
-import { sizes } from './engine/generate';
+import { sizes, type Size } from './engine/generate';
 import { openingOf, solutionOf } from './engine/puzzleId';
 import styles from './Game.module.css';
 import Icon from './Icon';
@@ -12,6 +12,14 @@ import { Ended, Offer } from './Streak';
 import Week, { Repair } from './Week';
 
 type Mode = Play['mode'];
+
+const levels: Record<Size, string> = {
+  '4x4': 'Easy',
+  '4x6': 'Medium',
+  '5x5': 'Medium',
+  '6x6': 'Hard',
+  '7x7': 'Hard',
+};
 
 function Continue({
   play,
@@ -69,7 +77,11 @@ function Row({ play, mode }: { play: Play; mode: 'Classic' | 'Zen' | 'Shared' })
   const classic = mode === 'Classic';
   const open = classic ? openLevel(summary.best) : undefined;
   const level = classic && game ? levelOf(game.puzzle.id) : open;
-  const target = game?.puzzle ?? open?.puzzle ?? createAfterglow(freeSize, 0);
+  // Zen shows the gradient solved last, or the first one of the game.
+  const [last] = summary.solves
+    .filter((solve) => solve.mode === mode && !classic)
+    .sort((a, b) => b.at - a.at);
+  const target = game?.puzzle ?? open?.puzzle ?? last?.puzzle ?? createAfterglow(freeSize, 0);
   const board = game?.board ?? (open ? openingOf(target) : solutionOf(target));
   const about = level
     ? `${chapterOf(level).name} · ${level.number} of ${chapterOf(level).levels.length}`
@@ -134,7 +146,9 @@ function Row({ play, mode }: { play: Play; mode: 'Classic' | 'Zen' | 'Shared' })
                 checked={freeSize === size}
                 onChange={() => chooseSize(size)}
               />
-              <span>{size.replace('x', '×')}</span>
+              <span>
+                {size.replace('x', '×')} <small>{levels[size]}</small>
+              </span>
             </label>
           ))}
         </fieldset>
