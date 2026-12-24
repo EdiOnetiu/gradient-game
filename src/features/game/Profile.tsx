@@ -2,6 +2,7 @@ import { useRef, type ReactNode } from 'react';
 import { createAfterglow } from './engine/afterglow';
 import styles from './Game.module.css';
 import { cornersOf } from './progress';
+import Streak from './Streak';
 import { Sheet } from './Tools';
 import type { Play } from './useGame';
 
@@ -40,7 +41,7 @@ export default function Profile({ play, children }: { play: Play; children: Reac
           Edit
         </button>
       </div>
-      {after.streak > 0 && <p className={styles.streak}>{after.streak}-day streak</p>}
+      <Streak summary={after} />
       <Sheet title="Your profile" dialog={dialog}>
         <label>
           Nickname

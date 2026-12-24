@@ -6,7 +6,9 @@ import { isSunday } from './engine/daily';
 import { sizes } from './engine/generate';
 import { openingOf, solutionOf } from './engine/puzzleId';
 import styles from './Game.module.css';
+import Icon from './Icon';
 import { cardButton, label, type Play } from './useGame';
+import { Ended, Offer } from './Streak';
 import Week, { Repair } from './Week';
 
 type Mode = Play['mode'];
@@ -147,24 +149,35 @@ export default function Start({ play, children }: { play: Play; children: ReactN
   const { completedDaily, savedToday, solvedToday, request } = play;
   const streak = !solvedToday && summary.streak > 0;
   const dailyAction = savedToday ? 'Restart' : completedDaily ? 'Replay' : 'Start';
+  const days = (
+    <a href="#me/calendar" className={styles.older}>
+      <Icon name="calendar" />
+      Older days
+    </a>
+  );
+  // Below the week once solved, in one row with the older days.
+  const controls = (
+    <div className={styles.controls}>
+      {savedToday && <Continue play={play} mode="Daily" main />}
+      <button
+        id={savedToday ? undefined : cardButton('Daily')}
+        aria-describedby={completedDaily ? 'completion' : streak ? 'about-Daily' : undefined}
+        className={savedToday || completedDaily ? styles.quiet : styles.start}
+        disabled={noDaily}
+        onClick={(e) => request('start', e.currentTarget, 'Daily')}
+      >
+        {dailyAction} Daily
+      </button>
+      {!savedToday && <Continue play={play} mode="Daily" />}
+      {completedDaily && days}
+    </div>
+  );
   return (
     <div inert={pending !== null} className={styles.cards}>
       <section aria-labelledby="Daily" className={styles.daily}>
         <h2 id="Daily">Daily</h2>
         {children}
-        <div className={styles.controls}>
-          {savedToday && <Continue play={play} mode="Daily" main />}
-          <button
-            id={savedToday ? undefined : cardButton('Daily')}
-            aria-describedby={completedDaily ? 'completion' : streak ? 'about-Daily' : undefined}
-            className={savedToday || completedDaily ? styles.quiet : styles.start}
-            disabled={noDaily}
-            onClick={(e) => request('start', e.currentTarget, 'Daily')}
-          >
-            {dailyAction} Daily
-          </button>
-          {!savedToday && <Continue play={play} mode="Daily" />}
-        </div>
+        {!completedDaily && controls}
         {fact && <p className={styles.description}>{fact}</p>}
         {completedDaily && <Week summary={summary} />}
         {streak && (
@@ -176,6 +189,9 @@ export default function Start({ play, children }: { play: Play; children: ReactN
           <p className={styles.description}>On Sundays you see only the corners until you start.</p>
         )}
         {!solvedToday && <Repair summary={summary} />}
+        <Ended summary={summary} />
+        <Offer summary={summary} started={saved.Shared?.puzzle.id} />
+        {completedDaily ? controls : days}
       </section>
 
       <Row play={play} mode="Classic" />

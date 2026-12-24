@@ -1,6 +1,7 @@
 import { memo, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { download, Preview, shareArtwork } from './Artwork';
 import { levelOf } from './levels';
+import { rewardOf } from './rewards';
 import { dailyOn } from './daily';
 import { createAfterglow } from './engine/afterglow';
 import Favorite from './Favorite';
@@ -25,7 +26,8 @@ const dateOf = ({ day, at }: Piece) =>
 function nameOf(piece: Piece) {
   const daily = piece.day ? dailyOn(piece.day) : null;
   if (daily?.puzzle.id === piece.puzzle.id) return daily.name;
-  return levelOf(piece.puzzle.id)?.name ?? dateOf(piece);
+  const { id } = piece.puzzle;
+  return (levelOf(id) ?? rewardOf(id))?.name ?? dateOf(piece);
 }
 
 const Hung = memo(function Hung({ piece, from }: { piece: Piece; from: string }) {
@@ -121,6 +123,12 @@ export function Opened({
           <Icon name="download" />
           Download PNG
         </button>
+        {day && (
+          <a href={'?daily=' + day}>
+            <Icon name="play" />
+            Play again
+          </a>
+        )}
         <Favorite play={play} id={puzzle.id} />
         <button
           onClick={() => {
@@ -138,7 +146,7 @@ export function Opened({
 }
 
 // Lets closing go one step back, also after a reload.
-const markEntry = () =>
+export const markEntry = () =>
   window.addEventListener('hashchange', () => history.replaceState('gallery', ''), { once: true });
 
 // Newest first. The Me screen shows a few and leads to the rest.

@@ -213,6 +213,15 @@ body {
 .daily > .controls:has(> .quiet) {
   gap: 0;
 }
+.daily > .controls:has(> .older) {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  margin-top: 4px;
+}
+.daily > .controls:has(> .older) .start {
+  flex: 1 0 100%;
+}
 .cards .row .start,
 .cards .start:has(.snapshot) {
   min-height: 48px;
@@ -454,7 +463,7 @@ body {
 .sheet .controls {
   margin-top: 10px;
 }
-.sheet .controls button {
+.sheet .controls :is(button, a) {
   justify-content: flex-start;
 }
 .container :is(.bar button, .title, h2, summary, input, select, a):focus-visible {
@@ -780,6 +789,119 @@ body {
   border-radius: 16px;
   font-weight: 600;
 }
+.streak p {
+  margin: 0;
+}
+.streak > :not(:first-child) {
+  margin-top: 12px;
+}
+.streak .week {
+  display: flex;
+  justify-content: center;
+}
+.streak .week li {
+  flex: 0 1 44px;
+}
+.older {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  width: fit-content;
+  min-height: 44px;
+  margin: 4px auto 0;
+  padding-inline: 8px;
+  color: inherit;
+  font-size: 0.875rem;
+}
+.older svg {
+  width: 18px;
+  height: 18px;
+}
+.controls .older {
+  margin: 0;
+  padding: 4px 8px;
+  border: 0;
+  background: none;
+  text-decoration: underline;
+}
+.calendar {
+  max-width: 26rem;
+  margin-inline: auto;
+}
+.calendar button {
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+.calendar button[aria-disabled='true'] {
+  opacity: 0.35;
+  cursor: default;
+}
+.calendar table {
+  width: 100%;
+  table-layout: fixed;
+  border-spacing: 2px;
+  text-align: center;
+}
+.calendar th {
+  color: var(--muted);
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+.calendar td {
+  height: 44px;
+  padding: 0;
+  color: var(--muted);
+}
+.calendar a[tabindex] {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  aspect-ratio: 1;
+  max-width: 100%;
+  box-sizing: border-box;
+  border: 1px solid var(--edge);
+  border-radius: 8px;
+  overflow: hidden;
+  color: var(--ink);
+  font-weight: 600;
+  text-decoration: none;
+}
+.calendar a[tabindex]:hover {
+  text-decoration: underline;
+}
+.calendar canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+}
+.calendar canvas + span {
+  position: absolute;
+  right: 2px;
+  bottom: 2px;
+  padding: 1px 4px;
+  border-radius: 6px;
+  background: white;
+  color: #171625;
+  font-size: 0.75rem;
+  line-height: 1.3;
+}
+.calendar [aria-current] a {
+  outline: 2px solid var(--ink);
+  outline-offset: 1px;
+}
+.calendar a[tabindex]:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
 .part {
   display: flex;
   flex-wrap: wrap;
@@ -1039,7 +1161,9 @@ body {
   gap: 10px;
 }
 
-.controls button {
+.controls :is(button, a) {
+  box-sizing: border-box;
+  text-decoration: none;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1054,22 +1178,6 @@ body {
   border-radius: 12px;
   max-width: 100%;
   overflow-wrap: anywhere;
-}
-
-/* A link that looks like the main button. */
-.controls a.start {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  box-sizing: border-box;
-  min-height: 44px;
-  padding: 8px 16px;
-  border-radius: 12px;
-  font-weight: 600;
-  text-decoration: none;
-}
-.finish .controls a.start {
-  min-height: 48px;
 }
 
 .controls .start,

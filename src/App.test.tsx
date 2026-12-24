@@ -3,7 +3,7 @@ import { beforeEach, expect, test, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import App from './App';
-import { dailyOn } from './features/game/daily';
+import { dailyOn, firstDay } from './features/game/daily';
 import { hintFor } from './features/game/engine/classic';
 import { beginAttempt, gameReducer } from './features/game/engine/game';
 import { parsePuzzle } from './features/game/engine/puzzleId';
@@ -694,6 +694,105 @@ test('a solved Daily shows the week and offers the one day that saves the streak
     expect(days()[1]).toBe('Tuesday 22 December, solved');
     expect(screen.getByText('Streak: 6')).toBeVisible();
     expect(screen.queryByRole('link', repairLink)).toBeNull();
+  } finally {
+    history.replaceState(null, '', '/');
+    vi.useRealTimers();
+  }
+});
+
+const isoDay = (time: number) => new Date(time).toISOString().slice(0, 10);
+
+test('the calendar opens every day since the first one and moves with the arrow keys', () => {
+  vi.useFakeTimers();
+  try {
+    recordDaily('2026-12-31');
+    vi.setSystemTime(new Date('2027-01-01T23:59:59Z'));
+    history.replaceState(null, '', '/#me/calendar');
+    render(<App />);
+    const day = (name: string) => screen.getByRole('link', { name });
+    const press = (key: string) => fireEvent.keyDown(document.activeElement!, { key });
+    const today = day('Friday, 1 January 2027, not solved');
+    expect(today.closest('td')).toHaveAttribute('aria-current', 'date');
+    expect(today).toHaveAttribute('href', '#');
+    // Coming days have no link.
+    expect(within(screen.getByRole('grid')).getAllByRole('link')).toHaveLength(1);
+    expect(screen.getByRole('button', { name: 'Next month' })).toHaveAttribute(
+      'aria-disabled',
+      'true',
+    );
+    act(() => today.focus());
+    press('ArrowRight');
+    expect(today).toHaveFocus();
+    press('ArrowLeft');
+    expect(screen.getByRole('heading', { name: 'December 2026' })).toBeVisible();
+    const solved = day('Thursday, 31 December 2026, solved');
+    expect(solved).toHaveFocus();
+    expect(solved).toHaveAttribute('href', '#me/calendar/' + dailyOn('2026-12-31')!.puzzle.id);
+    press('ArrowUp');
+    expect(day('Thursday, 24 December 2026, not solved')).toHaveFocus();
+    expect(document.activeElement).toHaveAttribute('href', '?daily=2026-12-24');
+    press('Home');
+    expect(day('Monday, 21 December 2026, not solved')).toHaveFocus();
+    // Months before the first day cannot be reached.
+    for (let i = 0; i < 40; i++) fireEvent.click(find('Previous month'));
+    const first = within(screen.getByRole('grid')).getAllByRole('link')[0]!;
+    expect(first).toHaveAttribute('href', '?daily=' + firstDay);
+    // A new day at midnight can be opened at once.
+    act(() => vi.advanceTimersByTime(1000));
+    for (let i = 0; i < 40; i++) fireEvent.click(find('Next month'));
+    expect(day('Saturday, 2 January 2027, not solved')).toBeVisible();
+  } finally {
+    history.replaceState(null, '', '/');
+    vi.useRealTimers();
+  }
+});
+
+test('seven days in a row open a gradient, and an ended streak is shown once', () => {
+  vi.useFakeTimers();
+  const start = Date.parse('2027-01-04');
+  const nth = (n: number) => isoDay(start + n * 86_400_000);
+  const offer = { name: /^Play “Seven Days”/ };
+  const show = (hash = '') => {
+    history.replaceState(null, '', '/' + hash);
+    return render(<App />).unmount;
+  };
+  try {
+    for (let n = 0; n < 6; n++) recordDaily(nth(n));
+    let leave = show();
+    expect(screen.queryByRole('link', offer)).toBeNull();
+    leave();
+    recordDaily(nth(6));
+    leave = show();
+    expect(screen.getByRole('link', offer)).toHaveAttribute(
+      'href',
+      expect.stringMatching(/^\?puzzle=v3-6x6-.*-c-7$/),
+    );
+    leave();
+    leave = show('#me');
+    const streak = within(screen.getByRole('region', { name: 'Streak' }));
+    expect(streak.getByText('7-day streak')).toBeVisible();
+    // Seven days and the gradient.
+    expect(streak.getAllByRole('listitem')).toHaveLength(8);
+    leave();
+
+    // The offer to repair comes first, then the record once.
+    vi.setSystemTime(new Date(nth(8) + 'T12:00Z'));
+    leave = show();
+    expect(screen.getByRole('link', repairLink)).toBeVisible();
+    expect(screen.queryByText(/longest streak/)).toBeNull();
+    leave();
+    vi.setSystemTime(new Date(nth(20) + 'T12:00Z'));
+    leave = show();
+    expect(screen.getByText('Your longest streak so far: 7 days')).toBeVisible();
+    leave();
+    leave = show();
+    expect(screen.queryByText(/longest streak/)).toBeNull();
+    // The gradient stays.
+    expect(screen.getByRole('link', offer)).toBeVisible();
+    leave();
+    show('#me');
+    expect(screen.getByText('Longest streak: 7 days')).toBeVisible();
+    expect(screen.getByRole('link', { name: 'Seven Days, not solved' })).toBeVisible();
   } finally {
     history.replaceState(null, '', '/');
     vi.useRealTimers();

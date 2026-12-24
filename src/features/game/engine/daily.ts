@@ -29,13 +29,23 @@ export function validDay(day: unknown): day is string {
 
 export const isSunday = (day: string) => new Date(day).getUTCDay() === 0;
 
+export const addDays = (day: string, days: number) =>
+  new Date(Date.parse(day) + days * 86_400_000).toISOString().slice(0, 10);
+
 // The seven days of the week around a date, Monday first.
 export function weekOf(day: string) {
-  const monday = new Date(day);
-  monday.setUTCDate(monday.getUTCDate() - ((monday.getUTCDay() + 6) % 7));
-  return Array.from({ length: 7 }, (_, i) =>
-    new Date(monday.getTime() + i * 86_400_000).toISOString().slice(0, 10),
-  );
+  const monday = addDays(day, -((new Date(day).getUTCDay() + 6) % 7));
+  return Array.from({ length: 7 }, (_, i) => addDays(monday, i));
+}
+
+// Whole weeks that cover a month such as 2028-02.
+export function weeksOf(month: string) {
+  const weeks = [weekOf(month + '-01')];
+  for (;;) {
+    const next = addDays(weeks.at(-1)![0]!, 7);
+    if (!next.startsWith(month)) return weeks;
+    weeks.push(weekOf(next));
+  }
 }
 
 export const daySeed = (day: string) => Number(day.replaceAll('-', ''));

@@ -121,6 +121,11 @@ and to share or download it. Zen pieces show no numbers. **Add to favorites**, t
 or after a win, also hangs it under **Favorites**. Clearing site data
 empties both, so save your progress to a file to keep a copy.
 
+**Older days** on the Daily card opens a calendar with every Daily since the first one. Solved
+days show their gradient. An older day does not extend the streak, except for one repair a week.
+**Me** shows the last seven days of the streak. After 7, 30 and 100 days in a row a special
+gradient opens. It stays, even when the streak ends.
+
 Select **Start Daily** or **Start Classic**, or choose a size and select **Start Zen**. After solving today’s puzzle, choose
 **Replay Daily** to try again.
 Open **Help** for scoring and keyboard controls. Select two tiles to swap
@@ -264,7 +269,8 @@ Use the production preview to test offline play. Development skips registration.
 
 [One hook](src/features/game/useGame.ts) holds the game and its actions. The start, playing
 and victory views only show it. `#me` opens a personal screen with the gallery, and
-`#me/<puzzle ID>` one gradient on it. `#me/gallery` and `#me/favorites` show all of one part.
+`#me/<puzzle ID>` one gradient on it. `#me/gallery`, `#me/favorites` and `#me/calendar` show all
+of one part.
 
 ## Roadmap
 

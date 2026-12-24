@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, useSyncExternalStore, type RefObject } from 'react';
+import Calendar from './Calendar';
 import Gallery, { Opened } from './Gallery';
 import Profile from './Profile';
 import type { Play } from './useGame';
@@ -8,8 +9,8 @@ function watchHash(report: () => void) {
   return () => window.removeEventListener('hashchange', report);
 }
 
-// The address decides what is shown, so the Back button works. #me is this screen, #me/gallery
-// and #me/favorites show one part in full, and a puzzle ID at the end opens that gradient.
+// The address decides what is shown, so the Back button works. #me is this screen, #me/gallery,
+// #me/favorites and #me/calendar show one part in full, and a puzzle ID at the end opens that gradient.
 // #classic shows the chapters.
 // Anything else is the game.
 const useHash = () => useSyncExternalStore(watchHash, () => location.hash);
@@ -22,7 +23,7 @@ export default function Me({
   heading: RefObject<HTMLHeadingElement | null>;
   play: Play;
 }) {
-  const [, part, id] = useHash().match(/^#me(?:\/(gallery|favorites))?(?:\/(.*))?$/) ?? [];
+  const [, part, id] = useHash().match(/^#me(?:\/(gallery|favorites|calendar))?(?:\/(.*))?$/) ?? [];
   const { gallery, favorites } = play.after;
   const marked = gallery.filter(({ puzzle }) => favorites.has(puzzle.id));
   const opened = gallery.find(({ puzzle }) => puzzle.id === id);
@@ -35,16 +36,17 @@ export default function Me({
   const name = play.profile.name?.trim() || 'Me';
   const title = (
     <h2 ref={heading} tabIndex={-1} dir="auto">
-      {part === 'gallery' ? 'Gallery' : part ? 'Favorites' : name}
+      {part ? part[0]!.toUpperCase() + part.slice(1) : name}
     </h2>
   );
   return (
     <section>
       {part ? title : <Profile play={play}>{title}</Profile>}
-      {part !== 'favorites' && <Gallery name="Gallery" pieces={gallery} full={!!part} />}
-      {part !== 'gallery' && !!gallery.length && (
+      {(!part || part === 'gallery') && <Gallery name="Gallery" pieces={gallery} full={!!part} />}
+      {(!part || part === 'favorites') && !!gallery.length && (
         <Gallery name="Favorites" pieces={marked} full={!!part} />
       )}
+      {(!part || part === 'calendar') && <Calendar play={play} full={!!part} />}
       {opened && <Opened key={id} piece={opened} play={play} heading={heading} />}
     </section>
   );

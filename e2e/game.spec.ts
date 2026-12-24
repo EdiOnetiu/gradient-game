@@ -1301,3 +1301,19 @@ test('progress moves through a file, and a reset asks first', async ({ page }) =
   await page.getByRole('link', { name: 'Your profile' }).click();
   await expect(page.getByRole('heading', { name: '<i>Mia</i>' })).toBeVisible();
 });
+
+test('older days open from the Daily card, by keyboard and back', async ({ page }) => {
+  await page.goto('./');
+  await page.getByRole('link', { name: 'Older days' }).click();
+  await expect(page.getByRole('heading', { name: 'Calendar' })).toBeVisible();
+  const today = page.locator('[aria-current=date] a');
+  await today.focus();
+  await page.keyboard.press('ArrowLeft');
+  const before = page.getByRole('grid').locator('a:focus');
+  await expect(before).toHaveAttribute('href', /^\?daily=/);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('button', { name: /Play shared Daily/ })).toBeVisible();
+  await page.goBack();
+  await expect(page.getByRole('heading', { name: 'Calendar' })).toBeVisible();
+});
