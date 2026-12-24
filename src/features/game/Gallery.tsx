@@ -1,17 +1,20 @@
-import { memo, useLayoutEffect, useRef, useState } from 'react';
+import { memo, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { download, Preview, shareArtwork } from './Artwork';
 import { dailyOn } from './daily';
 import { createAfterglow } from './engine/afterglow';
 import type { Puzzle } from './engine/puzzleId';
+import Favorite from './Favorite';
 import styles from './Game.module.css';
 import Icon from './Icon';
 import type { Piece } from './progress';
 import { Sheet } from './Tools';
+import type { Play } from './useGame';
 
 const localDate = new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium' });
 const dailyDate = new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeZone: 'UTC' });
 const time = new Intl.DateTimeFormat('en-GB', { timeStyle: 'short' });
 const afterglow = createAfterglow(4, 0);
+const preview = 6;
 
 const dateOf = ({ day, at }: Piece) =>
   day ? dailyDate.format(Date.parse(day)) : localDate.format(at);
@@ -44,29 +47,50 @@ function Thumb({ puzzle }: { puzzle: Puzzle }) {
   );
 }
 
-const Hung = memo(function Hung({ piece }: { piece: Piece }) {
+const Hung = memo(function Hung({ piece, from }: { piece: Piece; from: string }) {
   const { mode, puzzle, at } = piece;
   // Tells pieces of one day apart without seeing them.
   const label = [nameOf(piece), mode, puzzle.width + '×' + puzzle.height, time.format(at)];
   return (
-    <a href={'#me/' + puzzle.id} aria-label={label.join(', ')}>
+    <a href={from + puzzle.id} aria-label={label.join(', ')}>
       <Thumb puzzle={piece.puzzle} />
       {nameOf(piece)}
     </a>
   );
 });
 
-function Opened({ piece, onClose }: { piece: Piece; onClose: () => void }) {
+function close() {
+  if (history.state === 'gallery') history.back();
+  // Opened by its address.
+  else location.replace(location.hash.replace(/\/[^/]*$/, ''));
+}
+
+export function Opened({
+  piece,
+  play,
+  heading,
+}: {
+  piece: Piece;
+  play: Play;
+  heading: RefObject<HTMLHeadingElement | null>;
+}) {
   const { mode, puzzle, day, history, hints, score } = piece;
   const dialog = useRef<HTMLDialogElement>(null);
   const [fingerprint, setFingerprint] = useState(false);
   const [notice, setNotice] = useState('');
   useLayoutEffect(() => {
     const node = dialog.current!;
+    const fallback = heading.current;
     node.showModal();
-    // Closing before it goes gives the focus back to the grid.
-    return () => node.close();
-  }, []);
+    // Closing before it goes gives the focus back to the grid, if the piece still hangs there.
+    return () => {
+      node.close();
+      // Firefox may leave it inside the closed dialog.
+      const active = document.activeElement;
+      if (active === document.body || node.contains(active))
+        fallback?.focus({ preventScroll: true });
+    };
+  }, [heading]);
   // The day puts the Daily's date and name in the file name.
   const item = {
     puzzle: day ? { ...puzzle, day } : puzzle,
@@ -80,7 +104,7 @@ function Opened({ piece, onClose }: { piece: Piece; onClose: () => void }) {
       dialog={dialog}
       onClose={() => {
         // The event comes late: by then another piece may be open, or none.
-        if (dialog.current?.open === false) onClose();
+        if (dialog.current?.open === false) close();
       }}
     >
       <div key={String(fingerprint)} className={styles.turn}>
@@ -116,41 +140,66 @@ function Opened({ piece, onClose }: { piece: Piece; onClose: () => void }) {
           <Icon name="download" />
           Download PNG
         </button>
+        <Favorite play={play} id={puzzle.id} />
       </div>
       <p aria-live="polite">{notice}</p>
     </Sheet>
   );
 }
 
-// Every restored gradient once, newest first.
-export default function Gallery({ pieces, open }: { pieces: readonly Piece[]; open: string }) {
-  const opened = pieces.find(({ puzzle }) => puzzle.id === open);
-  function close() {
-    if (!location.hash.startsWith('#me/')) return;
-    if (history.state === 'gallery') history.back();
-    else location.replace('#me');
-  }
+// Lets closing go one step back, also after a reload.
+const markEntry = () =>
+  window.addEventListener('hashchange', () => history.replaceState('gallery', ''), { once: true });
+
+// Newest first. The Me screen shows a few and leads to the rest.
+export default function Gallery({
+  name,
+  pieces,
+  full,
+}: {
+  name: 'Gallery' | 'Favorites';
+  pieces: readonly Piece[];
+  full: boolean;
+}) {
+  const address = '#me/' + name.toLowerCase();
+  const from = full ? address + '/' : '#me/';
   return (
-    <>
-      <h3>Gallery</h3>
+    <section aria-label={name}>
+      {!full && (
+        <div className={styles.part}>
+          <h3>{name}</h3>
+          {pieces.length > preview && (
+            <a
+              href={address}
+              onClick={() =>
+                window.addEventListener('hashchange', () => scrollTo(0, 0), { once: true })
+              }
+            >
+              See all {pieces.length}
+              <span className={styles.spoken}> in {name}</span>
+            </a>
+          )}
+        </div>
+      )}
       {pieces.length ? (
         <ul
           className={styles.gallery}
           onClick={({ target }) => {
-            // Lets closing go one step back, also after a reload.
-            window.addEventListener('hashchange', () => history.replaceState('gallery', ''), {
-              once: true,
-            });
+            markEntry();
             // Safari does not focus a clicked link, and closing returns the focus to it.
             (target as Element).closest('a')?.focus();
           }}
         >
-          {pieces.map((piece) => (
+          {(full ? pieces : pieces.slice(0, preview)).map((piece) => (
             <li key={piece.puzzle.id}>
-              <Hung piece={piece} />
+              <Hung piece={piece} from={from} />
             </li>
           ))}
         </ul>
+      ) : name === 'Favorites' ? (
+        <p className={styles.description}>
+          Open a gradient and choose <b>Add to favorites</b> to keep it here.
+        </p>
       ) : (
         <div className={styles.gallery}>
           <div>
@@ -162,7 +211,6 @@ export default function Gallery({ pieces, open }: { pieces: readonly Piece[]; op
           </p>
         </div>
       )}
-      {opened && <Opened key={open} piece={opened} onClose={close} />}
-    </>
+    </section>
   );
 }

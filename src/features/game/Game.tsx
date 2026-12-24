@@ -88,7 +88,7 @@ export default function Game({ offline }: { offline: string }) {
       />
       {onMe ? (
         <>
-          <Me heading={heading} pieces={play.after.gallery} />
+          <Me heading={heading} play={play} />
           {alert}
         </>
       ) : (

@@ -400,6 +400,13 @@ test('the gallery starts with an invitation and opens each solve with its number
     expect(dialog).toHaveTextContent('Each arc traces a swap from dot to ring.');
     fireEvent.click(within(dialog).getByText('Show gradient'));
     expect(dialog).toHaveTextContent('The gradient as you restored it.');
+    fireEvent.click(within(dialog).getByText('Add to favorites'));
+    expect(within(dialog).getByText('Remove from favorites')).toBeVisible();
+    const favorites = () => within(screen.getByRole('region', { name: 'Favorites' }));
+    expect(favorites().getAllByRole('link')).toHaveLength(1);
+    fireEvent.click(within(dialog).getByText('Remove from favorites'));
+    expect(favorites().queryByRole('link')).toBeNull();
+    expect(favorites().getByText('Add to favorites')).toBeVisible();
     // Zen keeps no numbers.
     open('#me/' + other);
     expect(screen.getByRole('dialog')).not.toHaveTextContent(/Moves|Hints|Score/);

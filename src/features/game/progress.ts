@@ -17,6 +17,8 @@ const attemptPrefix = 'gradient-game.attempt.v3.';
 const waitingPrefix = 'gradient-game.waiting.v1.';
 // Each solve has its own key, so tabs never overwrite each other. See ADR 0006.
 const solvePrefix = 'gradient-game.solve.v1.';
+// Marks a solved puzzle, one key per puzzle ID.
+const favoritePrefix = 'gradient-game.favorite.v1.';
 const sizeKey = 'gradient-game.size.v3';
 
 function text(key: string) {
@@ -45,7 +47,7 @@ function write(key: string, value: unknown) {
   }
 }
 
-// Pre-release data whose puzzles or screens no longer exist. The gallery replaced favorites.
+// Pre-release data that describes puzzles that no longer exist.
 export function removeOldProgress() {
   for (const name of [
     'attempt.v2',
@@ -54,7 +56,6 @@ export function removeOldProgress() {
     'scores.v3',
     'size',
     'favorites.v1',
-    'favorites.v3',
     'daily',
   ])
     write('gradient-game.' + name, null);
@@ -140,22 +141,46 @@ function readSolve(key: string) {
   return parsed.get(saved)!;
 }
 
-function solves() {
-  let keys: string[] = [];
+// Blocked storage holds no keys.
+function keysWith(prefix: string) {
   try {
-    keys = Object.keys(localStorage).filter((key) => key.startsWith(solvePrefix));
+    return Object.keys(localStorage).filter((key) => key.startsWith(prefix));
   } catch {
-    // Blocked storage holds no solves.
+    return [];
   }
-  // Damaged entries are skipped but stay stored.
-  return keys.map((key) => readSolve(key)).filter((solve) => solve !== null);
 }
 
-// Reports solves and saved games changed by another tab, or while this page was kept for
+function solves() {
+  // Damaged entries are skipped but stay stored.
+  return keysWith(solvePrefix)
+    .map((key) => readSolve(key))
+    .filter((solve) => solve !== null);
+}
+
+export function saveFavorite(id: string, on: boolean) {
+  return write(favoritePrefix + id, on || null);
+}
+
+// Favorites were copies of an artwork before the gallery. One without a stored solve waits
+// under its old key until the puzzle is solved again.
+export function moveFavorites() {
+  const key = 'gradient-game.favorites.v3';
+  const old = read(key);
+  if (!Array.isArray(old)) return;
+  const solved = new Set(solves().map(({ puzzle }) => puzzle.id));
+  const rest = old.filter((item) => !(solved.has(item?.id) && saveFavorite(item.id, true)));
+  if (rest.length < old.length) write(key, rest.length ? rest : null);
+}
+
+// Reports solves, favorites and saved games changed by another tab, or while this page was kept for
 // the Back button.
 export function watchProgress(report: () => void) {
   const changed = ({ key }: StorageEvent) => {
-    if (key === null || key.startsWith(solvePrefix) || key.startsWith(attemptPrefix)) report();
+    if (
+      key === null ||
+      [solvePrefix, attemptPrefix, favoritePrefix].some((prefix) => key.startsWith(prefix))
+    )
+      report();
   };
   const restored = ({ persisted }: PageTransitionEvent) => {
     if (persisted) report();
@@ -203,7 +228,10 @@ export function records(today: string) {
   const last = [...solved.keys()].sort().at(-1);
   const { current: streak, repair } = streakOf(daily, today);
   const gallery = [...pieces.values()].sort((a, b) => b.at - a.at);
-  return { best, bySize, solved, last, streak, repair, gallery, today };
+  const favorites = new Set(
+    keysWith(favoritePrefix).map((key) => key.slice(favoritePrefix.length)),
+  );
+  return { best, bySize, solved, last, streak, repair, gallery, favorites, today };
 }
 
 // Every read and write of the saved Daily goes through here first, so nothing replaces an early one.
@@ -223,14 +251,7 @@ export function waitingAttempt(day: string) {
 
 // The latest waiting Daily whose day has begun.
 function arrivedAttempt() {
-  let days: string[] = [];
-  try {
-    days = Object.keys(localStorage)
-      .filter((key) => key.startsWith(waitingPrefix))
-      .map((key) => key.slice(waitingPrefix.length));
-  } catch {
-    // Blocked storage holds no games.
-  }
+  const days = keysWith(waitingPrefix).map((key) => key.slice(waitingPrefix.length));
   const now = today();
   const arrived = days.filter((day) => day <= now).sort();
   return arrived.reverse().map(waitingAttempt).find(Boolean) ?? null;

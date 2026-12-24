@@ -27,6 +27,7 @@ import {
   saveSize,
   records,
   saveAttempt,
+  saveFavorite,
   syncProgress,
   watchProgress,
 } from './progress';
@@ -272,6 +273,12 @@ export function useGame() {
     setMessage('');
   }
 
+  function favorite(id: string, on: boolean) {
+    const done = saveFavorite(id, on);
+    setAfter(records(today()));
+    return done;
+  }
+
   function showHint() {
     dispatch({ type: 'hint' });
     setMessage('');
@@ -319,6 +326,7 @@ export function useGame() {
     freeSize,
     chooseSize,
     showHint,
+    favorite,
     more,
     confirm,
     cancelButton,

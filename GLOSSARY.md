@@ -71,6 +71,8 @@ counts toward the score.
 
 **Gallery** shows each restored **puzzle** once, with its best **solve**.
 
+**Favorite** marks a solved **puzzle** that the player picked. It hangs in the gallery and under Favorites.
+
 **Late** marks an **attempt** at a **Daily** that began after its UTC day had ended.
 
 **Streak** counts consecutive **Daily** puzzle dates ending today or yesterday in UTC. A date counts when solved in an attempt that was not **late**, or as the week's **repair**.

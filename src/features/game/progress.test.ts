@@ -8,10 +8,12 @@ import {
   challengeFromUrl,
   clearAttempt,
   loadAttempts,
+  moveFavorites,
   movesAtRisk,
   records,
   removeOldProgress,
   saveAttempt,
+  saveFavorite,
   waitingAttempt,
   syncProgress,
 } from './progress';
@@ -100,17 +102,8 @@ test('links open a Daily by date or a shared puzzle by ID', () => {
 });
 
 test('removes only the old keys', () => {
-  const old = [
-    'attempt.v2',
-    'attempts.v3',
-    'scores',
-    'size',
-    'favorites.v1',
-    'daily',
-    'scores.v3',
-    'favorites.v3',
-  ];
-  const kept = ['preferences', 'attempt.v3.Zen', 'solve.v1.1', 'size.v3'];
+  const old = ['attempt.v2', 'attempts.v3', 'scores', 'size', 'favorites.v1', 'daily', 'scores.v3'];
+  const kept = ['preferences', 'attempt.v3.Zen', 'solve.v1.1', 'size.v3', 'favorites.v3'];
   for (const name of [...old, ...kept]) localStorage.setItem('gradient-game.' + name, '1');
   localStorage.setItem('other-app', '1');
   removeOldProgress();
@@ -225,6 +218,29 @@ test('the gallery holds the best solve of each puzzle once, newest first', () =>
     [easy, 'Classic', 0, 12],
   ]);
   expect(records('2026-12-20').gallery[0]!.day).toBe('2026-12-19');
+});
+
+test('favorites mark solved puzzles, and old copies move over without a loss', () => {
+  const key = 'gradient-game.favorites.v3';
+  const other = easy.replace(/0$/, '1');
+  const old = (id: string) => ({ id, history: [] });
+  const favorites = () => [...records('2026-12-20').favorites];
+  finish(beginAttempt('Classic', parsePuzzle(easy)!));
+  localStorage.setItem(key, JSON.stringify([old(easy), old(other)]));
+  moveFavorites();
+  expect(favorites()).toEqual([easy]);
+  // It has no solve to show yet.
+  expect(JSON.parse(localStorage.getItem(key)!)).toEqual([old(other)]);
+  saveFavorite(easy, false);
+  moveFavorites();
+  expect(favorites()).toEqual([]);
+  finish(beginAttempt('Zen', parsePuzzle(other)!));
+  moveFavorites();
+  expect(favorites()).toEqual([other]);
+  expect(localStorage.getItem(key)).toBeNull();
+  localStorage.setItem(key, '{');
+  moveFavorites();
+  expect(localStorage.getItem(key)).toBe('{');
 });
 
 test('a Daily finished after midnight counts, one begun late is marked and only repairs', () => {

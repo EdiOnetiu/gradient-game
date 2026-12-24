@@ -158,20 +158,14 @@ test('a sheet is as wide as the board', async ({ page, isMobile }) => {
   expect([sheet!.x, sheet!.width]).toEqual([board!.x, board!.width]);
 });
 
-test('one board tab stop, positional keyboard play and reset focus', async ({
-  page,
-  browserName,
-}) => {
+test('one board tab stop, positional keyboard play and reset focus', async ({ page }) => {
   await page.goto('./');
   const grid = page.getByRole('grid', { name: 'Gradient puzzle' });
   const tiles = grid.getByRole('button');
   await expect(grid.getByRole('row')).toHaveCount(6);
   const key = (value: string) => page.keyboard.press(value);
-  // Tab skips links in Safari by default.
-  if (browserName !== 'webkit') {
-    await key('Tab');
-    await expect(page.getByRole('link', { name: 'Me' })).toBeFocused();
-  }
+  // Whether Tab reaches a link depends on the system in WebKit, so begin on it.
+  await page.getByRole('link', { name: 'Me' }).focus();
   for (const name of [/Theme:/, 'Settings', 'Help']) {
     await key('Tab');
     await expect(page.getByRole('button', { name })).toBeFocused();
@@ -398,9 +392,12 @@ test('a gallery of 1000 solves opens a piece and returns to the same place', asy
   await page.reload();
   await page.getByRole('link', { name: 'Me' }).click();
   const pieces = page.getByRole('listitem').getByRole('link');
+  await expect(pieces).toHaveCount(6);
+  await page.getByRole('link', { name: 'See all 1000 in Gallery' }).click();
+  await expect(page.getByRole('heading', { name: 'Gallery' })).toBeFocused();
   await expect(pieces).toHaveCount(1000);
   // Newest first.
-  await expect(pieces.first()).toHaveAttribute('href', '#me/' + solves[999]!.id);
+  await expect(pieces.first()).toHaveAttribute('href', '#me/gallery/' + solves[999]!.id);
   const piece = pieces.nth(600);
   await piece.scrollIntoViewIfNeeded();
   const top = () => page.evaluate(() => Math.round(scrollY));
@@ -419,10 +416,14 @@ test('a gallery of 1000 solves opens a piece and returns to the same place', asy
     await page.emulateMedia({ reducedMotion: 'reduce' });
     expect(await turn()).toBe('none');
     await page.emulateMedia({ reducedMotion: 'no-preference' });
+    // The setting in the game does the same.
+    await page.getByRole('main').evaluate((node) => (node.dataset.reduced = 'true'));
+    expect(await turn()).toBe('none');
+    await page.getByRole('main').evaluate((node) => (node.dataset.reduced = 'false'));
     if (leave === 'Back') await page.goBack();
     else await page.keyboard.press('Escape');
     await expect(dialog).toHaveCount(0);
-    await expect(page).toHaveURL(/#me$/);
+    await expect(page).toHaveURL(/#me\/gallery$/);
     await expect.poll(async () => Math.abs((await top()) - before)).toBeLessThan(2);
     await expect(piece).toBeFocused();
   }
@@ -431,7 +432,9 @@ test('a gallery of 1000 solves opens a piece and returns to the same place', asy
   await expect(page.getByRole('dialog')).toBeVisible();
   await page.reload();
   await page.getByRole('button', { name: /^Close/ }).click();
-  await expect(page).toHaveURL(/#me$/);
+  await expect(page).toHaveURL(/#me\/gallery$/);
+  await page.goBack();
+  await expect(page.getByRole('heading', { name: 'Me', exact: true })).toBeFocused();
   await page.goBack();
   await expect(page.getByText('Start Classic')).toBeVisible();
   // Opened by its address, a piece closes to the gallery too.
@@ -859,11 +862,21 @@ test('download solved colors as a square PNG and copy a scored result', async ({
   // Also restores the download changed above.
   await page.reload();
   await page.getByRole('link', { name: 'Me' }).click();
-  await page.getByRole('listitem').getByRole('link').click();
+  await page.getByRole('region', { name: 'Gallery' }).getByRole('link').click();
   await page.getByRole('button', { name: 'Show fingerprint' }).click();
   const file = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Download PNG' }).click();
   expect((await file).suggestedFilename()).toMatch(/-fingerprint\.png$/);
+  await page.getByRole('button', { name: 'Add to favorites' }).click();
+  await page.keyboard.press('Escape');
+  await expect(page).toHaveURL(/#me$/);
+  const favorite = page.getByRole('region', { name: 'Favorites' }).getByRole('link');
+  await favorite.click();
+  await page.getByRole('button', { name: 'Remove from favorites' }).click();
+  await page.keyboard.press('Escape');
+  await expect(favorite).toHaveCount(0);
+  // Its piece is gone, so the focus goes to the heading.
+  await expect(page.getByRole('heading', { name: 'Me', exact: true })).toBeFocused();
 });
 
 test('glides leave hit targets fixed and allow the next swap immediately', async ({

@@ -1,3 +1,4 @@
+import Favorite from './Favorite';
 import styles from './Game.module.css';
 import Icon from './Icon';
 import Share from './Share';
@@ -65,7 +66,7 @@ export default function Victory({ play }: { play: Play }) {
           </p>
         </details>
       )}
-      <Share game={game} score={score} />
+      <Share game={game} score={score} favorite={<Favorite play={play} id={puzzle.id} />} />
     </section>
   );
 }

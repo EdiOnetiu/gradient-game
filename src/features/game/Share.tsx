@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { download, Preview, shareArtwork } from './Artwork';
 import type { initialState } from './engine/game';
 import Icon from './Icon';
@@ -7,9 +7,11 @@ import styles from './Game.module.css';
 export default function Share({
   game,
   score,
+  favorite,
 }: {
   game: typeof initialState;
   score: number | null;
+  favorite?: ReactNode;
 }) {
   const [fingerprint, setFingerprint] = useState(false);
   const [notice, setNotice] = useState('');
@@ -109,6 +111,7 @@ export default function Share({
               <Icon name="download" />
               Download PNG
             </button>
+            {favorite}
           </>
         )}
       </div>

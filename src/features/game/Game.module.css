@@ -615,6 +615,21 @@ body {
   content: '✓ ';
 }
 
+.part {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 16px;
+}
+.part h3 {
+  margin: 0 0 8px;
+}
+.part a {
+  padding-block: 12px;
+  color: inherit;
+  font-weight: 600;
+}
 .gallery {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));

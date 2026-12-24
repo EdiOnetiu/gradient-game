@@ -104,10 +104,12 @@ from the first tile of each swap to the second. Undo removes that swap from
 the drawing.
 
 The person icon opens **Me** with your **Gallery**. Every gradient you restore
-hangs there once, newest first. A better replay takes its place. Open one to see
+hangs there once, newest first. A better replay takes its place. **See all** opens
+the full gallery. Open a gradient to see
 its date, moves, hints and score, to turn it between gradient and fingerprint,
-and to share or download it. Zen pieces show no numbers. Clearing site data
-empties the gallery, so download a PNG to keep a separate copy.
+and to share or download it. Zen pieces show no numbers. **Add to favorites**, there
+or after a win, also hangs it under **Favorites**. Clearing site data
+empties both, so download a PNG to keep a separate copy.
 
 Select **Start Daily**, or choose a difficulty and select **Start Classic** or
 **Start Zen**. After solving today’s puzzle, choose
@@ -252,7 +254,7 @@ Use the production preview to test offline play. Development skips registration.
 
 [One hook](src/features/game/useGame.ts) holds the game and its actions. The start, playing
 and victory views only show it. `#me` opens a personal screen with the gallery, and
-`#me/<puzzle ID>` one gradient on it.
+`#me/<puzzle ID>` one gradient on it. `#me/gallery` and `#me/favorites` show all of one part.
 
 ## Roadmap
 
