@@ -17,6 +17,8 @@ const attemptPrefix = 'gradient-game.attempt.v3.';
 const waitingPrefix = 'gradient-game.waiting.v1.';
 // Each solve has its own key, so tabs never overwrite each other. See ADR 0006.
 const solvePrefix = 'gradient-game.solve.v1.';
+// Marks a solved puzzle, one key per puzzle ID.
+const favoritePrefix = 'gradient-game.favorite.v1.';
 const sizeKey = 'gradient-game.size.v3';
 
 function text(key: string) {
@@ -45,10 +47,18 @@ function write(key: string, value: unknown) {
   }
 }
 
-// Pre-release data describes puzzles that no longer exist.
+// Pre-release data that describes puzzles that no longer exist.
 export function removeOldProgress() {
-  const old = ['attempt.v2', 'attempts.v3', 'scores', 'size', 'favorites.v1', 'daily', 'scores.v3'];
-  for (const name of old) write('gradient-game.' + name, null);
+  for (const name of [
+    'attempt.v2',
+    'attempts.v3',
+    'scores',
+    'scores.v3',
+    'size',
+    'favorites.v1',
+    'daily',
+  ])
+    write('gradient-game.' + name, null);
 }
 
 const settingsKey = 'gradient-game.preferences';
@@ -86,6 +96,8 @@ function parseSolve(saved: any) {
     ![...modes, 'Shared'].includes(mode) ||
     (mode === 'Daily' ? !validDay(day) : day !== undefined) ||
     ![at, hints, undos].every(isCount) ||
+    // The latest time a date can hold.
+    at > 8.64e15 ||
     typeof late !== 'boolean' ||
     typeof patterns !== 'boolean'
   )
@@ -94,10 +106,13 @@ function parseSolve(saved: any) {
   if (!puzzle || (day && !isDailyPuzzle(puzzle, day))) return null;
   const game = beginAttempt(mode, puzzle);
   const pairs = swaps.match(/../g) ?? [];
-  const history = pairs.map((pair) => [...pair].map((character) => alphabet.indexOf(character)));
+  const history = pairs.map((pair): [number, number] => [
+    alphabet.indexOf(pair.charAt(0)),
+    alphabet.indexOf(pair.charAt(1)),
+  ]);
   if (!replay(game, history, true)) return null;
   const score = classicScore(minimumMoves(game.board), history.length, undos, hints);
-  return { mode: game.mode, puzzle, day, at, late, score };
+  return { mode: game.mode, puzzle, day, at, late, score, history, hints };
 }
 
 function recordSolve(game: Game, patterns: boolean) {
@@ -117,22 +132,55 @@ function recordSolve(game: Game, patterns: boolean) {
   return write(solvePrefix + at + '-' + Math.random().toString(36).slice(2), solve);
 }
 
-function solves() {
-  let keys: string[] = [];
-  try {
-    keys = Object.keys(localStorage).filter((key) => key.startsWith(solvePrefix));
-  } catch {
-    // Blocked storage holds no solves.
-  }
-  // Damaged entries are skipped but stay stored.
-  return keys.map((key) => parseSolve(read(key))).filter((solve) => solve !== null);
+// A stored solve never changes, so its text is only replayed once.
+const parsed = new Map<string, ReturnType<typeof parseSolve>>();
+
+function readSolve(key: string) {
+  const saved = text(key) ?? '';
+  if (!parsed.has(saved)) parsed.set(saved, parseSolve(read(key)));
+  return parsed.get(saved)!;
 }
 
-// Reports solves and saved games changed by another tab, or while this page was kept for
+// Blocked storage holds no keys.
+function keysWith(prefix: string) {
+  try {
+    return Object.keys(localStorage).filter((key) => key.startsWith(prefix));
+  } catch {
+    return [];
+  }
+}
+
+function solves() {
+  // Damaged entries are skipped but stay stored.
+  return keysWith(solvePrefix)
+    .map((key) => readSolve(key))
+    .filter((solve) => solve !== null);
+}
+
+export function saveFavorite(id: string, on: boolean) {
+  return write(favoritePrefix + id, on || null);
+}
+
+// Favorites were copies of an artwork before the gallery. One without a stored solve waits
+// under its old key until the puzzle is solved again.
+export function moveFavorites() {
+  const key = 'gradient-game.favorites.v3';
+  const old = read(key);
+  if (!Array.isArray(old)) return;
+  const solved = new Set(solves().map(({ puzzle }) => puzzle.id));
+  const rest = old.filter((item) => !(solved.has(item?.id) && saveFavorite(item.id, true)));
+  if (rest.length < old.length) write(key, rest.length ? rest : null);
+}
+
+// Reports solves, favorites and saved games changed by another tab, or while this page was kept for
 // the Back button.
 export function watchProgress(report: () => void) {
   const changed = ({ key }: StorageEvent) => {
-    if (key === null || key.startsWith(solvePrefix) || key.startsWith(attemptPrefix)) report();
+    if (
+      key === null ||
+      [solvePrefix, attemptPrefix, favoritePrefix].some((prefix) => key.startsWith(prefix))
+    )
+      report();
   };
   const restored = ({ persisted }: PageTransitionEvent) => {
     if (persisted) report();
@@ -145,15 +193,30 @@ export function watchProgress(report: () => void) {
   };
 }
 
+export type Piece = NonNullable<ReturnType<typeof parseSolve>>;
+// Zen keeps no score, so any scored solve of the same puzzle comes first.
+const value = ({ mode, score }: Piece) => (mode === 'Zen' ? -1 : score);
+
 // Calculated from the solves on every read. Best scores are kept per puzzle ID.
 // The start screen also shows the highest one for each Classic board size.
+// The gallery holds the best solve of every puzzle, or the newest of equal ones.
 export function records(today: string) {
   const best: Record<string, number> = {};
   const bySize: Record<number, number> = {};
   const daily: DailySolve[] = [];
   // Each solved day with the gradient it had then, because the list may change.
   const solved = new Map<string, Puzzle>();
-  for (const { mode, puzzle, day, at, late, score } of solves()) {
+  const pieces = new Map<string, Piece>();
+  for (const solve of solves()) {
+    const { mode, puzzle, day, at, late, score } = solve;
+    if (!day || day <= today) {
+      const hung = pieces.get(puzzle.id);
+      const keep = hung && (value(hung) - value(solve) || hung.at - at) >= 0;
+      const best = keep ? hung : solve;
+      // A Daily also played from a link stays that Daily.
+      const date = day ?? hung?.day;
+      pieces.set(puzzle.id, best.day === date ? best : { ...best, day: date });
+    }
     if (mode === 'Daily') {
       daily.push({ day, at, late });
       if (day <= today) solved.set(day, puzzle);
@@ -164,7 +227,11 @@ export function records(today: string) {
   }
   const last = [...solved.keys()].sort().at(-1);
   const { current: streak, repair } = streakOf(daily, today);
-  return { best, bySize, solved, last, streak, repair, today };
+  const gallery = [...pieces.values()].sort((a, b) => b.at - a.at);
+  const favorites = new Set(
+    keysWith(favoritePrefix).map((key) => key.slice(favoritePrefix.length)),
+  );
+  return { best, bySize, solved, last, streak, repair, gallery, favorites, today };
 }
 
 // Every read and write of the saved Daily goes through here first, so nothing replaces an early one.
@@ -184,14 +251,7 @@ export function waitingAttempt(day: string) {
 
 // The latest waiting Daily whose day has begun.
 function arrivedAttempt() {
-  let days: string[] = [];
-  try {
-    days = Object.keys(localStorage)
-      .filter((key) => key.startsWith(waitingPrefix))
-      .map((key) => key.slice(waitingPrefix.length));
-  } catch {
-    // Blocked storage holds no games.
-  }
+  const days = keysWith(waitingPrefix).map((key) => key.slice(waitingPrefix.length));
   const now = today();
   const arrived = days.filter((day) => day <= now).sort();
   return arrived.reverse().map(waitingAttempt).find(Boolean) ?? null;
@@ -312,41 +372,3 @@ export function syncProgress(game: Game, patterns: boolean, report: (failed: boo
 }
 
 export type Artwork = { puzzle: Puzzle; history: Game['history'] };
-const favoritesKey = 'gradient-game.favorites.v3';
-
-export function favorites(): Artwork[] | null {
-  try {
-    const saved: unknown = JSON.parse(localStorage.getItem(favoritesKey) ?? '[]');
-    if (!Array.isArray(saved)) return null;
-    const items: Artwork[] = [];
-    for (const entry of saved) {
-      const { id, history } = entry ?? {};
-      const puzzle = typeof id === 'string' ? parsePuzzle(id) : null;
-      if (!puzzle || !Array.isArray(history)) return null;
-      const game = beginAttempt('Shared', puzzle);
-      if (history.length && !replay(game, history, true)) return null;
-      items.push({ puzzle, history });
-    }
-    return items;
-  } catch {
-    return null;
-  }
-}
-
-export function updateFavorite(item: Artwork, remove = false) {
-  const items = favorites();
-  if (!items) return false;
-  const history = JSON.stringify(item.history);
-  const index = items.findIndex(
-    (other) => other.puzzle.id === item.puzzle.id && JSON.stringify(other.history) === history,
-  );
-  if (remove) {
-    if (index < 0) return true;
-    items.splice(index, 1);
-  } else {
-    if (index >= 0) return true;
-    items.unshift(item);
-  }
-  const saved = items.map(({ puzzle, history }) => ({ id: puzzle.id, history }));
-  return write(favoritesKey, saved.length ? saved : null);
-}

@@ -2,20 +2,21 @@ import { useRef, type ReactNode, type RefObject } from 'react';
 import Icon from './Icon';
 import { Marks } from './Board';
 import styles from './Game.module.css';
-import { hasMe } from './Me';
 import type { preferences } from './progress';
 
 export function Sheet({
   title,
   dialog,
+  onClose,
   children,
 }: {
   title: string;
   dialog: RefObject<HTMLDialogElement | null>;
+  onClose?: () => void;
   children: ReactNode;
 }) {
   return (
-    <dialog ref={dialog} aria-label={title} className={styles.sheet}>
+    <dialog ref={dialog} aria-label={title} className={styles.sheet} onClose={onClose}>
       <div className={styles.bar}>
         <h2>{title}</h2>
         <button aria-label={'Close ' + title} onClick={() => dialog.current?.close()}>
@@ -61,11 +62,9 @@ export default function Tools({
             'Gradient Game'
           )}
         </h1>
-        {hasMe && (
-          <a href="#me" aria-label="Me" title="Me" aria-current={onMe ? 'page' : undefined}>
-            <Icon name="me" />
-          </a>
-        )}
+        <a href="#me" aria-label="Me" title="Me" aria-current={onMe ? 'page' : undefined}>
+          <Icon name="me" />
+        </a>
         <button aria-label={label} title={label} onClick={() => change({ theme: next })}>
           <Icon name={theme === 'system' ? 'device' : theme === 'light' ? 'sun' : 'moon'} />
         </button>
@@ -134,8 +133,8 @@ export default function Tools({
         <details>
           <summary>Local saves</summary>
           <p>
-            This browser keeps one unfinished game per mode, best results, favorites and
-            preferences. Clearing site data removes them. Resetting or solving clears that game.
+            This browser keeps one unfinished game per mode, your solved puzzles and preferences.
+            Clearing site data removes them. Resetting or solving clears that game.
           </p>
         </details>
       </Sheet>

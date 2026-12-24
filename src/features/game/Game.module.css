@@ -18,7 +18,8 @@ body {
 .container {
   container-type: inline-size;
   /* Six 44px targets plus five 4px gaps on Hard. */
-  max-width: clamp(284px, 100svh - 19.5rem, 36rem);
+  --board: clamp(284px, 100svh - 19.5rem, 36rem);
+  max-width: var(--board);
   margin: auto;
   padding: clamp(8px, 1.6svh, 24px) 12px max(16px, env(safe-area-inset-bottom));
   text-align: center;
@@ -199,6 +200,8 @@ body {
   text-align: left;
 }
 .sheet {
+  /* As wide as the board, but never too narrow to read on a low window. */
+  width: min(100%, max(28rem, var(--board)));
   margin: auto auto 0;
   box-shadow: 0 -4px 18px #100e2224;
   border-radius: 24px 24px 0 0;
@@ -612,6 +615,65 @@ body {
   content: '✓ ';
 }
 
+.part {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 16px;
+}
+.part h3 {
+  margin: 0 0 8px;
+}
+.part a {
+  padding-block: 12px;
+  color: inherit;
+  font-weight: 600;
+}
+.gallery {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.875rem;
+  line-height: 1.3;
+}
+.gallery li a {
+  display: block;
+  padding: 4px;
+  color: inherit;
+  text-decoration: none;
+}
+.gallery li a:hover {
+  text-decoration: underline;
+}
+.gallery li a:focus-visible {
+  outline-offset: -3px;
+}
+.gallery canvas {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: contain;
+  margin-bottom: 6px;
+  image-rendering: pixelated;
+}
+.gallery > p {
+  grid-column: 2 / -1;
+  align-self: center;
+  margin: 0;
+  font-size: 1rem;
+  text-align: left;
+}
+.gallery > p a {
+  display: inline-block;
+  padding-block: 12px;
+  color: inherit;
+  font-weight: 600;
+}
+
 .grid {
   --gap: 4px;
   --tile-radius: 5px;
@@ -889,6 +951,10 @@ body {
     animation: settle 420ms ease-out;
   }
 
+  .turn {
+    animation: turn 320ms ease-out;
+  }
+
   .sheet[open],
   .victory {
     animation: reveal 320ms ease-out;
@@ -902,6 +968,12 @@ body {
   50% {
     transform: translate(calc(var(--y) * -0.06), calc(var(--x) * 0.06)) scale(1.03);
     box-shadow: 0 2px 6px #0003;
+  }
+}
+
+@keyframes turn {
+  from {
+    transform: perspective(60rem) rotateY(80deg);
   }
 }
 
@@ -921,6 +993,6 @@ body {
   }
 }
 
-[data-reduced='true'] :is(.grid, .victory, .sheet[open]) {
+[data-reduced='true'] :is(.grid, .turn, .victory, .sheet[open]) {
   animation: none;
 }

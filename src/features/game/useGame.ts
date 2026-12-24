@@ -27,6 +27,7 @@ import {
   saveSize,
   records,
   saveAttempt,
+  saveFavorite,
   syncProgress,
   watchProgress,
 } from './progress';
@@ -78,7 +79,7 @@ export function useGame() {
   const { phase } = game;
   const setup = phase === 'preview' && !challenge;
   const [summary, setSummary] = useState(() => records(today()));
-  // Read after a Daily victory. The summary keeps the best score from before it.
+  // Read after every victory, also for the gallery. The summary keeps the best score from before it.
   const [after, setAfter] = useState(summary);
   const date = useSyncExternalStore(watchClock, checkedDay);
   // A device set ahead may have opened a future day before the site was asked.
@@ -117,7 +118,7 @@ export function useGame() {
   const sync = useEffectEvent(() =>
     syncProgress(game, patterns, (failed) => {
       setSaveFailed(failed);
-      if (phase === 'won' && daily) setAfter(records(today()));
+      if (phase === 'won') setAfter(records(today()));
     }),
   );
   useEffect(() => sync(), [game]);
@@ -272,6 +273,12 @@ export function useGame() {
     setMessage('');
   }
 
+  function favorite(id: string, on: boolean) {
+    const done = saveFavorite(id, on);
+    setAfter(records(today()));
+    return done;
+  }
+
   function showHint() {
     dispatch({ type: 'hint' });
     setMessage('');
@@ -319,6 +326,7 @@ export function useGame() {
     freeSize,
     chooseSize,
     showHint,
+    favorite,
     more,
     confirm,
     cancelButton,

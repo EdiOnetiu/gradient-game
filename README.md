@@ -12,8 +12,8 @@ settle into Zen or try the same Daily puzzle as a friend.
 | --- | --- | --- |
 | ![Shuffled Medium board with locked corners](docs/opening.png) | ![The same tiles marked with dots and bars](docs/patterns.png) | ![The completed Afterglow gradient](docs/solved.png) |
 
-> **Pre-release.** This is version 0.9. Updates may reset saved games, scores
-> and favorites, and older puzzle links may stop working.
+> **Pre-release.** This is version 0.9. Updates may reset saved games and
+> scores, and older puzzle links may stop working.
 
 ## Install and play offline
 
@@ -101,10 +101,15 @@ gradient without controls or scores. Its longer side is 2400 pixels. On supporte
 
 Choose **Original** for the plain gradient or **Fingerprint** to draw an arc
 from the first tile of each swap to the second. Undo removes that swap from
-the drawing. **Save favorite** keeps the selected style in this browser or
-installed app. Fingerprints store the swaps locally. Open **Favorites** on
-the start screen to browse, download or remove saved artwork. Clearing site
-data removes favorites, so download a PNG to keep a separate copy.
+the drawing.
+
+The person icon opens **Me** with your **Gallery**. Every gradient you restore
+hangs there once, newest first. A better replay takes its place. **See all** opens
+the full gallery. Open a gradient to see
+its date, moves, hints and score, to turn it between gradient and fingerprint,
+and to share or download it. Zen pieces show no numbers. **Add to favorites**, there
+or after a win, also hangs it under **Favorites**. Clearing site data
+empties both, so download a PNG to keep a separate copy.
 
 Select **Start Daily**, or choose a difficulty and select **Start Classic** or
 **Start Zen**. After solving today’s puzzle, choose
@@ -248,9 +253,8 @@ is generated with a list of build assets. See the [cache update decision](docs/a
 Use the production preview to test offline play. Development skips registration.
 
 [One hook](src/features/game/useGame.ts) holds the game and its actions. The start, playing
-and victory views only show it. `#me` opens a personal screen with a gallery. It is still
-empty, so the published build leaves it out. `npm run dev` shows it. For a production preview with it, run
-`npx vite build --mode review && node scripts/build-offline.mjs`.
+and victory views only show it. `#me` opens a personal screen with the gallery, and
+`#me/<puzzle ID>` one gradient on it. `#me/gallery` and `#me/favorites` show all of one part.
 
 ## Roadmap
 
