@@ -747,6 +747,10 @@ body {
   overflow: clip;
 }
 
+/* Keeps seven tiles at 38px on the smallest phone. */
+.grid[data-wide='true'] {
+  --gap: 3px;
+}
 .grid[data-solved='true'] {
   --gap: 0px;
   --tile-radius: 0px;
@@ -817,6 +821,11 @@ body {
   padding: 0;
 }
 
+/* A whole edge of locks stays quiet. */
+.grid[data-locks='edge'] .lock {
+  width: 16px;
+  height: 16px;
+}
 .grid .lock[data-color='ink'] {
   color: #171625;
 }
@@ -968,6 +977,13 @@ body {
 
 .grid button:has(.marks) {
   position: relative;
+}
+
+/* Leaves the corner to the lock. */
+.grid button[aria-disabled='true']:has(> svg) .marks {
+  place-self: end start;
+  width: 55%;
+  margin: 0 0 2px 2px;
 }
 
 .grid button[data-hinted='true']:has(.marks)::after {
