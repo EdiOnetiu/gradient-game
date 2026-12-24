@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { MouseEvent, ReactNode } from 'react';
 import { Snapshot } from './Artwork';
 import { createAfterglow } from './engine/afterglow';
 import { isSunday } from './engine/daily';
@@ -24,15 +24,18 @@ function Continue({
   if (!game) return null;
   const { day } = game.puzzle;
   const sealed = !!day && isSunday(day) && !play.summary.solved.has(day);
+  const name = `${mode === 'Shared' ? 'shared puzzle' : mode} ${label(game)}`;
+  // The date is already on the card.
   return (
     <button
       id={main ? cardButton(mode) : undefined}
+      aria-label={main ? 'Continue ' + name : undefined}
       className={main ? styles.start : undefined}
       onClick={() => play.resume(mode)}
     >
       <Snapshot puzzle={game.puzzle} board={game.board} sealed={sealed} />
       <span>
-        {children} {mode === 'Shared' ? 'shared puzzle' : mode} {label(game)}
+        {children} {main ? mode : name}
       </span>
     </button>
   );
@@ -55,49 +58,63 @@ export function Challenge({ play }: { play: Play }) {
   );
 }
 
-function FreeCard({ play, mode }: { play: Play; mode: 'Classic' | 'Zen' }) {
-  const { saved, summary, freeSize, request } = play;
+// One line with one main button. A new game beside an unfinished one starts from a quiet link.
+function Row({ play, mode }: { play: Play; mode: 'Classic' | 'Zen' | 'Shared' }) {
+  const { saved, summary, freeSize, request, resume } = play;
   const game = saved[mode];
-  const target = createAfterglow(freeSize, 0);
-  const best = summary.bySize[freeSize];
-  const level = levels.find(([n]) => n === freeSize)![1];
-  const description = 'about-' + mode;
+  const target = game?.puzzle ?? createAfterglow(freeSize, 0);
+  const best = mode === 'Classic' ? summary.bySize[target.width] : undefined;
+  const size = game ? label(game) : levels.find(([n]) => n === freeSize)![1];
+  const title = mode === 'Shared' ? 'Shared puzzle' : mode;
+  const start = (e: MouseEvent<HTMLButtonElement>) => request('start', e.currentTarget, mode);
   return (
-    <section aria-labelledby={mode} className={styles.card}>
-      <h2 id={mode}>{mode}</h2>
-      <p id={description} className={styles.description}>
-        {mode === 'Classic'
-          ? 'Use fewer swaps to score up to 1,000 points.'
-          : 'Play at your own pace without a score or move counter.'}
-        {mode === 'Classic' && best !== undefined && (
-          <>
-            {' '}
-            <span>
-              Best on {level}: {best}/1000
-            </span>
-          </>
-        )}
-      </p>
+    <section aria-labelledby={mode} className={styles.row}>
+      <Snapshot puzzle={target} board={game?.board ?? solutionOf(target)} />
+      <div>
+        <h2 id={mode}>{title}</h2>
+        <p id={'about-' + mode}>
+          {mode === 'Zen' ? 'No score, no rush' : size}
+          {best !== undefined && ` · Best ${best}`}
+        </p>
+      </div>
       <div className={styles.controls}>
-        <Continue play={play} mode={mode} main />
         <button
-          id={game ? undefined : cardButton(mode)}
-          aria-describedby={description}
-          className={game ? undefined : styles.start}
-          onClick={(e) => request('start', e.currentTarget, mode)}
+          id={cardButton(mode)}
+          aria-label={
+            game
+              ? `Continue ${mode === 'Shared' ? 'shared puzzle' : mode} ${size}`
+              : 'Start ' + mode
+          }
+          aria-describedby={'about-' + mode}
+          className={styles.start}
+          onClick={game ? () => resume(mode) : start}
         >
-          {!game && <Snapshot puzzle={target} board={solutionOf(target)} />}
-          {game ? 'Start new' : 'Start'} {mode}
+          {game ? 'Continue' : 'Start'}
         </button>
+        {mode === 'Shared' && (
+          <button
+            aria-label="Remove shared puzzle"
+            className={styles.quiet}
+            onClick={(e) => request('remove', e.currentTarget, mode)}
+          >
+            Remove
+          </button>
+        )}
+        {game && mode !== 'Shared' && (
+          <button aria-label={'Start new ' + mode} className={styles.quiet} onClick={start}>
+            Start new
+          </button>
+        )}
       </div>
     </section>
   );
 }
 
-// One card per mode. The children show today's Daily.
+// The large Daily, then a row per mode. The children show today's Daily. The rules are in Help.
 export default function Start({ play, children }: { play: Play; children: ReactNode }) {
   const { summary, saved, fact, noDaily, cornersOnly, pending, freeSize, chooseSize } = play;
   const { completedDaily, savedToday, solvedToday, request } = play;
+  const streak = !solvedToday && summary.streak > 0;
   const dailyAction = savedToday ? 'Restart' : completedDaily ? 'Replay' : 'Start';
   return (
     <div inert={pending !== null} className={styles.cards}>
@@ -108,8 +125,8 @@ export default function Start({ play, children }: { play: Play; children: ReactN
           {savedToday && <Continue play={play} mode="Daily" main />}
           <button
             id={savedToday ? undefined : cardButton('Daily')}
-            aria-describedby={completedDaily ? 'completion about-Daily' : 'about-Daily'}
-            className={savedToday ? undefined : styles.start}
+            aria-describedby={completedDaily ? 'completion' : streak ? 'about-Daily' : undefined}
+            className={savedToday ? styles.quiet : styles.start}
             disabled={noDaily}
             onClick={(e) => request('start', e.currentTarget, 'Daily')}
           >
@@ -119,17 +136,20 @@ export default function Start({ play, children }: { play: Play; children: ReactN
         </div>
         {fact && <p className={styles.description}>{fact}</p>}
         {completedDaily && <Week summary={summary} />}
-        <p id="about-Daily" className={styles.description}>
-          {!completedDaily && 'A new puzzle for everyone each day at midnight UTC. '}
-          Classic scoring applies.
-          {cornersOnly && ' On Sundays you see only the corners until you start.'}
-          {summary.last &&
-            !solvedToday &&
-            ' Last solved: ' + summary.last + '. Streak: ' + summary.streak + '.'}
-        </p>
+        {streak && (
+          <p id="about-Daily" className={styles.completion}>
+            <small>Streak: {summary.streak}</small>
+          </p>
+        )}
+        {cornersOnly && (
+          <p className={styles.description}>On Sundays you see only the corners until you start.</p>
+        )}
         {!solvedToday && <Repair summary={summary} />}
       </section>
 
+      <Row play={play} mode="Classic" />
+      <Row play={play} mode="Zen" />
+      {saved.Shared && <Row play={play} mode="Shared" />}
       <fieldset className={styles.difficulty}>
         <legend>Difficulty for Classic and Zen</legend>
         {levels.map(([n, label]) => (
@@ -149,16 +169,6 @@ export default function Start({ play, children }: { play: Play; children: ReactN
           </label>
         ))}
       </fieldset>
-      <FreeCard play={play} mode="Classic" />
-      <FreeCard play={play} mode="Zen" />
-      {saved.Shared && (
-        <section aria-labelledby="Shared" className={styles.card}>
-          <h2 id="Shared">Shared puzzle</h2>
-          <div className={styles.controls}>
-            <Continue play={play} mode="Shared" main />
-          </div>
-        </section>
-      )}
     </div>
   );
 }

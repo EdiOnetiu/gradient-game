@@ -74,9 +74,8 @@ test('start, swap two tiles and reset the gradient', async ({ page, hasTouch }) 
   await tiles.nth(3)[action]();
   await expect(page.getByText('Total moves: 0', { exact: true })).toBeVisible();
   await page.getByText('More', { exact: true })[action]();
-  await page.getByRole('button', { name: 'Reset game' })[action]();
-  await expect(start).toBeVisible();
-  await expect(start).toBeFocused();
+  await page.getByRole('button', { name: 'Back to start' })[action]();
+  await expect(page.getByRole('button', { name: 'Continue Classic Hard' })).toBeFocused();
   await expect(shuffle).toHaveCount(0);
 });
 
@@ -93,20 +92,22 @@ test('board and controls fit without horizontal scrolling', async ({ page }) => 
     await expect(page.getByRole('grid')).toBeInViewport({ ratio: 1 });
     const action = page.getByRole('button', { name: 'Start Daily' });
     await expect(action).toBeInViewport({ ratio: 1 });
-    const board = await page.getByRole('grid').boundingBox();
     const start = await action.boundingBox();
-    expect(start?.width).toBe(board?.width);
     expect(start?.height).toBeGreaterThanOrEqual(50);
     for (const radio of await page.getByRole('radio').all()) {
       expect((await radio.boundingBox())?.height).toBeGreaterThanOrEqual(48);
     }
   }
+  // Every mode is in view on a common phone.
+  await page.setViewportSize({ width: 360, height: 672 });
+  await expect(page.getByRole('button', { name: 'Start Zen' })).toBeInViewport({ ratio: 1 });
   for (const width of [320, 360, 390, 412, 768, 1280]) {
     await page.setViewportSize({ width, height: 640 });
     const bounds = await page.getByRole('button').evaluateAll((nodes) =>
       nodes.map((node) => {
         const { left, right, width, height } = node.getBoundingClientRect();
-        return { left, right, width, height, tile: !!node.closest('[role=gridcell]') };
+        const tile = !!node.closest('[role=gridcell]');
+        return { left, right, width, height, tile };
       }),
     );
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
@@ -115,23 +116,23 @@ test('board and controls fit without horizontal scrolling', async ({ page }) => 
     for (const box of bounds) {
       expect(box.left).toBeGreaterThanOrEqual(0);
       expect(box.right).toBeLessThanOrEqual(width);
-      expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
+      // The board on the start screen is only a picture of the Daily.
+      if (!box.tile) expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
       if (box.tile) expect(Math.abs(box.width - box.height)).toBeLessThan(1);
     }
   }
   await page.setViewportSize({ width: 320, height: 640 });
   await page.addStyleTag({ content: 'html {font-size: 200%}' });
   await page.evaluate(() => document.fonts.ready);
-  const start = page.getByText('Start Daily');
+  const start = page.getByRole('button', { name: 'Start Daily' });
   const stackedWidth = (await start.boundingBox())!.width;
   for (const radio of await page.getByRole('radio').all()) {
     expect((await radio.boundingBox())!.width).toBeGreaterThan(stackedWidth * 0.9);
   }
   await start.click();
   for (const name of ['Undo', 'Hint', 'More']) {
-    expect((await page.getByRole('button', { name, exact: true }).boundingBox())!.width).toBe(
-      stackedWidth,
-    );
+    const button = page.getByRole('button', { name, exact: true });
+    expect((await button.boundingBox())!.width).toBeGreaterThanOrEqual(stackedWidth);
   }
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   const tile = tiles.nth(1);
@@ -152,6 +153,7 @@ test('a sheet is as wide as the board', async ({ page, isMobile }) => {
   test.skip(isMobile, 'A sheet fills a phone.');
   await page.setViewportSize({ width: 1366, height: 900 });
   await page.goto('./');
+  await page.getByRole('button', { name: 'Start Daily' }).click();
   const board = await page.getByRole('grid').boundingBox();
   await page.getByRole('button', { name: 'Settings' }).click();
   const sheet = await page.getByRole('dialog').boundingBox();
@@ -175,14 +177,15 @@ test('one board tab stop, positional keyboard play and reset focus', async ({ pa
   await key('Tab');
   await expect(page.getByRole('button', { name: 'Start Daily' })).toBeFocused();
   await key('Tab');
-  await expect(page.getByRole('radio', { name: /Easy/ })).toBeFocused();
-  await key('ArrowRight');
-  await key('ArrowRight');
-  await key('Tab');
   const start = page.getByRole('button', { name: 'Start Classic' });
   await expect(start).toBeFocused();
   await key('Tab');
   await expect(page.getByRole('button', { name: 'Start Zen' })).toBeFocused();
+  await key('Tab');
+  await expect(page.getByRole('radio', { name: /Easy/ })).toBeFocused();
+  await key('ArrowRight');
+  await key('ArrowRight');
+  await key('Shift+Tab');
   await key('Shift+Tab');
   await key('Enter');
   await expect(tiles.nth(1)).toBeFocused();
@@ -218,17 +221,16 @@ test('one board tab stop, positional keyboard play and reset focus', async ({ pa
   await key('Tab');
   await key('Tab');
   await expect(page.getByRole('button', { name: 'Back to start' })).toBeFocused();
+  await key('Enter');
+  // The game stays, and the quiet link below asks before replacing it.
+  await expect(page.getByRole('button', { name: 'Continue Classic Hard' })).toBeFocused();
   await key('Tab');
-  const reset = page.getByText('Reset game');
-  await expect(reset).toBeFocused();
+  const again = page.getByRole('button', { name: 'Start new Classic' });
+  await expect(again).toBeFocused();
   await key('Enter');
   await expect(page.getByRole('button', { name: 'Cancel' })).toBeFocused();
   await key('Enter');
-  await expect(reset).toBeFocused();
-  await key('Enter');
-  await key('Tab');
-  await key('Enter');
-  await expect(start).toBeFocused();
+  await expect(again).toBeFocused();
 });
 
 test('resizing and theme changes preserve the attempt', async ({ page }) => {
@@ -321,7 +323,7 @@ for (const [mode, level, size] of [
     expect(await colors()).toEqual(target);
     await expect(page.getByRole('grid').locator('svg')).toHaveCount(0);
     await expect(page.getByText('Score breakdown')).toHaveCount(mode === 'Zen' ? 0 : 1);
-    const reset = page.getByRole('button', { name: 'Reset game' });
+    const reset = page.getByRole('button', { name: 'Back to start' });
     const fresh = page.getByRole('button', { name: 'New puzzle' });
     await expect(fresh).toHaveCount(mode === 'Daily' ? 0 : 1);
     const widths = await page
@@ -436,7 +438,7 @@ test('a gallery of 1000 solves opens a piece and returns to the same place', asy
   await page.goBack();
   await expect(page.getByRole('heading', { name: 'Me', exact: true })).toBeFocused();
   await page.goBack();
-  await expect(page.getByText('Start Classic')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Start Classic' })).toBeVisible();
   // Opened by its address, a piece closes to the gallery too.
   await page.goto('./#me/' + solves[5]!.id);
   await page.reload();
@@ -450,7 +452,7 @@ test('Classic suggests swaps and undoes back to the opening', async ({ page, has
   });
   await page.goto('./');
   const press = hasTouch ? 'tap' : 'click';
-  await page.getByText('Start Classic')[press]();
+  await page.getByRole('button', { name: 'Start Classic' })[press]();
   const tiles = page.getByRole('gridcell').getByRole('button');
   await expect(tiles).toHaveCount(16);
   const colors = () =>
@@ -485,7 +487,7 @@ test('Continue restores swaps and Undo after reload', async ({ page, hasTouch })
   await page.goto('./');
   const press = hasTouch ? 'tap' : 'click';
   await page.getByRole('radio', { name: /Hard/ }).check();
-  await page.getByText('Start Classic')[press]();
+  await page.getByRole('button', { name: 'Start Classic' })[press]();
   const tiles = page.getByRole('gridcell').getByRole('button');
   const colors = () =>
     tiles.evaluateAll((nodes) => nodes.map((node) => node.style.backgroundColor));
@@ -497,7 +499,8 @@ test('Continue restores swaps and Undo after reload', async ({ page, hasTouch })
   const resume = page.getByRole('button', { name: 'Continue Classic Hard' });
   await expect(resume).toBeVisible();
   expect(
-    await resume
+    await page
+      .getByRole('region', { name: 'Classic' })
       .locator('i')
       .evaluateAll((nodes) => nodes.map((node) => node.style.backgroundColor)),
   ).toEqual(changed);
@@ -520,7 +523,7 @@ test('challenge links reproduce the opening and ask before replacing progress', 
   });
   await page.goto('./?dev=1');
   const press = hasTouch ? 'tap' : 'click';
-  await page.getByText('Start Classic')[press]();
+  await page.getByRole('button', { name: 'Start Classic' })[press]();
   const tiles = page.getByRole('gridcell').getByRole('button');
   const colors = () =>
     tiles.evaluateAll((nodes) => nodes.map((node) => node.style.backgroundColor));
@@ -537,7 +540,7 @@ test('challenge links reproduce the opening and ask before replacing progress', 
   await expect(page.getByRole('radio')).toHaveCount(0);
   await expect(page.getByText(/Keep my game/)).toHaveCount(0);
   await page.getByRole('button', { name: 'Back to start' })[press]();
-  await page.getByText('Continue Classic Easy')[press]();
+  await page.getByRole('button', { name: 'Continue Classic Easy' })[press]();
   await expect(page.getByText('Total moves: 1', { exact: true })).toBeVisible();
   expect(page.url()).not.toContain('puzzle=');
   await page.goto(link);
@@ -621,7 +624,7 @@ test('a 4×6 link shows its own colors and can be solved by keyboard and downloa
       return [image.width, image.height];
     });
   expect(size).toEqual([1600, 2400]);
-  await page.getByRole('button', { name: 'Reset game' }).press('Enter');
+  await page.getByRole('button', { name: 'Back to start' }).press('Enter');
   await expect(page.getByRole('button', { name: 'Start Daily' })).toBeFocused();
 });
 
@@ -718,7 +721,7 @@ test('two tabs winning at the same moment record both solves and a reload adds n
   expect(new Set(recorded.map(({ id }) => id)).size).toBe(6);
   for (const tab of tabs) {
     await tab.reload();
-    await expect(tab.getByText('Best on Easy: 1000/1000')).toBeVisible();
+    await expect(tab.getByText('Easy · Best 1000')).toBeVisible();
   }
   expect(await solves()).toEqual(recorded);
 });
@@ -736,7 +739,7 @@ test('a clock set ahead opens no future day while online', async ({ page, contex
   // Changed while the page is open.
   await expect(date).toHaveAttribute('datetime', today);
   await page.clock.setFixedTime(ahead);
-  await page.getByText('Start Zen').click();
+  await page.getByRole('button', { name: 'Start Zen' }).click();
   await page.getByText('More', { exact: true }).click();
   await page.getByRole('button', { name: 'Back to start' }).click();
   await expect(date).toHaveAttribute('datetime', today);
@@ -745,7 +748,7 @@ test('a clock set ahead opens no future day while online', async ({ page, contex
   await page.reload();
   await expect(date).toHaveAttribute('datetime', today);
   await page.goto('./?daily=' + tomorrow);
-  await expect(page.getByText('Start Classic')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Start Classic' })).toBeVisible();
   await expect(page.getByText(/Play shared/)).toHaveCount(0);
 
   // Two time zones share one UTC day.
@@ -768,7 +771,7 @@ test('invalid links open the start screen, keep the saved game and drop old data
   page,
 }) => {
   await page.goto('./');
-  await page.getByText('Start Classic').click();
+  await page.getByRole('button', { name: 'Start Classic' }).click();
   const tiles = page.getByRole('grid').getByRole('button');
   await tiles.nth(1).click();
   await tiles.nth(2).click();
@@ -781,14 +784,14 @@ test('invalid links open the start screen, keep the saved game and drop old data
     'challenge=Classic%2Fv2-5-42',
   ]) {
     await page.goto('./?' + query);
-    await expect(page.getByText('Start new Classic')).toBeVisible();
-    await expect(page.getByText('Continue Classic Easy')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Start new Classic' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Continue Classic Easy' })).toBeVisible();
     await expect(page.getByRole('alert')).toHaveCount(0);
   }
   expect(await page.evaluate(() => Object.keys(localStorage))).not.toContain(
     'gradient-game.attempt.v2',
   );
-  await page.getByText('Continue Classic Easy').click();
+  await page.getByRole('button', { name: 'Continue Classic Easy' }).click();
   await expect(page.getByText('Total moves: 1', { exact: true })).toBeVisible();
 });
 
@@ -810,7 +813,7 @@ test('download solved colors as a square PNG and copy a scored result', async ({
     });
   });
   await page.goto('./');
-  await page.getByText('Start Classic').click();
+  await page.getByRole('button', { name: 'Start Classic' }).click();
   await expect(page.getByText('Download PNG')).toHaveCount(0);
   const grid = page.getByRole('grid');
   const tile = grid.getByRole('button').first();
@@ -920,7 +923,7 @@ test('drag cancels safely and exchanges exactly two tiles', async ({
 }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.goto('./');
-  await page.getByText('Start Classic').click();
+  await page.getByRole('button', { name: 'Start Classic' }).click();
   await page.addStyleTag({ content: '[data-face] { animation-play-state: paused !important }' });
   const tiles = page.getByRole('gridcell').getByRole('button');
   const source = tiles.nth(1);
@@ -989,7 +992,7 @@ test('solve with patterns alone and respect the motion preference', async ({ pag
   await page.keyboard.press('Escape');
   await page.addStyleTag({ content: '[role=grid] button {background:gray!important}' });
   await page.getByRole('radio', { name: /Hard/ }).check();
-  await page.getByText('Start Classic').click();
+  await page.getByRole('button', { name: 'Start Classic' }).click();
   await expect(tiles).toHaveCount(36);
   const press = hasTouch ? 'tap' : 'click';
   for (let i = 0; i < 36; i++) {
@@ -1030,7 +1033,7 @@ test('cached game reopens saved progress, Daily and challenge links offline', as
     start_url: './',
     display: 'standalone',
   });
-  await page.getByText('Start Classic').click();
+  await page.getByRole('button', { name: 'Start Classic' }).click();
   const tiles = page.getByRole('gridcell').getByRole('button');
   await tiles.nth(1).click();
   await tiles.nth(2).click();
@@ -1056,17 +1059,17 @@ test('cached game reopens saved progress, Daily and challenge links offline', as
     [192, 192],
     [512, 512],
   ]);
-  await page.getByText('Continue Classic Easy').click();
+  await page.getByRole('button', { name: 'Continue Classic Easy' }).click();
   expect(
     await tiles.evaluateAll((nodes) => nodes.map((node) => node.style.backgroundColor)),
   ).toEqual(saved);
   await page.getByText('Undo', { exact: true }).click();
   await page.getByText('More', { exact: true }).click();
-  await page.getByText('Reset game').click();
-  await page.getByText('Start Daily').click();
+  await page.getByRole('button', { name: 'Back to start' }).click();
+  await page.getByRole('button', { name: 'Start Daily' }).click();
   await expect(tiles).toHaveCount(36);
   await page.getByText('More', { exact: true }).click();
-  await page.getByText('Reset game').click();
+  await page.getByRole('button', { name: 'Back to start' }).click();
   await page.goto('./?puzzle=v3-6x6-35236fda346627c1c9ffd572-c-0');
   await page.getByText('Play shared puzzle · 6×6').click();
   await expect(tiles).toHaveCount(36);
@@ -1094,7 +1097,7 @@ test('failed offline registration leaves play available', async ({ page }) => {
   await page.getByRole('button', { name: 'Settings', exact: true }).click();
   await expect(page.getByText(/Offline setup unavailable/)).toBeVisible();
   await page.getByRole('button', { name: 'Close Settings' }).click();
-  await page.getByText('Start Classic').click();
+  await page.getByRole('button', { name: 'Start Classic' }).click();
   await expect(page.getByText('Total moves: 0')).toBeVisible();
 });
 

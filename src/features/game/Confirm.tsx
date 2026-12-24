@@ -4,7 +4,6 @@ import type { Play } from './useGame';
 const warning = {
   restart: 'Restart this puzzle?',
   shuffle: 'Shuffle a new puzzle?',
-  reset: 'Return to the start screen?',
 };
 
 export default function Confirm({ play }: { play: Play }) {
@@ -18,9 +17,11 @@ export default function Confirm({ play }: { play: Play }) {
       ? `Replace your saved game with this shared ${mode === 'Daily' ? 'Daily' : 'puzzle'}?`
       : action === 'leave'
         ? 'Another tab saved a different game. Replace it with this one?'
-        : phase === 'preview' && mode === 'Daily' && savedToday
-          ? 'Restart today’s Daily and replace your saved progress?'
-          : `Replace your saved ${mode === 'Shared' ? 'shared puzzle' : mode + ' game'}?`;
+        : action === 'remove'
+          ? 'Remove this shared puzzle and lose your moves?'
+          : phase === 'preview' && mode === 'Daily' && savedToday
+            ? 'Restart today’s Daily and replace your saved progress?'
+            : `Replace your saved ${mode === 'Shared' ? 'shared puzzle' : mode + ' game'}?`;
   return (
     <dialog
       ref={confirm}

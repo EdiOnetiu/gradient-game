@@ -8,8 +8,8 @@ settle into Zen or try the same Daily puzzle as a friend.
 **[Play Gradient Game](https://edionetiu.github.io/gradient-game/)** ·
 [Try the puzzle below](https://edionetiu.github.io/gradient-game/?puzzle=v3-5x5-35236fda346627c1c9ffd572-c-42)
 
-| Opening | Optional patterns | Solved |
-| --- | --- | --- |
+| Opening                                                        | Optional patterns                                              | Solved                                               |
+| -------------------------------------------------------------- | -------------------------------------------------------------- | ---------------------------------------------------- |
 | ![Shuffled Medium board with locked corners](docs/opening.png) | ![The same tiles marked with dots and bars](docs/patterns.png) | ![The completed Afterglow gradient](docs/solved.png) |
 
 > **Pre-release.** This is version 0.9. Updates may reset saved games and
@@ -38,8 +38,8 @@ See the [game glossary](GLOSSARY.md) and [puzzle state decision](docs/adr/0001-p
 
 ## How to play
 
-The start screen has a card for each mode. **Back to start** under **More**
-keeps your game on its card. **Reset game** gives it up.
+The start screen shows the Daily in a large card and Classic and Zen in a row each.
+**Back to start** under **More** keeps your game there.
 
 - **Classic** scores your solution against the fewest possible swaps.
 - **Zen** hides scores and counters. Hint, Undo and Shuffle remain available.
@@ -64,13 +64,14 @@ Solved days show their gradient. If solving a missed day would save your
 streak, a link offers that day.
 
 Each mode keeps [its own unfinished game](docs/adr/0008-one-unfinished-game-per-mode.md),
-and so does a shared puzzle. Its card shows **Continue** with a small snapshot.
+and so does a shared puzzle. Its card shows **Continue** and a small picture of the board, with a quiet
+**Start new** or **Restart** below.
 Continue restores your moves, Undo history and hint costs on this browser.
 Starting another game asks first only if that mode has moves to lose.
-Reset and victory clear the game of that mode. Classic and Zen share a
+Solving clears the game of that mode. **Remove** gives up a shared puzzle. Classic and Zen share a
 remembered difficulty. Daily is always 6×6.
 
-The Classic card shows the best score for the selected difficulty. After a solve,
+The Classic row shows the best score for its difficulty. After a solve,
 the Daily card shows the finished artwork, **Completed today**, your streak and best score.
 **Restart Daily** asks before replacing an unfinished attempt at today's puzzle.
 Replays count. **Personal best** appears when you beat your earlier score on
@@ -141,11 +142,11 @@ panel and win animations.
   Swap them to get one move closer to the solution. You can also choose
   any other swap. The hint clears when the board changes.
 - **Undo** reverses one swap at a time, back to the opening, until you win.
-- **More** opens Restart, Reset game, Share puzzle and, outside Daily, Shuffle Tiles.
+- **More** opens Restart, Back to start, Share puzzle and, outside Daily, Shuffle Tiles.
   **Restart** restores this puzzle’s starting layout.
-- **Shuffle Tiles** starts a new shuffle in Classic or Zen. **Reset game** returns to preview.
+- **Shuffle Tiles** starts a new shuffle in Classic or Zen.
 
-During play, Restart, Shuffle Tiles and Reset game ask for confirmation
+During play, Restart and Shuffle Tiles ask for confirmation
 when the move count is above zero. Cancel keeps your progress and selection.
 
 ### Classic scoring
@@ -156,7 +157,7 @@ your opening. Match it without help to earn 1000 points on any difficulty.
 Divide 1000 times the minimum by all swaps made (including undone swaps)
 plus two per hint. Round to the nearest point. For example, an opening
 with a minimum of 8, solved in 9 moves with 1 Undo and 1 Hint, earns
-667 points (8000 divided by 12). Restart, Shuffle and Reset clear all counts.
+667 points (8000 divided by 12). Restart and Shuffle clear all counts.
 
 ## Local development
 

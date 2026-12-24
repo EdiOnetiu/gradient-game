@@ -56,7 +56,6 @@ export default function Week({ summary }: { summary: Summary }) {
         })}
       </ol>
       <Repair summary={summary} />
-      <p className={styles.description}>A new gradient arrives at midnight UTC.</p>
     </section>
   );
 }

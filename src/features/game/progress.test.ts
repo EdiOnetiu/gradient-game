@@ -234,8 +234,8 @@ test('favorites mark solved puzzles, and old copies move over without a loss', (
   saveFavorite(easy, false);
   moveFavorites();
   expect(favorites()).toEqual([]);
+  // Solving brings it over at once.
   finish(beginAttempt('Zen', parsePuzzle(other)!));
-  moveFavorites();
   expect(favorites()).toEqual([other]);
   expect(localStorage.getItem(key)).toBeNull();
   localStorage.setItem(key, '{');
