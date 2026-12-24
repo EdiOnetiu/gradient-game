@@ -7,37 +7,42 @@ import { lastSaved } from './features/game/progress';
 beforeEach(() => localStorage.clear());
 afterEach(() => {
   Reflect.deleteProperty(navigator, 'standalone');
+  Reflect.deleteProperty(navigator, 'maxTouchPoints');
   vi.restoreAllMocks();
 });
-const iphone = (standalone: boolean) =>
+const apple = (standalone: boolean, maxTouchPoints = 5) => {
   Object.defineProperty(navigator, 'standalone', { value: standalone, configurable: true });
+  Object.defineProperty(navigator, 'maxTouchPoints', { value: maxTouchPoints, configurable: true });
+};
 
 test('iPhone gets steps for the Home Screen until the tip is put away', () => {
-  iphone(false);
-  const { rerender, unmount } = render(<Install tip hasSolves={false} />);
+  apple(false);
+  const { unmount } = render(<Install tip />);
   expect(screen.getByText(/after seven days of use without a visit/)).toBeVisible();
   // The Home Screen has storage of its own, so progress has to move there by hand.
-  expect(screen.queryByText(/starts empty/)).toBeNull();
-  rerender(<Install tip hasSolves />);
   expect(screen.getByText(/starts empty/)).toBeVisible();
   fireEvent.click(screen.getByText('Not now'));
   expect(screen.queryByRole('heading')).toBeNull();
   unmount();
-  render(<Install tip hasSolves />);
+  render(<Install tip />);
   expect(screen.queryByRole('heading')).toBeNull();
   // Settings keeps the steps.
-  render(<Install hasSolves />);
+  render(<Install />);
   expect(screen.getByText(/starts empty/)).toBeVisible();
 });
 
-test('nothing asks to install an installed game', () => {
-  iphone(true);
-  const { container } = render(<Install tip hasSolves />);
+test('nothing shows in the installed game or in Safari on a Mac', () => {
+  apple(true);
+  const { container, rerender } = render(<Install tip />);
+  expect(container).toBeEmptyDOMElement();
+  apple(false, 0);
+  rerender(<Install />);
   expect(container).toBeEmptyDOMElement();
 });
 
 test('a browser that can install gets a button that works once', () => {
-  const { container } = render(<Install tip hasSolves />);
+  const { container } = render(<Install tip />);
+  render(<h1 tabIndex={-1}>Game</h1>);
   expect(container).toBeEmptyDOMElement();
   const prompt = vi.fn().mockResolvedValue(undefined);
   const event = Object.assign(new Event('beforeinstallprompt', { cancelable: true }), { prompt });
@@ -45,6 +50,7 @@ test('a browser that can install gets a button that works once', () => {
   expect(event.defaultPrevented).toBe(true);
   fireEvent.click(screen.getByText('Install'));
   expect(prompt).toHaveBeenCalledOnce();
+  expect(screen.getByRole('heading', { level: 1 })).toHaveFocus();
   expect(container).toBeEmptyDOMElement();
 });
 

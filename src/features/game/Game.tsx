@@ -104,7 +104,6 @@ export default function Game({ offline }: { offline: string }) {
         screen={screen}
         corners={play.profile.corners}
         refresh={play.reload}
-        hasSolves={play.after.solves.length > 0}
         heading={heading}
       />
       {screen !== 'game' ? (

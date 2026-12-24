@@ -223,7 +223,7 @@ export default function Start({ play, children }: { play: Play; children: ReactN
       <Row play={play} mode="Classic" />
       <Row play={play} mode="Zen" />
       {saved.Shared && <Row play={play} mode="Shared" />}
-      <Install tip hasSolves={summary.solves.length > 0} />
+      <Install tip />
     </div>
   );
 }

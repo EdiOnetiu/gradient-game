@@ -23,11 +23,16 @@ const subscribe = (listener: () => void) => {
   return () => void listeners.delete(listener);
 };
 
-// Only Safari and other browsers on iPhone and iPad have this property. True on the Home Screen.
-const onIphone = () => (navigator as { standalone?: boolean }).standalone === false;
+// Safari and the other browsers on iPhone and iPad have this property. True on the Home Screen.
+// Safari on a Mac has it too, but no touch screen and no Home Screen.
+const onIphone = () =>
+  navigator.maxTouchPoints > 1 && (navigator as { standalone?: boolean }).standalone === false;
+
+// A pressed button that goes away leaves the focus without a place.
+const focusOn = (place: string) => document.querySelector<HTMLElement>(place)?.focus();
 
 // How to keep the game on this device. On the start screen it can be put away for good.
-export default function Install({ hasSolves, tip }: { hasSolves: boolean; tip?: boolean }) {
+export default function Install({ tip }: { tip?: boolean }) {
   const event = useSyncExternalStore(subscribe, () => offer);
   const [shown, setShown] = useState(() => !tip || showsInstallTip());
   const manual = onIphone();
@@ -38,12 +43,10 @@ export default function Install({ hasSolves, tip }: { hasSolves: boolean; tip?: 
         Tap <b>Share</b> in your browser, then <b>Add to Home Screen</b>. Safari can delete your
         progress after seven days of use without a visit. The Home Screen keeps it.
       </p>
-      {hasSolves && (
-        <p>
-          The game there starts empty. First save your progress to a file in <b>Settings</b>, then
-          open the file in <b>Settings</b> there.
-        </p>
-      )}
+      <p>
+        The game there starts empty. To take your progress along, first save it to a file in{' '}
+        <b>Settings</b>, then open the file in <b>Settings</b> there.
+      </p>
     </>
   ) : (
     <p>It opens like an app and works offline. Your progress comes along.</p>
@@ -54,6 +57,7 @@ export default function Install({ hasSolves, tip }: { hasSolves: boolean; tip?: 
         // The event works only once.
         setOffer(null);
         void event.prompt();
+        focusOn(tip ? 'h1' : 'dialog[open] button');
       }}
     >
       <Icon name="download" />
@@ -77,8 +81,7 @@ export default function Install({ hasSolves, tip }: { hasSolves: boolean; tip?: 
           onClick={() => {
             hideInstallTip();
             setShown(false);
-            // The button is gone, so the focus needs a new place.
-            document.querySelector<HTMLElement>('h1')?.focus();
+            focusOn('h1');
           }}
         >
           Not now

@@ -26,7 +26,6 @@ export default function Tools({
   screen,
   corners,
   refresh,
-  hasSolves,
   heading,
 }: {
   options: Options;
@@ -36,7 +35,6 @@ export default function Tools({
   screen: string;
   corners: string | undefined;
   refresh: () => void;
-  hasSolves: boolean;
   heading: RefObject<HTMLHeadingElement | null>;
 }) {
   const settings = useRef<HTMLDialogElement>(null);
@@ -135,7 +133,7 @@ export default function Tools({
         </Group>
         <Group title="On this device">
           <p aria-live="polite">{offline || 'Checking offline availability…'}</p>
-          <Install hasSolves={hasSolves} />
+          <Install />
         </Group>
       </Sheet>
       <Sheet title="How to play" dialog={help}>
