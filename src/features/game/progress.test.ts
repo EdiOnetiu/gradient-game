@@ -5,8 +5,6 @@ import { dailyOn } from './daily';
 import { beginAttempt, gameReducer, initialState, modes } from './engine/game';
 import { parsePuzzle } from './engine/puzzleId';
 import {
-  favorites,
-  updateFavorite,
   challengeFromUrl,
   clearAttempt,
   loadAttempts,
@@ -102,8 +100,17 @@ test('links open a Daily by date or a shared puzzle by ID', () => {
 });
 
 test('removes only the old keys', () => {
-  const old = ['attempt.v2', 'attempts.v3', 'scores', 'size', 'favorites.v1', 'daily', 'scores.v3'];
-  const kept = ['preferences', 'attempt.v3.Zen', 'solve.v1.1', 'size.v3', 'favorites.v3'];
+  const old = [
+    'attempt.v2',
+    'attempts.v3',
+    'scores',
+    'size',
+    'favorites.v1',
+    'daily',
+    'scores.v3',
+    'favorites.v3',
+  ];
+  const kept = ['preferences', 'attempt.v3.Zen', 'solve.v1.1', 'size.v3'];
   for (const name of [...old, ...kept]) localStorage.setItem('gradient-game.' + name, '1');
   localStorage.setItem('other-app', '1');
   removeOldProgress();
@@ -187,6 +194,37 @@ test('best scores belong to one puzzle ID, with the highest shown per Classic si
   expect(best).toMatchObject({ [easy]: 1000, [daily('2026-12-20').puzzle.id]: 1000 });
   expect(best[other.puzzle.id]).toBeLessThan(1000);
   expect(bySize).toEqual({ 4: 1000 });
+});
+
+test('the gallery holds the best solve of each puzzle once, newest first', () => {
+  const puzzle = parsePuzzle(easy)!;
+  const game = beginAttempt('Classic', puzzle);
+  const gallery = () =>
+    records('2026-12-20').gallery.map((piece) => [
+      piece.puzzle.id,
+      piece.mode,
+      piece.hints,
+      new Date(piece.at).getUTCDate(),
+    ]);
+  finish(beginAttempt('Zen', puzzle), '2026-12-10');
+  finish({ ...game, hints: 1 }, '2026-12-11');
+  expect(gallery()).toEqual([[easy, 'Classic', 1, 11]]);
+  // A better replay takes the place, a worse one or a Zen one does not.
+  finish(game, '2026-12-12');
+  finish({ ...game, hints: 2 }, '2026-12-13');
+  finish(beginAttempt('Zen', puzzle), '2026-12-14');
+  expect(gallery()).toEqual([[easy, 'Classic', 0, 12]]);
+  const { id } = daily('2026-12-19').puzzle;
+  finish(daily('2026-12-19'), '2026-12-19');
+  // From a link, with the same score.
+  finish(beginAttempt('Shared', parsePuzzle(id)!), '2026-12-20');
+  // Its day has not begun yet.
+  finish(daily('2026-12-21'), '2026-12-20');
+  expect(gallery()).toEqual([
+    [id, 'Shared', 0, 20],
+    [easy, 'Classic', 0, 12],
+  ]);
+  expect(records('2026-12-20').gallery[0]!.day).toBe('2026-12-19');
 });
 
 test('a Daily finished after midnight counts, one begun late is marked and only repairs', () => {
@@ -348,36 +386,6 @@ test('a solve that cannot be stored keeps the unfinished game', () => {
   try {
     expect(finish(game)).toEqual([[true]]);
     expect(loadAttempts().Classic).toEqual(game);
-  } finally {
-    full.mockRestore();
-  }
-});
-
-test('favorites preserve other artwork and refuse to overwrite corrupt storage', () => {
-  const puzzle = parsePuzzle('v3-5x5-35236fda346627c1c9ffd572-c-42')!;
-  const original = { puzzle, history: [] };
-  const stored = { id: puzzle.id, history: [] };
-  const key = 'gradient-game.favorites.v3';
-  expect(updateFavorite(original)).toBe(true);
-  expect(updateFavorite(original)).toBe(true);
-  expect(favorites()).toEqual([original]);
-  for (const raw of [
-    '{',
-    '{}',
-    JSON.stringify([{ ...stored, history: [[0, 1]] }]),
-    JSON.stringify([{ ...stored, history: [[1, 2]] }]),
-  ]) {
-    localStorage.setItem(key, raw);
-    expect(favorites()).toBeNull();
-    expect(updateFavorite(original)).toBe(false);
-    expect(localStorage.getItem(key)).toBe(raw);
-  }
-  localStorage.clear();
-  const full = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
-    throw new Error('full');
-  });
-  try {
-    expect(updateFavorite(original)).toBe(false);
   } finally {
     full.mockRestore();
   }

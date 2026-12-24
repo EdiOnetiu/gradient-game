@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import { dailyTitle } from './daily';
 import { isLocked, type Puzzle } from './engine/puzzleId';
-import { favorites, updateFavorite, type Artwork } from './progress';
+import { type Artwork } from './progress';
 import styles from './Game.module.css';
 
 // The longer side is `pixels` wide.
@@ -78,6 +78,24 @@ export function download(item: Artwork) {
   }
 }
 
+// Resolves to a message for the player, or to nothing once shared or cancelled.
+export async function shareArtwork(item: Artwork, title: string) {
+  try {
+    const blob = await new Promise<Blob | null>((resolve) =>
+      artwork(item).toBlob(resolve, 'image/png'),
+    );
+    if (!blob) throw Error('PNG unavailable');
+    const files = [new File([blob], filename(item), { type: 'image/png' })];
+    if (navigator.canShare({ files })) {
+      await navigator.share({ files, title });
+      return '';
+    }
+  } catch (error) {
+    if (error instanceof DOMException && error.name === 'AbortError') return '';
+  }
+  return 'Image sharing unavailable. Use Download PNG instead.';
+}
+
 export function Preview({ item }: { item: Artwork }) {
   const ref = useRef<HTMLDivElement>(null);
   const { puzzle, history } = item;
@@ -94,9 +112,7 @@ export function Preview({ item }: { item: Artwork }) {
       ref={ref}
       className={styles.print}
       role="img"
-      aria-label={
-        history.length ? 'Move fingerprint with ' + history.length + ' swaps' : 'Original gradient'
-      }
+      aria-label={history.length ? 'Move fingerprint' : 'Restored gradient'}
     />
   );
 }
@@ -129,78 +145,5 @@ export function Snapshot({
         ),
       )}
     </span>
-  );
-}
-
-export function Favorites() {
-  const summary = useRef<HTMLElement>(null);
-  const [items, setItems] = useState<Artwork[] | null>([]);
-  const [index, setIndex] = useState(0);
-  const [notice, setNotice] = useState('');
-  const item = items?.[index];
-  return (
-    <details
-      onToggle={(e) => {
-        if (e.currentTarget.open) {
-          setItems(favorites());
-          setIndex(0);
-          setNotice('');
-        } else setItems([]);
-      }}
-    >
-      <summary ref={summary}>Favorites</summary>
-      {!items ? (
-        <p>Could not read favorites in this browser.</p>
-      ) : !item ? (
-        <p>Save artwork after solving a puzzle to see it here.</p>
-      ) : (
-        <>
-          <p aria-live="polite">
-            {index + 1} of {items.length} · {item.history.length ? 'Fingerprint' : 'Original'} ·{' '}
-            {item.puzzle.width}×{item.puzzle.height}
-          </p>
-          <Preview item={item} />
-          {items.length > 1 && (
-            <div className={styles.controls}>
-              <button
-                onClick={() => {
-                  setIndex((index + items.length - 1) % items.length);
-                  setNotice('');
-                }}
-              >
-                Previous
-              </button>
-              <button
-                onClick={() => {
-                  setIndex((index + 1) % items.length);
-                  setNotice('');
-                }}
-              >
-                Next
-              </button>
-            </div>
-          )}
-          <div className={styles.controls}>
-            <button onClick={() => setNotice(download(item))}>Download PNG</button>
-            <button
-              onClick={() => {
-                if (!window.confirm('Remove this favorite from this browser?')) return;
-                if (!updateFavorite(item, true)) {
-                  setNotice('Could not remove favorite.');
-                  return;
-                }
-                setItems(favorites());
-                setIndex(0);
-                summary.current?.focus();
-                setNotice('Favorite removed.');
-              }}
-            >
-              Remove favorite
-            </button>
-          </div>
-        </>
-      )}
-      <p aria-live="polite">{notice}</p>
-    </details>
   );
 }

@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Favorites, Snapshot } from './Artwork';
+import { Snapshot } from './Artwork';
 import { createAfterglow } from './engine/afterglow';
 import { isSunday } from './engine/daily';
 import { solutionOf } from './engine/puzzleId';
@@ -159,7 +159,6 @@ export default function Start({ play, children }: { play: Play; children: ReactN
           </div>
         </section>
       )}
-      <Favorites />
     </div>
   );
 }

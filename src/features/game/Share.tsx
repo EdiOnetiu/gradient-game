@@ -1,6 +1,5 @@
 import { useState } from 'react';
-import { artwork, download, filename, Preview } from './Artwork';
-import { updateFavorite } from './progress';
+import { download, Preview, shareArtwork } from './Artwork';
 import type { initialState } from './engine/game';
 import Icon from './Icon';
 import styles from './Game.module.css';
@@ -57,20 +56,7 @@ export default function Share({
   async function shareArt() {
     setManual('');
     setNotice('');
-    try {
-      const blob = await new Promise<Blob | null>((resolve) =>
-        artwork(item).toBlob(resolve, 'image/png'),
-      );
-      if (!blob) throw Error('PNG unavailable');
-      const files = [new File([blob], filename(item), { type: 'image/png' })];
-      if (navigator.canShare({ files })) {
-        await navigator.share({ files, title });
-        return;
-      }
-    } catch (error) {
-      if (error instanceof DOMException && error.name === 'AbortError') return;
-    }
-    setNotice('Image sharing unavailable. Use Download PNG instead.');
+    setNotice(await shareArtwork(item, title));
   }
 
   return (
@@ -122,17 +108,6 @@ export default function Share({
             <button onClick={() => setNotice(download(item))}>
               <Icon name="download" />
               Download PNG
-            </button>
-            <button
-              onClick={() =>
-                setNotice(
-                  updateFavorite(item)
-                    ? 'Saved to Favorites on the start screen.'
-                    : 'Could not save this favorite. Download the PNG to keep it.',
-                )
-              }
-            >
-              Save favorite
             </button>
           </>
         )}

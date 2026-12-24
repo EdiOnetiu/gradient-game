@@ -69,6 +69,8 @@ counts toward the score.
 
 **Solve** is the stored record of one victory. Best scores and the **streak** are calculated from all solves.
 
+**Gallery** shows each restored **puzzle** once, with its best **solve**.
+
 **Late** marks an **attempt** at a **Daily** that began after its UTC day had ended.
 
 **Streak** counts consecutive **Daily** puzzle dates ending today or yesterday in UTC. A date counts when solved in an attempt that was not **late**, or as the week's **repair**.

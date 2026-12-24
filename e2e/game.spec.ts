@@ -1,4 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
+import { hintFor } from '../src/features/game/engine/classic';
+import { beginAttempt, gameReducer } from '../src/features/game/engine/game';
 import { parsePuzzle } from '../src/features/game/engine/puzzleId';
 
 // The solved colors of the game this mode has saved.
@@ -146,12 +148,20 @@ test('board and controls fit without horizontal scrolling', async ({ page }) => 
   await expect(page.getByRole('button', { name: 'Restart' })).toBeFocused();
 });
 
-test('one board tab stop, positional keyboard play and reset focus', async ({ page }) => {
+test('one board tab stop, positional keyboard play and reset focus', async ({
+  page,
+  browserName,
+}) => {
   await page.goto('./');
   const grid = page.getByRole('grid', { name: 'Gradient puzzle' });
   const tiles = grid.getByRole('button');
   await expect(grid.getByRole('row')).toHaveCount(6);
   const key = (value: string) => page.keyboard.press(value);
+  // Tab skips links in Safari by default.
+  if (browserName !== 'webkit') {
+    await key('Tab');
+    await expect(page.getByRole('link', { name: 'Me' })).toBeFocused();
+  }
   for (const name of [/Theme:/, 'Settings', 'Help']) {
     await key('Tab');
     await expect(page.getByRole('button', { name })).toBeFocused();
@@ -356,10 +366,61 @@ test('production ignores the development flag', async ({ page }) => {
   await expect(page.getByText(/^Seed:/)).toHaveCount(0);
 });
 
-test('production hides the unfinished Me screen', async ({ page }) => {
-  await page.goto('./#me');
-  await expect(page.getByText('Start Classic')).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Me' })).toHaveCount(0);
+test('a gallery of 1000 solves opens a piece and returns to the same place', async ({ page }) => {
+  const alphabet = '0123456789abcdefghijklmnopqrstuvwxyz';
+  const solves = Array.from({ length: 1000 }, (_, seed) => {
+    const id = 'v3-6x6-35236fda346627c1c9ffd572-c-' + seed;
+    let game = beginAttempt('Classic', parsePuzzle(id)!);
+    while (game.phase === 'playing') {
+      const [from, position] = hintFor(game.board)!;
+      game = gameReducer(game, { type: 'drag', from, position });
+    }
+    const swaps = game.history.map(([a, b]) => alphabet.charAt(a) + alphabet.charAt(b)).join('');
+    const at = Date.UTC(2026, 0, 1) + seed * 60_000;
+    return { id, mode: 'Classic', at, swaps, hints: 0, undos: 0, patterns: false };
+  });
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('./');
+  await page.evaluate((all) => {
+    for (const solve of all)
+      localStorage.setItem('gradient-game.solve.v1.' + solve.at, JSON.stringify(solve));
+  }, solves);
+  await page.reload();
+  await page.getByRole('link', { name: 'Me' }).click();
+  const pieces = page.getByRole('listitem').getByRole('link');
+  await expect(pieces).toHaveCount(1000);
+  // Newest first.
+  await expect(pieces.first()).toHaveAttribute('href', '#me/' + solves[999]!.id);
+  const piece = pieces.nth(600);
+  await piece.scrollIntoViewIfNeeded();
+  const top = () => page.evaluate(() => Math.round(scrollY));
+  const before = await top();
+  expect(before).toBeGreaterThan(500);
+  for (const leave of ['Back', 'Escape']) {
+    await piece.click();
+    const dialog = page.getByRole('dialog');
+    await expect(dialog.getByRole('img', { name: 'Restored gradient' })).toBeVisible();
+    await dialog.getByRole('button', { name: 'Show fingerprint' }).click();
+    const print = dialog.getByRole('img', { name: 'Move fingerprint' });
+    await expect(print).toBeVisible();
+    const turn = () =>
+      print.evaluate((node) => getComputedStyle(node.parentElement!).animationName);
+    expect(await turn()).not.toBe('none');
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    expect(await turn()).toBe('none');
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    if (leave === 'Back') await page.goBack();
+    else await page.keyboard.press('Escape');
+    await expect(dialog).toHaveCount(0);
+    await expect(page).toHaveURL(/#me$/);
+    await expect.poll(async () => Math.abs((await top()) - before)).toBeLessThan(2);
+    await expect(piece).toBeFocused();
+  }
+  // Opened by its address, a piece closes to the gallery too.
+  await page.goto('./#me/' + solves[5]!.id);
+  await page.reload();
+  await page.getByRole('button', { name: /^Close/ }).click();
+  await expect(page).toHaveURL(/#me$/);
 });
 
 test('Classic suggests swaps and undoes back to the opening', async ({ page, hasTouch }) => {
@@ -777,20 +838,11 @@ test('download solved colors as a square PNG and copy a scored result', async ({
     size: [2400, 2400],
     corner: [53, 35, 111, 255],
   });
-  const save = page.getByRole('button', { name: 'Save favorite' });
-  await save.click();
-  await page.getByLabel('Fingerprint').check();
-  await expect(page.getByRole('img', { name: /Move fingerprint/ })).toBeVisible();
-  await save.click();
-  await save.click();
+  // Also restores the download changed above.
   await page.reload();
-  await page.getByText('Favorites', { exact: true }).click();
-  await expect(page.getByText(/1 of 2 · Fingerprint/)).toBeVisible();
-  await page.getByRole('button', { name: 'Next', exact: true }).click();
-  await expect(page.getByText(/2 of 2 · Original/)).toBeVisible();
-  page.once('dialog', (dialog) => dialog.accept());
-  await page.getByRole('button', { name: 'Remove favorite' }).click();
-  await expect(page.getByText(/1 of 1 · Fingerprint/)).toBeVisible();
+  await page.getByRole('link', { name: 'Me' }).click();
+  await page.getByRole('listitem').getByRole('link').click();
+  await page.getByRole('button', { name: 'Show fingerprint' }).click();
   const file = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Download PNG' }).click();
   expect((await file).suggestedFilename()).toMatch(/-fingerprint\.png$/);

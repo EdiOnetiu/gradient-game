@@ -364,6 +364,54 @@ test('the Me screen keeps the game and moves the focus, with Back and the title'
   expect(solves()).toHaveLength(1);
 });
 
+test('the gallery starts with an invitation and opens each solve with its numbers', () => {
+  const id = 'v3-4x4-35236fda346627c1c9ffd572-c-42';
+  const other = id.replace('42', '43');
+  const record = (mode: 'Classic' | 'Zen', puzzle: string) => {
+    let game = beginAttempt(mode, parsePuzzle(puzzle)!);
+    while (game.phase === 'playing') {
+      const [from, position] = hintFor(game.board)!;
+      game = gameReducer(game, { type: 'drag', from, position });
+    }
+    syncProgress(game, false, () => {});
+    return game.history.length;
+  };
+  const open = (hash: string) => {
+    cleanup();
+    location.hash = hash;
+    render(
+      <StrictMode>
+        <App />
+      </StrictMode>,
+    );
+  };
+  try {
+    open('#me');
+    expect(screen.getByText('Afterglow')).toBeVisible();
+    expect(screen.getByRole('link', { name: 'Play your first one' })).toHaveAttribute('href', '#');
+    const moves = record('Classic', id);
+    record('Zen', other);
+    open('#me/' + id);
+    expect(screen.queryByText('Afterglow')).toBeNull();
+    const dialog = screen.getByRole('dialog');
+    expect(dialog).toHaveTextContent(`4×4 · Moves: ${moves} · Hints: 0 · Score: 1000/1000`);
+    expect(dialog).toHaveTextContent('The gradient as you restored it.');
+    fireEvent.click(within(dialog).getByText('Show fingerprint'));
+    expect(dialog).toHaveTextContent('Each arc traces a swap from dot to ring.');
+    fireEvent.click(within(dialog).getByText('Show gradient'));
+    expect(dialog).toHaveTextContent('The gradient as you restored it.');
+    // Zen keeps no numbers.
+    open('#me/' + other);
+    expect(screen.getByRole('dialog')).not.toHaveTextContent(/Moves|Hints|Score/);
+    // An unknown piece shows the gallery alone.
+    open('#me/' + id.replace('42', '44'));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.getAllByRole('listitem')).toHaveLength(2);
+  } finally {
+    history.replaceState(null, '', '/');
+  }
+});
+
 test('development numbers follow tiles through swaps and Undo', () => {
   history.replaceState(null, '', '?dev=1');
   const random = vi.spyOn(Math, 'random').mockReturnValue(0);
@@ -528,14 +576,19 @@ test('the name of a Daily appears only once it is solved', () => {
     });
     click('Download PNG');
     expect(names[0]).toMatch(/^gradient-2026-12-19-made-up-\d\.png$/);
-    click('Save favorite');
     unmount();
-    render(<App />);
-    const favorites = screen.getByText('Favorites').closest('details')!;
-    favorites.open = true;
-    fireEvent(favorites, new Event('toggle'));
+    location.hash = '#me';
+    const gallery = render(<App />);
+    const piece = screen.getByRole('link', { name: /^Made-up \d$/ });
+    act(() => {
+      location.hash = piece.getAttribute('href')!;
+      window.dispatchEvent(new HashChangeEvent('hashchange'));
+    });
     click('Download PNG');
     expect(names[1]).toBe(names[0]);
+    gallery.unmount();
+    history.replaceState(null, '', '/');
+    render(<App />);
     expect(screen.getByText(/^No\..* · Made-up \d$/)).toBeVisible();
     expect(screen.getByText('Made-up fact.')).toBeVisible();
   } finally {
