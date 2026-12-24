@@ -475,6 +475,8 @@ test('damaged, foreign and too large files change nothing', () => {
     change({ entries: null }),
     change({ entries: { ...file.entries, 'gradient-game.unknown': 1 } }),
     change({ entries: { ...file.entries, theme: 'dark' } }),
+    change({ entries: { ...file.entries, 'gradient-game.profile.v1': 'garbage' } }),
+    change({ entries: { ...file.entries, 'gradient-game.profile.v1': {} } }),
     change({ entries: { ...file.entries, [key!]: { ...file.entries[key!], swaps: '01' } } }),
   ])
     expect(readProgress(content)).toMatch(/Nothing was changed\.$/);

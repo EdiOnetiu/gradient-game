@@ -405,7 +405,7 @@ const portable: Record<string, (value: any, rest: string) => boolean> = {
   [attemptPrefix]: (value, rest) =>
     [...modes, 'Shared'].includes(rest) && restore(rest as Mode, value) !== null,
   [waitingPrefix]: (value, rest) => restore('Daily', value)?.puzzle.day === rest,
-  [profileKey]: (value, rest) => !rest && Object.keys(parseProfile(value)).length > 0,
+  [profileKey]: (value, rest) => !rest && Object.values(parseProfile(value)).some(Boolean),
   [settingsKey]: (value, rest) => !rest && value !== null && typeof value === 'object',
   [sizeKey]: (value, rest) => !rest && [4, 5, 6].includes(value),
 };
