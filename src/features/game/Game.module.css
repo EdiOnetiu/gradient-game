@@ -119,6 +119,9 @@ body {
 .cards .goal {
   margin: 0 auto 8px;
 }
+.cards .goal time {
+  white-space: nowrap;
+}
 .row .difficulty {
   grid-column: 1 / -1;
   grid-template-columns: repeat(auto-fit, minmax(2.75rem, 1fr));
@@ -208,7 +211,8 @@ body {
   gap: 0;
 }
 /* The link brings its own space. */
-.cards :is(.daily, .row):has(> .controls:last-child > .quiet:last-child) {
+.cards :is(.daily, .row):has(> .controls:last-child > .quiet:last-child),
+.daily:has(> .days) {
   padding-bottom: 0;
 }
 .daily > .controls:has(> .quiet) {
@@ -537,9 +541,13 @@ body {
 .sheet .controls :is(button, a) {
   justify-content: flex-start;
 }
-.container :is(.bar button, .title, h2, summary, input, select, a):focus-visible {
+.container :is(.bar button, summary, input, select, a):focus-visible {
   outline: 3px solid var(--accent);
   outline-offset: 1px;
+}
+/* A heading only takes the focus to be read out. */
+.container :is(h1, h2)[tabindex='-1'] {
+  outline: none;
 }
 
 .description,
@@ -587,7 +595,7 @@ body {
     sans-serif;
 }
 .completion {
-  margin: 0 auto 12px;
+  margin: 0 auto 8px;
   font-weight: 600;
 }
 .completion small,
@@ -881,7 +889,6 @@ body {
   gap: 4px;
   width: fit-content;
   min-height: 44px;
-  margin: 4px auto 0;
   padding-inline: 8px;
   color: inherit;
   font-size: 0.875rem;
@@ -889,6 +896,17 @@ body {
 .older svg {
   width: 18px;
   height: 18px;
+}
+.days {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0 8px;
+  margin-top: 4px;
+}
+.days > * {
+  margin: 0;
 }
 .controls .older {
   margin: 0;
@@ -1158,13 +1176,29 @@ body {
 .gallery li a:focus-visible {
   outline-offset: -3px;
 }
-.gallery canvas {
+.framed {
+  display: block;
+  position: relative;
+  margin: 0 auto 6px;
+}
+.framed canvas {
   display: block;
   width: 100%;
-  aspect-ratio: 1;
-  object-fit: contain;
-  margin-bottom: 6px;
+  border-radius: 6px;
   image-rendering: pixelated;
+}
+.back {
+  display: flex;
+  align-items: center;
+  width: fit-content;
+  min-height: 44px;
+  padding-right: 8px;
+  color: inherit;
+  font-weight: 600;
+}
+:is(.page, .chapters) > :is(h2, p) {
+  margin: 0 0 12px;
+  text-align: start;
 }
 .gallery:has(> p) {
   display: flex;
@@ -1225,10 +1259,10 @@ body {
   outline: 2px solid var(--ink);
   outline-offset: 2px;
 }
-.chapters button > svg {
+.framed svg {
   position: absolute;
-  top: 8px;
-  right: 8px;
+  top: 4px;
+  right: 4px;
   box-sizing: border-box;
   width: 24px;
   height: 24px;
@@ -1259,11 +1293,8 @@ body {
   grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 8px;
 }
-.closing canvas {
-  width: 100%;
-  aspect-ratio: 1;
-  object-fit: contain;
-  image-rendering: pixelated;
+.closing .framed {
+  margin-bottom: 0;
 }
 
 .grid {

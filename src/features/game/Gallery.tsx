@@ -9,7 +9,7 @@ import styles from './Game.module.css';
 import Icon from './Icon';
 import { Picture } from './Profile';
 import { cornersOf, type Piece } from './progress';
-import { Thumb } from './Thumb';
+import { Framed } from './Thumb';
 import { Sheet } from './Sheet';
 import type { Play } from './useGame';
 
@@ -36,7 +36,7 @@ const Hung = memo(function Hung({ piece, from }: { piece: Piece; from: string })
   const label = [nameOf(piece), mode, puzzle.width + '×' + puzzle.height, time.format(at)];
   return (
     <a href={from + puzzle.id} aria-label={label.join(', ')}>
-      <Thumb puzzle={piece.puzzle} />
+      <Framed puzzle={piece.puzzle} />
       {nameOf(piece)}
     </a>
   );
@@ -99,8 +99,10 @@ export function Opened({
           : 'The gradient as you restored it.'}
       </p>
       <p>
-        {day ? 'Daily of ' : 'Solved '}
-        {dateOf(piece)} · {size}
+        {/* Without a name the date is the title. */}
+        {nameOf(piece) === dateOf(piece)
+          ? mode
+          : (day ? 'Daily of ' : 'Solved ') + dateOf(piece)} · {size}
         {mode !== 'Zen' && (
           <>
             {' '}
@@ -196,7 +198,7 @@ export default function Gallery({
       ) : (
         <div className={styles.gallery}>
           <div>
-            <Thumb puzzle={afterglow} />
+            <Framed puzzle={afterglow} />
             Afterglow
           </div>
           <p>

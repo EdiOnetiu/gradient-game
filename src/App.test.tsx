@@ -524,13 +524,13 @@ test('Daily preview rolls over at midnight UTC without a reload', () => {
     solve(tiles, target);
     fireEvent.click(screen.getByText('Back to start'));
     expect(screen.getByText('Completed today')).toBeVisible();
-    expect(screen.getByText('31 December 2026 UTC')).toHaveAttribute('datetime', '2026-12-31');
+    expect(screen.getByText('31 December')).toHaveAttribute('datetime', '2026-12-31');
     act(() => {
       vi.advanceTimersByTime(1000);
     });
     expect(screen.queryByText('Completed today')).toBeNull();
     expect(find('Start Daily')).toBeVisible();
-    expect(screen.getByText('1 January 2027 UTC')).toHaveAttribute('datetime', '2027-01-01');
+    expect(screen.getByText('1 January')).toHaveAttribute('datetime', '2027-01-01');
   } finally {
     vi.useRealTimers();
   }
@@ -620,7 +620,7 @@ test('the name of a Daily appears only once it is solved', () => {
     gallery.unmount();
     history.replaceState(null, '', '/');
     render(<App />);
-    expect(screen.getByText(/^No\..* · Made-up \d$/)).toBeVisible();
+    expect(screen.getByText(/^No\..*Made-up \d$/)).toBeVisible();
     expect(screen.getByText('Made-up fact.')).toBeVisible();
   } finally {
     vi.restoreAllMocks();

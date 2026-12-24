@@ -3,6 +3,8 @@ import Badges from './Badges';
 import Calendar from './Calendar';
 import Gallery, { Opened } from './Gallery';
 import Stats from './Totals';
+import styles from './Game.module.css';
+import Icon from './Icon';
 import Profile from './Profile';
 import type { Play } from './useGame';
 
@@ -17,6 +19,26 @@ function watchHash(report: () => void) {
 // Anything else is the game.
 const useHash = () => useSyncExternalStore(watchHash, () => location.hash);
 export const useScreen = () => /^#(me|classic)(?:\/|$)/.exec(useHash())?.[1] ?? 'game';
+
+// The way out above the title of a page.
+export function Back({ href, children }: { href: string; children: string }) {
+  return (
+    <a
+      href={href}
+      className={styles.back}
+      onClick={(e) => {
+        // Opened from Me, going back also finds the place there.
+        if (history.state !== 'part' || e.ctrlKey || e.metaKey || e.shiftKey) return;
+        e.preventDefault();
+        history.back();
+      }}
+    >
+      <Icon name="back" />
+      <span className={styles.spoken}>Back to </span>
+      {children}
+    </a>
+  );
+}
 
 export default function Me({
   heading,
@@ -50,12 +72,14 @@ export default function Me({
   );
   return (
     <section
+      className={part && styles.page}
       onClickCapture={({ target }) => {
         // Browsers lose the place when the opened part is shorter than this screen.
         if (!part && !id && (target as Element).closest('a'))
           history.replaceState({ place: scrollY }, '');
       }}
     >
+      {part && <Back href="#me">Me</Back>}
       {part ? title : <Profile play={play}>{title}</Profile>}
       {(!part || part === 'gallery') && <Gallery name="Gallery" pieces={gallery} full={!!part} />}
       {(!part || part === 'favorites') && !!gallery.length && (
