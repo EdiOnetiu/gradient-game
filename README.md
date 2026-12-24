@@ -126,7 +126,7 @@ empties both, so save your progress to a file to keep a copy.
 days show their gradient. An older day does not extend the streak, except for one repair a week.
 **Me** shows the last seven days of the streak. After 7, 30 and 100 days in a row a special
 gradient opens. It stays, even when the streak ends. Below follow your **Stats**. Zen counts
-toward solved gradients and tiles, never toward scores. **Badges** come with playing, 21 in
+toward solved gradients and tiles, never toward scores. **Badges** come with playing, 28 in
 all, most of them in three steps. Select one to see its rule, to use it as the title below your
 name or to put it on your shelf.
 

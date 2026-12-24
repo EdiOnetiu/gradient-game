@@ -1,5 +1,5 @@
 import { firstDay, specialDays } from './daily';
-import { isSunday, weekOf, weeksOf } from './engine/daily';
+import { addDays, isSunday, weekOf, weeksOf } from './engine/daily';
 import { toOklab } from './engine/gradient';
 import prepared from './engine/zen-6x6.json';
 import { chapters, isDone } from './levels';
@@ -41,6 +41,16 @@ function hues(solves: readonly Solve[]) {
   return found.size;
 }
 
+// The most board sizes solved on one local day.
+function sizesInADay(solves: readonly Solve[]) {
+  const days = new Map<string, Set<number>>();
+  for (const { at, puzzle } of solves) {
+    const day = new Date(at).toDateString();
+    days.set(day, (days.get(day) ?? new Set()).add(puzzle.colors.length));
+  }
+  return Math.max(0, ...[...days.values()].map(({ size }) => size));
+}
+
 function mostOften(values: readonly string[]) {
   const counts = new Map<string, number>();
   for (const value of values) counts.set(value, (counts.get(value) ?? 0) + 1);
@@ -80,6 +90,16 @@ function countsOf({ solves, best, longest, repaired }: BadgeSummary) {
     longWay: solves.filter(({ history, minimum }) => history.length >= 3 * minimum).length,
     friend: mostOften(solves.map(({ puzzle }) => puzzle.id)),
     years: mostOften(dates),
+    flawless: chapters
+      .flatMap(({ levels }) => levels)
+      .filter(({ puzzle }) => best[puzzle.id] === 1000).length,
+    weekends: onTime.filter((day) => isSunday(day) && onTime.includes(addDays(day, -1))).length,
+    home: solves.reduce((sum, { home }) => sum + home, 0),
+    night: solves.filter(({ at }) => new Date(at).getHours() < 4).length,
+    close: scored.filter(
+      ({ hints, undos, history, minimum }) => !hints && !undos && history.length === minimum + 1,
+    ).length,
+    sizesInADay: sizesInADay(solves),
   };
 }
 
@@ -114,6 +134,20 @@ const rules: Rule[] = [
   ['the-long-way', 'The Long Way', 'Take three times the swaps needed', 'longWay', [1], true],
   ['old-friend', 'Old Friend', 'Solve the same gradient five times', 'friend', [5], true],
   ['same-time-next-year', 'Same Time Next Year', 'Solve one date in two years', 'years', [2], true],
+  // New ones go last, because the place in this list decides the picture.
+  ['star-collector', 'Star Collector', 'Solve Classic levels perfectly', 'flawless', [12, 36, 72]],
+  ['grand-tour', 'Grand Tour', 'Finish even more Classic chapters', 'chapters', [4, 5, 6]],
+  [
+    'whole-weekend',
+    'Whole Weekend',
+    'Solve the Daily on Saturday and Sunday',
+    'weekends',
+    [1, 5, 20],
+  ],
+  ['way-home', 'Way Home', 'Bring tiles home', 'home', [500, 2500, 10000]],
+  ['night-owl', 'Night Owl', 'Solve a gradient between midnight and four', 'night', [1], true],
+  ['so-close', 'So Close', 'Miss a perfect score by one swap', 'close', [1], true],
+  ['full-palette', 'Full Palette', 'Solve all five sizes in one day', 'sizesInADay', [5], true],
 ];
 
 export const isBadge = (id: unknown): id is string => rules.some(([known]) => known === id);
@@ -121,7 +155,7 @@ export const isBadge = (id: unknown): id is string => rules.some(([known]) => kn
 // All badges with the count so far and the number of steps reached.
 export function badgesOf(summary: BadgeSummary) {
   const counts = countsOf(summary);
-  return rules.map(([id, name, rule, key, steps, secret = false], i) => ({
+  const badges = rules.map(([id, name, rule, key, steps, secret = false], i) => ({
     id,
     name,
     rule,
@@ -130,8 +164,10 @@ export function badgesOf(summary: BadgeSummary) {
     count: counts[key],
     step: steps.filter((needed) => counts[key] >= needed).length,
     // Any prepared gradient does, as long as it stays the same.
-    corners: prepared[i * 5]!,
+    corners: prepared[(i * 5 + Math.floor((i * 5) / prepared.length)) % prepared.length]!,
   }));
+  // Secrets hang at the end.
+  return badges.sort((a, b) => Number(a.secret) - Number(b.secret));
 }
 
 export type Badge = ReturnType<typeof badgesOf>[number];

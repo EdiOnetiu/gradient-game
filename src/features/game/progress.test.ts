@@ -446,7 +446,7 @@ test('a file brings everything back on an empty device and changes nothing the s
 });
 
 test('a badge step is announced once, also after a reload or an import', () => {
-  finish(beginAttempt('Classic', parsePuzzle(easy)!));
+  finish(beginAttempt('Classic', parsePuzzle(easy)!), '2026-12-20T12:00');
   const names = () => announceBadges().map(({ name }) => name);
   expect(names()).toEqual(['Perfect Match']);
   expect(names()).toEqual([]);
