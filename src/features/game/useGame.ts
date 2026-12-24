@@ -11,13 +11,14 @@ import {
 } from 'react';
 import { checkedDay, today, watchClock } from './clock';
 import { dailyOn } from './daily';
-import type { Size } from './engine/afterglow';
-import { beginAttempt, gameReducer, initialState, modes } from './engine/game';
-import { openingOf, solutionOf } from './engine/puzzleId';
+import { createAfterglow, type Size } from './engine/afterglow';
+import { beginAttempt, gameReducer, initialState } from './engine/game';
+import { openingOf, reseed, solutionOf } from './engine/puzzleId';
 import {
   challengeFromUrl,
-  loadAttempt,
-  saveAttempt,
+  clearAttempt,
+  loadAttempts,
+  movesAtRisk,
   waitingAttempt,
   preferences,
   savePreferences,
@@ -25,7 +26,7 @@ import {
   saveSize,
   records,
   syncProgress,
-  watchSolves,
+  watchProgress,
 } from './progress';
 
 export const levels = [
@@ -35,6 +36,7 @@ export const levels = [
 ] as const;
 
 type Attempt = typeof initialState;
+type Mode = Attempt['mode'];
 
 export function dimensions({ puzzle }: Attempt) {
   return `${puzzle.width}×${puzzle.height}`;
@@ -47,6 +49,9 @@ export function label(game: Attempt) {
 }
 
 type DiscardAction = 'challenge' | 'start' | 'restart' | 'shuffle' | 'reset';
+
+// The main button on the start screen for a mode takes the focus after leaving its game.
+export const cardButton = (mode: Mode) => 'play-' + mode;
 
 // Holds the game and everything a player can do with it. The screens only show it,
 // so leaving one loses nothing.
@@ -61,11 +66,9 @@ export function useGame() {
   const [challenge, setChallenge] = useState(() =>
     challengeFromUrl(new URL(location.href), today()),
   );
-  const [saved, setSaved] = useState(loadAttempt);
-  const [pending, setPending] = useState<DiscardAction | null>(null);
-  const [game, dispatch] = useReducer(gameReducer, freeSize, (size) =>
-    gameReducer(initialState, { type: 'difficulty', size }),
-  );
+  const [saved, setSaved] = useState(loadAttempts);
+  const [pending, setPending] = useState<{ action: DiscardAction; mode: Mode } | null>(null);
+  const [game, dispatch] = useReducer(gameReducer, initialState);
   const { phase } = game;
   const setup = phase === 'preview' && !challenge;
   const [summary, setSummary] = useState(() => records(today()));
@@ -77,7 +80,7 @@ export function useGame() {
   if (date && date !== summary.today) {
     setSummary(records(date));
     // A saved Daily may have reached its day, or turn out to be early.
-    if (phase === 'preview' || tooEarly(game)) setSaved(loadAttempt());
+    if (phase === 'preview' || tooEarly(game)) setSaved(loadAttempts());
   }
   // A victory may stay open past midnight.
   if (date && date !== after.today) setAfter(records(date));
@@ -99,7 +102,7 @@ export function useGame() {
   const cornersOnly = phase === 'preview' && !revealed && !!entry?.cornersOnly;
   const solvedToday = summary.solved.has(summary.today);
   const completedDaily = setup && daily && solvedToday;
-  const savedToday = daily && saved?.puzzle.day === summary.today;
+  const savedToday = saved.Daily?.puzzle.day === summary.today;
   const zen = mode === 'Zen';
   const moves = history.length;
   const target = zen ? 0 : minimumMoves(openingOf(puzzle));
@@ -116,38 +119,40 @@ export function useGame() {
     const latest = records(today());
     setAfter(latest);
     if (phase !== 'won') setSummary(latest);
+    if (phase === 'preview') setSaved(loadAttempts());
   });
-  useEffect(() => watchSolves(() => refresh()), []);
+  useEffect(() => watchProgress(() => refresh()), []);
 
   const firstMovable = useRef<HTMLButtonElement>(null);
   const [message, setMessage] = useState('');
   const trigger = useRef<HTMLButtonElement | null>(null);
   const cancelButton = useRef<HTMLButtonElement>(null);
-  const startButton = useRef<HTMLButtonElement>(null);
-  const focusAfter = useRef<HTMLButtonElement | 'board' | 'start' | null>(null);
+  const focusAfter = useRef<HTMLButtonElement | Mode | 'board' | null>(null);
 
   useLayoutEffect(() => {
     if (pending) {
       if (!confirm.current?.open) confirm.current?.showModal();
       cancelButton.current?.focus();
     } else if (focusAfter.current === 'board') firstMovable.current?.focus();
-    else if (focusAfter.current === 'start') startButton.current?.focus();
-    else focusAfter.current?.focus();
+    else if (typeof focusAfter.current === 'string') {
+      const card = document.getElementById(cardButton(focusAfter.current));
+      // A shared puzzle that was given up has no card.
+      (card ?? document.getElementById(cardButton('Daily')))?.focus();
+    } else focusAfter.current?.focus();
     focusAfter.current = null;
   });
 
-  function request(action: DiscardAction, button: HTMLButtonElement) {
+  function request(action: DiscardAction, button: HTMLButtonElement, target = mode) {
     let atRisk = phase === 'playing' && moves > 0;
-    if (action === 'start' || action === 'challenge') {
-      // Another tab may have saved or finished a game since this page loaded.
-      const latest = loadAttempt();
-      setSaved(latest);
-      atRisk = latest !== null;
+    if (action !== 'reset') {
+      // Another tab may have saved or finished a game in this mode since this page read it.
+      if (phase === 'preview') setSaved(loadAttempts());
+      atRisk ||= movesAtRisk(target, phase === 'preview') > 0;
     }
     if (atRisk) {
       trigger.current = button;
-      setPending(action);
-    } else perform(action);
+      setPending({ action, mode: target });
+    } else perform(action, target);
   }
 
   function cancel() {
@@ -167,23 +172,19 @@ export function useGame() {
     setChallenge(null);
   }
 
-  // A Daily started early that still waits behind another saved game goes on where it stopped.
+  // A Daily started early that still waits behind another Daily goes on where it stopped.
   const kept = (day: string | undefined) => (day ? waitingAttempt(day) : null);
 
-  function perform(action: DiscardAction | 'undo') {
+  function perform(action: DiscardAction | 'undo' | 'leave', target = mode) {
     confirm.current?.close();
     more.current?.close();
     setPending(null);
-    if (action === 'reset') {
-      setSaveFailed(!saveAttempt(initialState));
-      setSaved(loadAttempt());
-    }
-    if (action === 'reset' || phase === 'won') setSummary(records(today()));
-    if (action === 'start' || action === 'challenge') {
-      setSaved(null);
-      clearChallenge();
-    }
+    const leaves = action === 'reset' || action === 'leave';
+    if (action === 'reset') setSaveFailed(!clearAttempt(mode));
+    if (leaves) setSaved(loadAttempts());
+    if (leaves || phase === 'won') setSummary(records(today()));
     if (action === 'challenge') {
+      clearChallenge();
       if (challenge) {
         const attempt =
           kept(challenge.puzzle.day) ?? beginAttempt(challenge.mode, challenge.puzzle, today());
@@ -193,25 +194,30 @@ export function useGame() {
       }
       return;
     }
-    if (action === 'start' && daily) {
-      const next = dailyOn(today());
-      if (!next) return setSummary(records(today()));
-      const attempt = kept(next.puzzle.day);
-      dispatch(attempt ? { type: 'continue', attempt } : { type: 'daily', puzzle: next.puzzle });
-    } else if (action === 'start' || action === 'shuffle') {
-      dispatch({ type: action, seed: Math.floor(Math.random() * 2 ** 32) });
-    } else dispatch({ type: action, today: today() });
-    if (action === 'reset' && mode === 'Shared') dispatch({ type: 'difficulty', size: freeSize });
+    const seed = Math.floor(Math.random() * 2 ** 32);
+    if (action === 'start') {
+      let puzzle: Attempt['puzzle'] = reseed(createAfterglow(freeSize, 0), seed);
+      if (target === 'Daily') {
+        const next = dailyOn(today());
+        if (!next) return setSummary(records(today()));
+        puzzle = next.puzzle;
+      }
+      const attempt = kept(puzzle.day) ?? beginAttempt(target, puzzle);
+      dispatch({ type: 'continue', attempt });
+    } else if (action === 'shuffle') dispatch({ type: action, seed });
+    else if (leaves) dispatch({ type: 'reset' });
+    else dispatch({ type: action, today: today() });
     setMessage(
       {
         start: 'Game started.',
         shuffle: zen ? 'Shuffled.' : 'Shuffled. No moves yet.',
-        reset: 'Reset to preview.',
+        reset: 'Back to the start screen.',
+        leave: 'Back to the start screen. Your game is kept.',
         restart: 'Restarted from the opening.',
         undo: zen ? 'Undone.' : `Undone. Total moves: ${moves - 1}.`,
       }[action],
     );
-    focusAfter.current = action === 'reset' ? 'start' : 'board';
+    focusAfter.current = leaves ? mode : 'board';
   }
 
   function coordinates(position: number) {
@@ -234,36 +240,23 @@ export function useGame() {
   }
 
   function backToStart() {
+    setSaved(loadAttempts());
     clearChallenge();
-    focusAfter.current = 'start';
+    focusAfter.current = mode;
   }
 
-  function resume() {
-    const latest = loadAttempt() ?? saved;
-    if (!latest) return;
-    const level = levels.find(([n]) => n === latest.puzzle.width)?.[0];
-    if (level && (latest.mode === 'Classic' || latest.mode === 'Zen')) {
-      saveSize(level);
-      setFreeSize(level);
-    }
+  function resume(target: Mode) {
+    const attempt = loadAttempts()[target] ?? saved[target];
+    if (!attempt) return;
     clearChallenge();
-    dispatch({ type: 'continue', attempt: latest });
-    setSaved(null);
+    dispatch({ type: 'continue', attempt });
     setMessage('Game continued.');
-    if (!latest.hint) focusAfter.current = 'board';
-  }
-
-  function chooseMode(name: (typeof modes)[number]) {
-    setSummary(records(today()));
-    dispatch({ type: 'mode', mode: name });
-    if (name !== 'Daily') dispatch({ type: 'difficulty', size: freeSize });
-    setMessage('');
+    if (!attempt.hint) focusAfter.current = 'board';
   }
 
   function chooseSize(size: Size) {
     saveSize(size);
     setFreeSize(size);
-    dispatch({ type: 'difficulty', size });
     setMessage('');
   }
 
@@ -311,13 +304,12 @@ export function useGame() {
     select,
     backToStart,
     resume,
-    chooseMode,
+    freeSize,
     chooseSize,
     showHint,
     more,
     confirm,
     cancelButton,
-    startButton,
     firstMovable,
   };
 }

@@ -8,7 +8,9 @@ import {
   favorites,
   updateFavorite,
   challengeFromUrl,
-  loadAttempt,
+  clearAttempt,
+  loadAttempts,
+  movesAtRisk,
   records,
   removeOldProgress,
   saveAttempt,
@@ -19,39 +21,59 @@ import {
 beforeEach(() => localStorage.clear());
 
 const easy = 'v3-4x4-35236fda346627c1c9ffd572-c-0';
-const attemptsKey = 'gradient-game.attempts.v3';
+const attemptKey = (mode: string) => 'gradient-game.attempt.v3.' + mode;
+const savedModes = () => Object.keys(loadAttempts());
 
-test('saves an unfinished game under its mode and restores it', () => {
+test('keeps one unfinished game per mode', () => {
   const start = beginAttempt('Shared', parsePuzzle('v3-4x6-35236fda346627c1c9ffd572-c-5')!);
-  const game = gameReducer(start, { type: 'drag', from: 1, position: 2 });
-  expect(saveAttempt(game)).toBe(true);
-  expect(Object.keys(JSON.parse(localStorage.getItem(attemptsKey)!))).toEqual(['Shared']);
-  expect(loadAttempt()).toEqual(game);
-  saveAttempt(initialState);
-  expect(localStorage.getItem(attemptsKey)).toBeNull();
+  const shared = gameReducer(start, { type: 'drag', from: 1, position: 2 });
+  const zen = beginAttempt('Zen', parsePuzzle(easy)!);
+  expect(saveAttempt(shared)).toBe(true);
+  expect(saveAttempt(zen)).toBe(true);
+  expect(loadAttempts()).toEqual({ Shared: shared, Zen: zen });
+  expect(clearAttempt('Zen')).toBe(true);
+  expect(loadAttempts()).toEqual({ Shared: shared });
+});
+
+test('clears only the game this tab saved', () => {
+  const game = beginAttempt('Classic', parsePuzzle(easy)!);
+  saveAttempt(game);
+  const own = localStorage.getItem(attemptKey('Classic'))!;
+  // Another tab moved on, or began another puzzle.
+  const other = own.replace('"history":[]', '"history":[[1,2]]');
+  localStorage.setItem(attemptKey('Classic'), other);
+  expect(movesAtRisk('Classic', false)).toBe(1);
+  expect(clearAttempt('Classic')).toBe(true);
+  expect(localStorage.getItem(attemptKey('Classic'))).toBe(other);
+  // Its own unfinished game is on screen, so only the start screen counts it.
+  saveAttempt(gameReducer(game, { type: 'drag', from: 1, position: 2 }));
+  expect(movesAtRisk('Classic', false)).toBe(0);
+  expect(movesAtRisk('Classic', true)).toBe(1);
 });
 
 test('rejects broken, incompatible and illegal attempts', () => {
   const game = { id: easy, history: [], hints: 0, undos: 0, activeHint: false };
-  localStorage.setItem(attemptsKey, JSON.stringify({ Classic: game }));
-  expect(loadAttempt()?.puzzle.id).toBe(easy);
-  for (const raw of [
-    '{',
-    '7',
-    '[]',
-    JSON.stringify({ Other: game }),
-    JSON.stringify({ Daily: game }),
-    JSON.stringify({ Daily: { ...game, day: '2026-12-20' } }),
+  localStorage.setItem(attemptKey('Classic'), JSON.stringify(game));
+  expect(loadAttempts().Classic?.puzzle.id).toBe(easy);
+  localStorage.clear();
+  for (const [mode, raw] of [
+    ['Classic', '{'],
+    ['Classic', '7'],
+    ['Classic', '[]'],
+    ['Other', JSON.stringify(game)],
+    ['Daily', JSON.stringify(game)],
+    ['Daily', JSON.stringify({ ...game, day: '2026-12-20' })],
     ...[
       { id: easy.replace('v3', 'v4') },
       { id: [easy] },
       { history: [[0, 1]] },
       { history: [[1, 16]] },
       { undos: -1 },
-    ].map((change) => JSON.stringify({ Classic: { ...game, ...change } })),
-  ]) {
-    localStorage.setItem(attemptsKey, raw);
-    expect(loadAttempt()).toBeNull();
+    ].map((change) => ['Classic', JSON.stringify({ ...game, ...change })] as const),
+  ] as const) {
+    localStorage.clear();
+    localStorage.setItem(attemptKey(mode), raw);
+    expect(loadAttempts()).toEqual({});
   }
 });
 
@@ -80,8 +102,8 @@ test('links open a Daily by date or a shared puzzle by ID', () => {
 });
 
 test('removes only the old keys', () => {
-  const old = ['attempt.v2', 'scores', 'size', 'favorites.v1', 'daily', 'scores.v3'];
-  const kept = ['preferences', 'attempts.v3', 'solve.v1.1', 'size.v3', 'favorites.v3'];
+  const old = ['attempt.v2', 'attempts.v3', 'scores', 'size', 'favorites.v1', 'daily', 'scores.v3'];
+  const kept = ['preferences', 'attempt.v3.Zen', 'solve.v1.1', 'size.v3', 'favorites.v3'];
   for (const name of [...old, ...kept]) localStorage.setItem('gradient-game.' + name, '1');
   localStorage.setItem('other-app', '1');
   removeOldProgress();
@@ -125,7 +147,7 @@ test('records every mode once in the agreed format and clears the unfinished gam
     const game = mode === 'Daily' ? daily('2026-12-20') : beginAttempt(mode, puzzle);
     saveAttempt(game);
     expect(finish({ ...game, hints: 1, undos: 2 }, at, true)).toEqual([[false]]);
-    expect(localStorage.getItem(attemptsKey)).toBeNull();
+    expect(loadAttempts()).toEqual({});
   }
   expect(stored().map((solve: { mode: string }) => solve.mode)).toEqual([...modes, 'Shared']);
   const { swaps, ...solve } = stored()[2];
@@ -188,9 +210,9 @@ test('an unfinished game remembers that it began late', () => {
   const late = daily('2026-12-19', '2026-12-20');
   expect(late.late).toBe(true);
   saveAttempt(late);
-  expect(loadAttempt()).toEqual(late);
+  expect(loadAttempts().Daily).toEqual(late);
   saveAttempt(daily('2026-12-20'));
-  expect(loadAttempt()?.late).toBe(false);
+  expect(loadAttempts().Daily?.late).toBe(false);
   const url = new URL('https://example.org/?daily=2026-12-19');
   expect(challengeFromUrl(url, '2026-12-20')?.late).toBe(true);
   expect(challengeFromUrl(url, '2026-12-19')?.late).toBe(false);
@@ -199,7 +221,7 @@ test('an unfinished game remembers that it began late', () => {
 const classic = beginAttempt('Classic', parsePuzzle('v3-4x4-35236fda346627c1c9ffd572-c-42')!);
 
 test('a saved Daily waits in its own key until its day arrives and the place is free', () => {
-  const [day, next] = ['2026-12-19', '2026-12-20'] as const;
+  const [past, day, next] = ['2026-12-18', '2026-12-19', '2026-12-20'] as const;
   const keys = () => Object.keys(localStorage).sort();
   vi.useFakeTimers({ now: new Date(next) });
   try {
@@ -207,22 +229,22 @@ test('a saved Daily waits in its own key until its day arrives and the place is 
     vi.setSystemTime(new Date(day));
     saveAttempt(daily(day));
     vi.setSystemTime(new Date('2026-12-18T23:59Z'));
-    expect(loadAttempt()).toBeNull();
+    expect(loadAttempts()).toEqual({});
     expect(dailyOn(day)).toBeNull();
     const both = [day, next].map((d) => 'gradient-game.waiting.v1.' + d);
     expect(keys()).toEqual(both);
-    saveAttempt(classic);
-    saveAttempt(initialState);
-    expect(keys()).toEqual(both);
+    saveAttempt(daily(past));
     saveAttempt(classic);
     vi.setSystemTime(new Date(day));
-    expect(loadAttempt()?.mode).toBe('Classic');
-    saveAttempt(initialState);
-    expect(loadAttempt()?.puzzle.day).toBe(day);
-    expect(keys()).toEqual([attemptsKey, both[1]]);
+    expect(loadAttempts().Daily?.puzzle.day).toBe(past);
+    clearAttempt('Daily');
+    // Another mode does not hold it back.
+    expect(savedModes()).toEqual(['Classic', 'Daily']);
+    expect(loadAttempts().Daily?.puzzle.day).toBe(day);
+    expect(keys()).toEqual([attemptKey('Classic'), attemptKey('Daily'), both[1]]);
     localStorage.setItem('gradient-game.waiting.v1.' + day, '{"id":7}');
-    saveAttempt(initialState);
-    expect(loadAttempt()).toBeNull();
+    clearAttempt('Daily');
+    expect(savedModes()).toEqual(['Classic']);
   } finally {
     vi.useRealTimers();
   }
@@ -235,16 +257,16 @@ test('a waiting Daily under another date is ignored, and a good one is still fou
   try {
     for (const date of [past, next]) {
       saveAttempt(daily(date));
-      const entry = JSON.stringify(JSON.parse(localStorage.getItem(attemptsKey)!).Daily);
+      const entry = localStorage.getItem(attemptKey('Daily'))!;
       localStorage.setItem(key(date === next ? day : past), entry);
-      localStorage.removeItem(attemptsKey);
+      localStorage.removeItem(attemptKey('Daily'));
     }
     vi.setSystemTime(new Date(day));
     const damaged = localStorage.getItem(key(day));
     expect(waitingAttempt(day)).toBeNull();
-    expect(loadAttempt()?.puzzle.day).toBe(past);
-    saveAttempt(initialState);
-    expect(loadAttempt()).toBeNull();
+    expect(loadAttempts().Daily?.puzzle.day).toBe(past);
+    clearAttempt('Daily');
+    expect(loadAttempts()).toEqual({});
     expect(localStorage.getItem(key(day))).toBe(damaged);
   } finally {
     vi.useRealTimers();
@@ -256,16 +278,20 @@ test('nothing replaces an early Daily when it cannot be set aside', () => {
   const setItem = vi.spyOn(Storage.prototype, 'setItem');
   try {
     saveAttempt(daily('2026-12-19'));
-    const saved = localStorage.getItem(attemptsKey);
+    const saved = localStorage.getItem(attemptKey('Daily'));
     vi.setSystemTime(new Date('2026-12-18'));
     setItem.mockImplementation(() => {
       throw new DOMException('full', 'QuotaExceededError');
     });
-    expect(saveAttempt(classic)).toBe(false);
-    expect(loadAttempt()).toBeNull();
-    expect(localStorage.getItem(attemptsKey)).toBe(saved);
+    expect(loadAttempts()).toEqual({});
+    const today = daily('2026-12-18');
+    expect(saveAttempt(today)).toBe(false);
+    // Kept for as long as the tab is open.
+    expect(loadAttempts()).toEqual({ Daily: today });
+    expect(localStorage.getItem(attemptKey('Daily'))).toBe(saved);
   } finally {
     setItem.mockRestore();
+    clearAttempt('Daily');
     vi.useRealTimers();
   }
 });
@@ -321,7 +347,7 @@ test('a solve that cannot be stored keeps the unfinished game', () => {
   });
   try {
     expect(finish(game)).toEqual([[true]]);
-    expect(loadAttempt()).toEqual(game);
+    expect(loadAttempts().Classic).toEqual(game);
   } finally {
     full.mockRestore();
   }

@@ -1,4 +1,4 @@
-import { createAfterglow, type Size } from './afterglow';
+import { createAfterglow } from './afterglow';
 import { hintFor } from './classic';
 import { isSolved, swap } from './puzzle';
 import { isLocked, openingOf, reseed, solutionOf, type Puzzle } from './puzzleId';
@@ -34,20 +34,15 @@ function preview(mode: GameState['mode'], puzzle: Puzzle): GameState {
   };
 }
 
-export const initialState = preview('Classic', createAfterglow(4, 0));
 // The start screen puts the day's own gradient in place of this one.
-const dailyPreview = preview('Daily', createAfterglow(6, 0));
+export const initialState = preview('Daily', createAfterglow(6, 0));
 
 type Action =
   | { type: 'continue'; attempt: GameState }
-  | { type: 'mode'; mode: (typeof modes)[number] }
-  | { type: 'difficulty'; size: Size }
   | { type: 'undo' }
   | { type: 'hint' }
   | { type: 'restart'; today?: string }
   | { type: 'reset' }
-  | { type: 'start'; seed: number }
-  | { type: 'daily'; puzzle: GameState['puzzle'] }
   | { type: 'shuffle'; seed: number }
   | { type: 'drag'; from: number; position: number }
   | { type: 'select'; position: number };
@@ -65,29 +60,11 @@ export function beginAttempt(
 export function gameReducer(state: GameState, action: Action): GameState {
   const { mode, puzzle } = state;
   if (action.type === 'continue') return state.phase === 'preview' ? action.attempt : state;
-  if (action.type === 'mode') {
-    if (state.phase !== 'preview') return state;
-    return action.mode === 'Daily' ? dailyPreview : preview(action.mode, puzzle);
-  }
-  if (action.type === 'difficulty') {
-    if (state.phase !== 'preview' || mode === 'Daily') return state;
-    return preview(mode, createAfterglow(action.size, 0));
-  }
-  // The start screen has no shared mode, so a shared puzzle resets to the default game.
-  if (action.type === 'reset') {
-    if (mode === 'Daily') return dailyPreview;
-    return mode === 'Shared' ? initialState : preview(mode, puzzle);
-  }
+  if (action.type === 'reset') return initialState;
   if (action.type === 'restart')
     return state.phase === 'preview' ? state : beginAttempt(mode, puzzle, action.today);
-  if (action.type === 'daily') {
-    if (mode !== 'Daily' || state.phase !== 'preview') return state;
-    return beginAttempt(mode, action.puzzle);
-  }
-  if (action.type === 'start' || action.type === 'shuffle') {
-    if (mode === 'Daily') return state;
-    if (action.type === 'start' ? state.phase !== 'preview' : state.phase === 'preview')
-      return state;
+  if (action.type === 'shuffle') {
+    if (mode === 'Daily' || state.phase === 'preview') return state;
     const repeated = state.phase === 'won' && action.seed === puzzle.seed;
     return beginAttempt(mode, reseed(puzzle, repeated ? (action.seed + 1) >>> 0 : action.seed));
   }

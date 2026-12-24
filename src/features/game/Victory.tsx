@@ -24,18 +24,18 @@ export function Result({ play }: { play: Play }) {
 }
 
 export default function Victory({ play }: { play: Play }) {
-  const { game, daily, dailyDay, zen, after, fact, moves, target, score, perform } = play;
+  const { game, daily, dailyDay, zen, after, fact, moves, target, score, perform, request } = play;
   const { puzzle, hints, undos } = game;
   return (
     <section aria-label="Completed puzzle" className={styles.finish}>
       {fact && <p>{fact}</p>}
       <div className={styles.controls}>
-        <button className={styles.start} onClick={() => perform('restart')}>
+        <button className={styles.start} onClick={(e) => request('restart', e.currentTarget)}>
           <Icon name="play" />
           Play again
         </button>
         {!daily && (
-          <button onClick={() => perform('shuffle')}>
+          <button onClick={(e) => request('shuffle', e.currentTarget)}>
             <Icon name="shuffle" />
             New puzzle
           </button>

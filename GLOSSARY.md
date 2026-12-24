@@ -22,8 +22,9 @@ The four corners are locked. A puzzle can lock its whole edge instead.
 
 **Attempt** is one run at solving a shuffled board. Start, Shuffle Tiles, New puzzle and Restart
 each begin an attempt with zero **moves** and no **selection**.
+Each mode keeps one unfinished attempt.
 
-**Preview** is the solved board before Start or after Reset. The player
+**Preview** is the solved board of today's **Daily** on the start screen. The player
 can inspect the gradient but cannot move **tiles** or shuffle it.
 
 **Victory** ends an **attempt** when the board matches the **solution**.
@@ -42,7 +43,7 @@ remain visible with the announcement until Reset, **Restart** or New puzzle.
 and **seed**. For example, `v3-5x5-35236fda346627c1c9ffd572-c-42` is Afterglow at Medium.
 
 **Restart** begins a new **attempt** at the same **opening**.
-Reset returns to **preview** instead.
+Reset gives the attempt up and returns to the start screen.
 
 **Zen** is untimed play without scores or visible counters.
 
@@ -52,7 +53,7 @@ On Sundays **preview** shows only the corner colors.
 The UTC date at Start determines the **seed** in YYYYMMDD form.
 For example, 20 December 2026 uses 20261220.
 
-**Classic** is the default untimed game. Its **minimum** is the fewest swaps needed
+**Classic** is the scored untimed game. Its **minimum** is the fewest swaps needed
 to solve the opening. A perfect solve earns 1000 points under the
 [Classic scoring rules](README.md#classic-scoring).
 

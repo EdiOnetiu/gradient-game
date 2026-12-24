@@ -4,7 +4,7 @@ import Confirm from './Confirm';
 import styles from './Game.module.css';
 import Me, { useMe } from './Me';
 import Playing, { Counts } from './Playing';
-import Start, { Resume } from './Start';
+import Start, { Challenge } from './Start';
 import Tools from './Tools';
 import { dimensions, useGame } from './useGame';
 import Victory, { Result } from './Victory';
@@ -33,6 +33,35 @@ export default function Game({ offline }: { offline: string }) {
     shown.current = onMe;
     (!onMe && phase === 'playing' ? firstMovable : heading).current?.focus();
   }, [onMe, phase, firstMovable]);
+
+  const dailyLine = daily && (
+    <p className={styles.goal}>
+      {!play.setup && (challenge ? 'Shared Daily · ' : 'Daily · ')}
+      {entry && `No. ${entry.number} · `}
+      <time dateTime={dailyDay}>{dailyDate.format(Date.parse(dailyDay))} UTC</time> ·{' '}
+      {dimensions(current)}
+      {name && ' · ' + name}
+    </p>
+  );
+  const board = play.noDaily ? (
+    <p className={styles.waiting}>
+      {play.date ? 'No Daily for this date. Check the date on your device.' : 'Checking the date…'}
+    </p>
+  ) : (
+    <Board
+      hint={hint}
+      key={dimensions(current)}
+      puzzle={puzzle}
+      showNumbers={devMode}
+      patterns={options.patterns && !completedDaily}
+      cornersOnly={play.cornersOnly}
+      board={current.board}
+      selected={current.selected}
+      phase={completedDaily ? 'won' : phase}
+      firstMovable={firstMovable}
+      onSelect={play.select}
+    />
+  );
 
   const alert = (saveFailed || settingsFailed) && (
     <p role="alert">
@@ -69,51 +98,32 @@ export default function Game({ offline }: { offline: string }) {
               {title} · {dimensions(current)}
             </p>
           )}
-          {phase === 'preview' && <Resume play={play} />}
-          {daily ? (
-            <p className={styles.goal}>
-              {challenge ? 'Shared Daily' : 'Daily'} · {entry && `No. ${entry.number} · `}
-              <time dateTime={dailyDay}>{dailyDate.format(Date.parse(dailyDay))} UTC</time> ·{' '}
-              {dimensions(current)}
-              {name && ' · ' + name}
-            </p>
-          ) : challenge ? null : phase === 'preview' ? (
-            <p className={styles.goal}>Swap tiles to restore the gradient.</p>
+          {phase === 'preview' && <Challenge play={play} />}
+          {play.setup ? (
+            <Start play={play}>
+              {dailyLine}
+              {board}
+            </Start>
           ) : (
-            <p className={styles.goal}>
-              {zen ? 'Zen · Take your time' : title} · {dimensions(current)}
-            </p>
+            dailyLine ||
+            (!challenge && (
+              <p className={styles.goal}>
+                {zen ? 'Zen · Take your time' : title} · {dimensions(current)}
+              </p>
+            ))
           )}
           {!zen && phase === 'playing' && <Counts play={play} />}
 
-          <div inert={pending !== null} className={styles.layout}>
-            {play.noDaily ? (
-              <p>
-                {play.date
-                  ? 'No Daily for this date. Check the date on your device.'
-                  : 'Checking the date…'}
-              </p>
-            ) : (
-              <Board
-                hint={hint}
-                key={dimensions(current)}
-                puzzle={puzzle}
-                showNumbers={devMode}
-                patterns={options.patterns && !completedDaily}
-                cornersOnly={play.cornersOnly}
-                board={current.board}
-                selected={current.selected}
-                phase={completedDaily ? 'won' : phase}
-                firstMovable={firstMovable}
-                onSelect={play.select}
-              />
-            )}
-
-            <div className={styles.panel}>
-              {phase === 'preview' && <Start play={play} />}
-              {phase === 'playing' && <Playing play={play} />}
+          {!play.setup && (
+            <div inert={pending !== null} className={styles.layout}>
+              {board}
+              {phase === 'playing' && (
+                <div className={styles.panel}>
+                  <Playing play={play} />
+                </div>
+              )}
             </div>
-          </div>
+          )}
           {alert}
           {devMode && (challenge || phase !== 'preview') && (
             <p className={styles.description}>Seed: {puzzle.id}</p>
