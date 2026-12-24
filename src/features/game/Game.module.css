@@ -19,6 +19,8 @@ body {
   container-type: inline-size;
   /* Six 44px targets plus five 4px gaps on Hard. */
   --board: clamp(284px, 100svh - 19.5rem, 36rem);
+  /* The room between the parts of a screen. A low window has less to give. */
+  --gap: clamp(12px, 2.4svh, 24px);
   max-width: var(--board);
   margin: auto;
   padding: clamp(8px, 1.6svh, 24px) 12px max(16px, env(safe-area-inset-bottom));
@@ -44,7 +46,7 @@ body {
   background: url('../../mark.svg') center / contain no-repeat;
 }
 
-/* Beside four icons the name fits on one line from 360px. Below, it wraps next to the mark. */
+/* Beside three icons. On a narrow screen a long name wraps next to the mark. */
 .title:has(+ a) {
   font-size: clamp(1.05rem, 5.5cqi, 2.1rem);
   line-height: 1.2;
@@ -69,9 +71,12 @@ body {
 }
 
 .goal {
-  margin: 4px auto 12px;
+  margin: 0 auto var(--gap);
   color: var(--muted);
   text-wrap: balance;
+}
+.goal:has(+ .count) {
+  margin-bottom: 4px;
 }
 
 .goal time {
@@ -83,7 +88,7 @@ body {
 .layout {
   display: grid;
   justify-items: center;
-  gap: 14px;
+  gap: var(--gap);
 }
 
 .panel {
@@ -91,8 +96,11 @@ body {
   min-width: 0;
 }
 
+.container > header {
+  margin-bottom: var(--gap);
+}
 .container > .controls {
-  margin-block: 12px;
+  margin-block: var(--gap);
 }
 
 .controls button:has(.snapshot) {
@@ -102,7 +110,7 @@ body {
 
 .cards {
   display: grid;
-  gap: 8px;
+  gap: clamp(8px, 1.5svh, 16px);
 }
 .cards section {
   min-width: 0;
@@ -124,8 +132,8 @@ body {
 }
 .row .difficulty {
   grid-column: 1 / -1;
-  grid-template-columns: repeat(auto-fit, minmax(2.75rem, 1fr));
-  gap: 2px;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 4px;
   padding: 0;
   position: relative;
 }
@@ -138,14 +146,21 @@ body {
   font-size: 0.9375rem;
   white-space: pre;
 }
+/* On a phone six sizes need two lines. */
+@container (max-width: 26rem) {
+  .row .difficulty {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
 .daily {
   background: var(--panel);
   border-radius: 16px;
-  padding: 12px;
+  padding: clamp(12px, 1.8svh, 16px);
 }
+/* On a low window the board makes room, so that the other cards stay in view. */
 .daily > :is(.waiting, [role='grid']) {
   width: 100%;
-  max-width: 68%;
+  max-width: clamp(11rem, 100svh - 34rem, 68%);
   margin-inline: auto;
 }
 /* Sundays and a solved Daily say more, so the board makes room for Classic and Zen. */
@@ -153,11 +168,11 @@ body {
   max-width: 56%;
 }
 .daily > [data-solved='true'] {
-  max-width: 38%;
+  max-width: clamp(5rem, 100svh - 37rem, 38%);
 }
 .daily > .controls {
   grid-auto-rows: auto;
-  margin-top: 12px;
+  margin-top: 16px;
 }
 .cards .controls button:not(.start, .quiet) {
   background: var(--paper);
@@ -178,7 +193,7 @@ body {
   gap: 12px;
   background: var(--panel);
   border-radius: 16px;
-  padding: 8px 12px;
+  padding: clamp(8px, 1.5svh, 12px) clamp(12px, 1.8svh, 16px);
   text-align: left;
 }
 .row {
@@ -332,14 +347,40 @@ body {
   color: var(--ink);
   font-weight: 600;
 }
+.group {
+  margin-top: 28px;
+}
+.group > div {
+  background: var(--panel);
+  border-radius: 14px;
+  padding: 4px 16px;
+}
+.group > div > a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 48px;
+  color: inherit;
+  text-decoration: none;
+}
+.group > div > a:hover {
+  text-decoration: underline;
+}
+.sheet .group :is(select, [role='switch']:not(:checked)) {
+  background: var(--paper);
+}
+.group .controls {
+  margin-block: 14px;
+}
+.sheet .group .controls button:enabled:not(:hover) {
+  background: var(--paper);
+}
 .sheet .controls + details {
   margin-top: 12px;
 }
 .sheet h3 {
-  font-size: 0.875rem;
-  letter-spacing: 0.04em;
-  margin: 20px 0 6px;
-  color: var(--muted);
+  font-size: 1.0625rem;
+  margin: 0 0 8px;
 }
 .sheet label {
   display: flex;
@@ -552,27 +593,21 @@ body {
 
 .description,
 .count {
-  margin: var(--space) auto;
+  margin: var(--gap) auto;
   color: var(--muted);
   max-width: 56ch;
   text-wrap: balance;
 }
 
 .count {
-  display: grid;
-  grid-template-columns: repeat(4, auto);
+  display: flex;
+  flex-wrap: wrap;
   justify-content: center;
-  gap: 4px 16px;
+  gap: 0 16px;
+  font-size: 1.125rem;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   color: var(--ink);
-}
-
-@container (max-width: 26rem) {
-  .count {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    max-width: 21rem;
-  }
 }
 
 .container [role='status'] {
@@ -584,7 +619,7 @@ body {
   display: grid;
   justify-items: center;
   gap: 4px;
-  margin: 12px auto 0;
+  margin: var(--gap) auto 0;
   scroll-margin-block: 12px;
   font-variant-numeric: tabular-nums;
 }
@@ -664,14 +699,52 @@ body {
   font-weight: 600;
 }
 .finish .controls {
-  margin: 12px auto;
+  margin: var(--gap) auto;
 }
 .finish .controls,
 .confirm .controls {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, max(11rem, 45%)), 1fr));
 }
-.finish .controls button:last-child:nth-child(odd) {
-  grid-column: 1 / -1;
+/* One row of small buttons with a word below each icon. Large text makes more rows. */
+.actions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(3.4rem, 1fr));
+  gap: 4px;
+  max-width: 26rem;
+  margin: 0 auto;
+}
+.actions button {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 4px;
+  min-width: 0;
+  padding: 4px 0;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.actions svg {
+  box-sizing: border-box;
+  width: 48px;
+  height: 48px;
+  padding: 13px;
+  border: 1px solid var(--edge);
+  border-radius: 12px;
+  background: var(--panel);
+}
+.actions button:hover svg {
+  background-color: var(--accent);
+  color: var(--on-accent);
+}
+.actions button:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 1px;
 }
 .finish textarea {
   width: 100%;
@@ -705,7 +778,7 @@ body {
   border-radius: 16px;
 }
 
-.finish .difficulty {
+.sheet .difficulty {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
   margin-top: 12px;
 }

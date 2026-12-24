@@ -209,7 +209,7 @@ test('one board tab stop, positional keyboard play and reset focus', async ({ pa
   const key = (value: string) => page.keyboard.press(value);
   // Whether Tab reaches a link depends on the system in WebKit, so begin on it.
   await page.getByRole('link', { name: 'Me' }).focus();
-  for (const name of [/Theme:/, 'Settings', 'Help']) {
+  for (const name of ['Settings', 'Help']) {
     await key('Tab');
     await expect(page.getByRole('button', { name })).toBeFocused();
   }
@@ -367,13 +367,15 @@ for (const [mode, level, size] of [
     const reset = page.getByRole('button', { name: 'Back to start' });
     const fresh = page.getByRole('button', { name: 'New gradient' });
     await expect(fresh).toHaveCount(mode === 'Zen' ? 1 : 0);
-    const widths = await page
-      .getByRole('region', { name: 'Completed puzzle' })
-      .getByRole('button')
-      .evaluateAll((nodes) => nodes.map((node) => node.getBoundingClientRect().width));
-    expect(Math.abs(widths[0]! - widths[1]!)).toBeLessThan(1);
-    const shareIndex = mode === 'Daily' ? 2 : 3;
-    expect(Math.abs(widths[shareIndex]! - widths[shareIndex + 1]!)).toBeLessThan(1);
+    // One main button over the width, then a row of small ones.
+    const buttons = page.getByRole('region', { name: 'Completed puzzle' }).getByRole('button');
+    const boxes = await buttons.evaluateAll((nodes) =>
+      nodes.map((node) => node.getBoundingClientRect().toJSON() as DOMRect),
+    );
+    const row = boxes.slice(1, mode === 'Daily' ? 5 : 6);
+    expect(new Set(row.map(({ y }) => Math.round(y))).size).toBe(1);
+    expect(Math.min(...row.map(({ width }) => width))).toBeGreaterThanOrEqual(44);
+    expect(boxes[0]!.width).toBeGreaterThan(4 * row[0]!.width);
     if (hasTouch) await reset.tap();
     else {
       await key('Tab');
@@ -381,12 +383,12 @@ for (const [mode, level, size] of [
         await expect(page.getByRole('button', { name: 'Next level' })).toBeFocused();
         await key('Tab');
       }
-      await expect(page.getByText('Play again', { exact: true })).toBeFocused();
-      await key('Tab');
       if (mode === 'Zen') {
         await expect(fresh).toBeFocused();
         await key('Tab');
       }
+      await expect(page.getByRole('button', { name: 'Play again' })).toBeFocused();
+      await key('Tab');
       await expect(reset).toBeFocused();
       await key('Enter');
     }
@@ -649,11 +651,11 @@ test('a 4×6 link shows its own colors and can be solved by keyboard and downloa
   await expect(page.getByRole('status')).toContainText('Score: 333/1000');
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   const file = page.waitForEvent('download');
-  await page.getByRole('button', { name: 'Download PNG' }).press('Enter');
+  await page.getByRole('button', { name: 'Save as PNG' }).press('Enter');
   const download = await file;
   expect(download.suggestedFilename()).toBe('gradient-v3-4x6-1f3f9a8a5ae018b0c8becfff-c-107.png');
   const size = await page
-    .getByRole('button', { name: 'Download PNG' })
+    .getByRole('button', { name: 'Save as PNG' })
     .evaluate(async (button: HTMLButtonElement) => {
       const image = new Image();
       HTMLAnchorElement.prototype.click = function () {
@@ -863,6 +865,7 @@ test('download solved colors as a square PNG and copy a scored result', async ({
     await pair.first().click();
     await pair.last().click();
   }
+  await page.getByRole('button', { name: 'Share', exact: true }).click();
   await page.getByText('Share result').click();
   await expect(grid).toHaveCSS('gap', '0px');
   await expect(tile).toHaveCSS('border-radius', '0px');
@@ -1316,10 +1319,9 @@ test('theme, pattern and motion preferences survive reload and Help returns focu
   await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'no-preference' });
   await page.goto('./');
   const button = (name: string) => page.getByRole('button', { name, exact: true });
-  await button('Theme: system. Switch to light').click();
-  await button('Theme: light. Switch to dark').click();
-  await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(33, 30, 53)');
   await button('Settings').click();
+  await page.getByLabel('Theme').selectOption('dark');
+  await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(33, 30, 53)');
   await page.getByLabel('Reduce motion').check();
   await page.getByText('How to read a tile').click();
   const lesson = page.locator('details[open]');
@@ -1330,7 +1332,7 @@ test('theme, pattern and motion preferences survive reload and Help returns focu
   await page.keyboard.press('Space');
   await expect(patterns).toBeChecked();
   await page.reload();
-  await expect(button('Theme: dark. Switch to system')).toBeVisible();
+  await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(33, 30, 53)');
   await expect(page.getByRole('grid').getByRole('button').first()).toHaveAccessibleName(
     /1 dot, 1 bar/,
   );
@@ -1379,7 +1381,7 @@ test('progress moves through a file, and a reset asks first', async ({ page }) =
   await expect(page.getByText(/Nothing was changed/)).toBeVisible();
   await input.setInputFiles(file);
   await expect(page.getByText('Done. This file has no new solves.')).toBeVisible();
-  await page.getByRole('link', { name: 'Your profile' }).click();
+  await page.getByRole('link', { name: 'Name and picture' }).click();
   await expect(page.getByRole('heading', { name: '<i>Mia</i>' })).toBeVisible();
 });
 

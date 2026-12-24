@@ -3,7 +3,7 @@ import { Snapshot } from './Artwork';
 import { chapterOf, levelOf, openLevel } from './levels';
 import { createAfterglow } from './engine/afterglow';
 import { isSunday } from './engine/daily';
-import { sizes, type Size } from './engine/generate';
+import { sizes, type Choice } from './engine/generate';
 import { openingOf, solutionOf } from './engine/puzzleId';
 import styles from './Game.module.css';
 import Icon from './Icon';
@@ -13,12 +13,13 @@ import Week, { Repair } from './Week';
 
 type Mode = Play['mode'];
 
-const levels: Record<Size, string> = {
+const levels: Record<Choice, string> = {
   '4x4': 'Easy',
   '4x6': 'Medium',
   '5x5': 'Medium',
   '6x6': 'Hard',
   '7x7': 'Hard',
+  any: 'Random',
 };
 
 function Continue({
@@ -81,7 +82,11 @@ function Row({ play, mode }: { play: Play; mode: 'Classic' | 'Zen' | 'Shared' })
   const [last] = summary.solves
     .filter((solve) => solve.mode === mode && !classic)
     .sort((a, b) => b.at - a.at);
-  const target = game?.puzzle ?? open?.puzzle ?? last?.puzzle ?? createAfterglow(freeSize, 0);
+  const target =
+    game?.puzzle ??
+    open?.puzzle ??
+    last?.puzzle ??
+    createAfterglow(freeSize === 'any' ? '4x4' : freeSize, 0);
   const board = game?.board ?? (open ? openingOf(target) : solutionOf(target));
   const about = level
     ? `${chapterOf(level).name} · ${level.number} of ${chapterOf(level).levels.length}`
@@ -138,7 +143,7 @@ function Row({ play, mode }: { play: Play; mode: 'Classic' | 'Zen' | 'Shared' })
       {mode === 'Zen' && (
         <fieldset className={styles.difficulty}>
           <legend>Size for a new Zen game</legend>
-          {sizes.map((size) => (
+          {([...sizes, 'any'] as const).map((size) => (
             <label key={size}>
               <input
                 type="radio"
@@ -147,7 +152,7 @@ function Row({ play, mode }: { play: Play; mode: 'Classic' | 'Zen' | 'Shared' })
                 onChange={() => chooseSize(size)}
               />
               <span>
-                {size.replace('x', '×')} <small>{levels[size]}</small>
+                {size === 'any' ? 'Any' : size.replace('x', '×')} <small>{levels[size]}</small>
               </span>
             </label>
           ))}

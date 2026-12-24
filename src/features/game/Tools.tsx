@@ -1,4 +1,4 @@
-import { useRef, type RefObject } from 'react';
+import { useRef, type ReactNode, type RefObject } from 'react';
 import Icon from './Icon';
 import { Marks } from './Board';
 import styles from './Game.module.css';
@@ -8,6 +8,15 @@ import Transfer from './Transfer';
 import type { preferences } from './progress';
 
 type Options = ReturnType<typeof preferences>;
+function Group({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className={styles.group}>
+      <h3>{title}</h3>
+      <div>{children}</div>
+    </section>
+  );
+}
+
 export default function Tools({
   options,
   change,
@@ -30,8 +39,6 @@ export default function Tools({
   const settings = useRef<HTMLDialogElement>(null);
   const help = useRef<HTMLDialogElement>(null);
   const { theme, patterns, reduced } = options;
-  const next = theme === 'system' ? 'light' : theme === 'light' ? 'dark' : 'system';
-  const label = 'Theme: ' + theme + '. Switch to ' + next;
   return (
     <>
       <header className={styles.bar}>
@@ -53,9 +60,6 @@ export default function Tools({
         >
           <Picture corners={corners} />
         </a>
-        <button aria-label={label} title={label} onClick={() => change({ theme: next })}>
-          <Icon name={theme === 'system' ? 'device' : theme === 'light' ? 'sun' : 'moon'} />
-        </button>
         <button
           aria-label="Settings"
           title="Settings"
@@ -68,62 +72,67 @@ export default function Tools({
         </button>
       </header>
       <Sheet title="Settings" dialog={settings}>
-        <p>
+        <Group title="You">
           <a href="#me" onClick={() => settings.current?.close()}>
-            Your profile
+            Name and picture
+            <Icon name="forward" />
           </a>
-        </p>
-        <h3>Appearance</h3>
-        <label>
-          Theme{' '}
-          <span className={styles.select}>
-            <select
-              value={theme}
-              onChange={(e) => change({ theme: e.target.value as Options['theme'] })}
-            >
-              <option value="system">System</option>
-              <option value="light">Light</option>
-              <option value="dark">Dark</option>
-            </select>
-            <Icon name="down" />
-          </span>
-        </label>
-        <label>
-          Reduce motion
-          <input
-            type="checkbox"
-            role="switch"
-            checked={reduced}
-            onChange={(e) => change({ reduced: e.target.checked })}
-          />
-        </label>
-        <h3>Board</h3>
-        <label>
-          Show tile patterns
-          <input
-            type="checkbox"
-            role="switch"
-            checked={patterns}
-            onChange={(e) => change({ patterns: e.target.checked })}
-          />
-        </label>
-        <p>Dots count columns from the left. Bars count rows from the top.</p>
-        <details>
-          <summary>How to read a tile</summary>
-          <div className={styles.lesson} aria-hidden="true">
-            <Marks dots={2} bars={3} />
-            <div>
-              {Array.from({ length: 16 }, (_, i) => (
-                <span key={i}>{i === 9 && <Marks dots={2} bars={3} />}</span>
-              ))}
+        </Group>
+        <Group title="Look">
+          <label>
+            Theme{' '}
+            <span className={styles.select}>
+              <select
+                value={theme}
+                onChange={(e) => change({ theme: e.target.value as Options['theme'] })}
+              >
+                <option value="system">System</option>
+                <option value="light">Light</option>
+                <option value="dark">Dark</option>
+              </select>
+              <Icon name="down" />
+            </span>
+          </label>
+          <label>
+            Reduce motion
+            <input
+              type="checkbox"
+              role="switch"
+              checked={reduced}
+              onChange={(e) => change({ reduced: e.target.checked })}
+            />
+          </label>
+        </Group>
+        <Group title="Help with colors">
+          <label>
+            Show tile patterns
+            <input
+              type="checkbox"
+              role="switch"
+              checked={patterns}
+              onChange={(e) => change({ patterns: e.target.checked })}
+            />
+          </label>
+          <p>Dots count columns from the left. Bars count rows from the top.</p>
+          <details>
+            <summary>How to read a tile</summary>
+            <div className={styles.lesson} aria-hidden="true">
+              <Marks dots={2} bars={3} />
+              <div>
+                {Array.from({ length: 16 }, (_, i) => (
+                  <span key={i}>{i === 9 && <Marks dots={2} bars={3} />}</span>
+                ))}
+              </div>
             </div>
-          </div>
-          <p>Two dots and three bars belong in column 2, row 3. Count from the top left.</p>
-        </details>
-        <h3>On this device</h3>
-        <p aria-live="polite">{offline || 'Checking offline availability…'}</p>
-        <h3>Your progress</h3>
-        <Transfer refresh={refresh} />
+            <p>Two dots and three bars belong in column 2, row 3. Count from the top left.</p>
+          </details>
+        </Group>
+        <Group title="Your progress">
+          <Transfer refresh={refresh} />
+        </Group>
+        <Group title="On this device">
+          <p aria-live="polite">{offline || 'Checking offline availability…'}</p>
+        </Group>
       </Sheet>
       <Sheet title="How to play" dialog={help}>
         <p>
@@ -168,15 +177,17 @@ export default function Tools({
               Solve a level to open the next one. Use fewer swaps to score up to 1,000 points.
             </dd>
             <dt>Zen</dt>
-            <dd>Play at your own pace without a score or move counter.</dd>
+            <dd>
+              Play at your own pace without a score or move counter. Any brings a surprise size.
+            </dd>
           </dl>
         </details>
         {!zen && (
           <details>
             <summary>How scoring works</summary>
             <p>
-              Use the minimum number of swaps for 1000 points. Each hint costs two extra swaps.
-              Undone moves still count.
+              Fewer swaps bring more points, up to 1,000. Each hint costs two extra swaps. Undone
+              moves still count.
             </p>
           </details>
         )}

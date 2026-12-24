@@ -50,7 +50,7 @@ test('start, swap two movable tiles, and leave without losing the game', async (
   await user.click(tiles[2]!);
   expect(colors().slice(1, 3)).toEqual([shuffled[2], shuffled[1]]);
   expect(screen.getByText('Total moves: 1')).toBeInTheDocument();
-  await user.click(screen.getByText('Back to start'));
+  await user.click(find('Back to start'));
   expect(screen.queryByRole('dialog')).toBeNull();
   expect(find('Continue Classic level 1')).toHaveFocus();
 });
@@ -131,7 +131,7 @@ test.each(['solve', 'Play again', 'Next level', 'Back to start', 'Restart'])(
       }
       expect(saved()).toBe(other);
     }
-    if (action !== 'solve') fireEvent.click(screen.getByText(action));
+    if (action !== 'solve') fireEvent.click(find(action));
     if (action !== 'solve' && action !== 'Back to start') {
       expect(screen.getByRole('dialog')).toHaveTextContent('Replace your saved Classic game?');
       fireEvent.click(screen.getByText('Cancel'));
@@ -231,10 +231,10 @@ test('solving announces the final count, records each victory once and stays ins
     expect(colors()).toEqual(target);
     expect(screen.queryByText('Shuffle Tiles')).not.toBeInTheDocument();
     if (attempt === 0) {
-      fireEvent.click(screen.getByText('Play again'));
+      fireEvent.click(find('Play again'));
       continue;
     }
-    fireEvent.click(screen.getByText('Back to start'));
+    fireEvent.click(find('Back to start'));
     expect(status).toHaveTextContent('Back to the start screen.');
   }
 });
@@ -461,7 +461,7 @@ test('development numbers follow tiles through swaps and Undo', () => {
     random.mockReturnValue(0.5);
     fireEvent.click(screen.getByText('Shuffle Tiles'));
     expect(screen.getByText('Seed: v3-6x6-71eb726bbcff538b39254bb6-c-2147483648')).toBeVisible();
-    fireEvent.click(screen.getByText('Back to start'));
+    fireEvent.click(find('Back to start'));
     expect(screen.queryByText(/^Seed:/)).toBeNull();
   } finally {
     random.mockRestore();
@@ -522,7 +522,7 @@ test('Daily preview rolls over at midnight UTC without a reload', () => {
     render(<App />);
     const { tiles, target } = begin('Daily');
     solve(tiles, target);
-    fireEvent.click(screen.getByText('Back to start'));
+    fireEvent.click(find('Back to start'));
     expect(screen.getByText('Completed today')).toBeVisible();
     expect(screen.getByText('31 December')).toHaveAttribute('datetime', '2026-12-31');
     act(() => {
@@ -930,7 +930,7 @@ test.each(['victory', 'start'])('a repair in another tab updates the open %s scr
     render(<App />);
     const { tiles, target } = begin('Daily');
     solve(tiles, target);
-    if (view === 'start') fireEvent.click(screen.getByText('Back to start'));
+    if (view === 'start') fireEvent.click(find('Back to start'));
     const status = screen.getByRole('status').textContent;
     const before = Object.keys(localStorage);
     recordDaily('2026-12-22', '2026-12-23');
@@ -978,7 +978,7 @@ test('a future Daily opened offline cannot be started or continued once the site
         fireEvent.click(screen.getByText('Hint'));
         for (const tile of container.querySelectorAll('[data-hinted=true]')) fireEvent.click(tile);
       }
-      if (stage === 'won') expect(screen.getByText('Play again')).toBeVisible();
+      if (stage === 'won') expect(find('Play again')).toBeVisible();
       if (stage === 'saved') {
         unmount();
         localStorage.setItem(attemptKey('Daily'), unfinished);
@@ -1156,18 +1156,18 @@ test('Daily remains playable when browser storage is blocked', () => {
     // Leaving keeps the game for as long as the tab is open, also after playing another mode.
     fireEvent.click(tiles[1]!);
     fireEvent.click(tiles[2]!);
-    fireEvent.click(screen.getByText('Back to start'));
+    fireEvent.click(find('Back to start'));
     fireEvent.click(find('Start Zen'));
-    fireEvent.click(screen.getByText('Back to start'));
+    fireEvent.click(find('Back to start'));
     fireEvent.click(find(/Continue Daily/));
     expect(screen.getByText('Total moves: 1')).toBeVisible();
     fireEvent.click(screen.getByText('Undo'));
     solve(boardTiles(), target);
     expect(screen.getByRole('status')).toHaveTextContent('Solved in');
     expect(screen.queryByText('Daily best')).toBeNull();
-    fireEvent.click(screen.getByText('Play again'));
+    fireEvent.click(find('Play again'));
     expect(screen.queryByRole('dialog')).toBeNull();
-    fireEvent.click(screen.getByText('Back to start'));
+    fireEvent.click(find('Back to start'));
   } finally {
     storage.mockRestore();
   }
@@ -1436,5 +1436,23 @@ test('native sharing respects cancellation and falls back to copying an unscored
     expect(writeText.mock.calls[0]?.[0]).not.toMatch(/moves|hints|undos|score/i);
   } finally {
     vi.unstubAllGlobals();
+  }
+});
+
+test('Any starts Zen in a random size, also after a win', () => {
+  const random = vi.spyOn(Math, 'random').mockReturnValue(0);
+  try {
+    render(<App />);
+    fireEvent.click(screen.getByRole('radio', { name: /^Any/ }));
+    expect(localStorage.getItem('gradient-game.size.v3')).toBe('"any"');
+    const { tiles, target } = begin('Zen');
+    expect(tiles).toHaveLength(16);
+    solve(tiles, target);
+    // The third of five sizes.
+    random.mockReturnValue(2 / 2 ** 32);
+    fireEvent.click(find('New gradient'));
+    expect(boardTiles()).toHaveLength(25);
+  } finally {
+    random.mockRestore();
   }
 });

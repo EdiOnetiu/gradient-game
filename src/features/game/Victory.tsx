@@ -28,7 +28,7 @@ export function Result({ play }: { play: Play }) {
 }
 
 export default function Victory({ play }: { play: Play }) {
-  const { game, daily, dailyDay, zen, after, fact, moves, target, score, perform, request } = play;
+  const { game, daily, dailyDay, zen, after, fact, moves, score, perform, request } = play;
   const { puzzle, hints, undos } = game;
   const classic = play.mode === 'Classic';
   const level = classic ? levelOf(puzzle.id) : undefined;
@@ -56,7 +56,12 @@ export default function Victory({ play }: { play: Play }) {
         </>
       )}
       <div className={styles.controls}>
-        {next ? (
+        {zen ? (
+          <button className={styles.start} onClick={(e) => request('start', e.currentTarget)}>
+            <Icon name="play" />
+            New gradient
+          </button>
+        ) : next ? (
           <button
             className={styles.start}
             onClick={(e) => request('start', e.currentTarget, 'Classic', next.puzzle)}
@@ -64,31 +69,35 @@ export default function Victory({ play }: { play: Play }) {
             <Icon name="play" />
             Next level
           </button>
+        ) : classic ? (
+          <a className={styles.start} href="#classic">
+            See all levels
+          </a>
         ) : (
-          classic && (
-            <a className={styles.start} href="#classic">
-              See all levels
-            </a>
-          )
-        )}
-        <button
-          className={classic ? undefined : styles.start}
-          onClick={(e) => request('restart', e.currentTarget)}
-        >
-          <Icon name={classic ? 'restart' : 'play'} />
-          Play again
-        </button>
-        {!daily && !classic && (
-          <button onClick={(e) => request(zen ? 'start' : 'shuffle', e.currentTarget)}>
-            <Icon name="shuffle" />
-            {zen ? 'New gradient' : 'New puzzle'}
+          <button className={styles.start} onClick={(e) => request('restart', e.currentTarget)}>
+            <Icon name="play" />
+            Play again
           </button>
         )}
-        <button onClick={() => perform('leave')}>
-          <Icon name="home" />
-          Back to start
-        </button>
       </div>
+      <Share game={game} score={score} favorite={<Favorite play={play} id={puzzle.id} short />}>
+        {(zen || classic) && (
+          <button aria-label="Play again" onClick={(e) => request('restart', e.currentTarget)}>
+            <Icon name="restart" />
+            Again
+          </button>
+        )}
+        {play.mode === 'Shared' && (
+          <button aria-label="Shuffle again" onClick={(e) => request('shuffle', e.currentTarget)}>
+            <Icon name="shuffle" />
+            Shuffle
+          </button>
+        )}
+        <button aria-label="Back to start" onClick={() => perform('leave')}>
+          <Icon name="home" />
+          Start
+        </button>
+      </Share>
       <Earned badges={play.earned} />
       {daily && after.solved.has(dailyDay) && (
         <>
@@ -104,18 +113,12 @@ export default function Victory({ play }: { play: Play }) {
         <details>
           <summary>Score breakdown</summary>
           <p>
-            Minimum: {target} · Moves: {moves} · Hints: {hints} · Undos: {undos}
-          </p>
-          <p>
             {moves} moves + {hints * 2} hint cost + {undos} undone = {moves + hints * 2 + undos}{' '}
             counted swaps.
           </p>
-          <p>
-            {target} ÷ {moves + hints * 2 + undos} × 1000 = {score} points, rounded.
-          </p>
+          <p>Fewer counted swaps bring more points, up to 1,000.</p>
         </details>
       )}
-      <Share game={game} score={score} favorite={<Favorite play={play} id={puzzle.id} />} />
     </section>
   );
 }

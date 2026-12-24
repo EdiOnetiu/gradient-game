@@ -5,12 +5,11 @@ import { Sheet } from './Sheet';
 import type { Play } from './useGame';
 
 export function Counts({ play }: { play: Play }) {
-  const { moves, target, game } = play;
+  const { moves, game } = play;
   const { hints, undos } = game;
   return (
     <p className={styles.count}>
-      <span>Total moves: {moves}</span> <span>Minimum: {target}</span>
-      <span>Hints: {hints}</span> <span>Undos: {undos}</span>
+      <span>Total moves: {moves}</span> <span>Hints: {hints}</span> <span>Undos: {undos}</span>
     </p>
   );
 }

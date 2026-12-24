@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { birthdayName, birthdayPuzzle, daysIn } from './birthdays';
+import { birthdayName, birthdayOf, birthdayPuzzle, daysIn } from './birthdays';
 import { openingOf } from './engine/puzzleId';
 import styles from './Game.module.css';
 import { Framed } from './Thumb';
@@ -15,7 +15,7 @@ export default function Birthday({ play }: { play: Play }) {
   const [chosen, setDay] = useState(Number(today.slice(8)));
   const day = Math.min(chosen, daysIn(month));
   const puzzle = birthdayPuzzle(month, day);
-  const done = gallery.some((piece) => piece.puzzle.id === puzzle.id);
+  const done = gallery.some((piece) => birthdayOf(piece.puzzle.id) === birthdayOf(puzzle.id));
   return (
     <section aria-label="Birthday gradient">
       <div className={styles.part}>
