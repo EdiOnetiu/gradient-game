@@ -30,8 +30,13 @@ export default function Week({ summary }: { summary: Summary }) {
   return (
     <section aria-label="Your week">
       <p id="completion" className={styles.completion}>
-        {done && 'Completed today'} <small>Streak: {streak}</small>{' '}
-        {done && <small>Best: {best[done.id]}</small>}
+        {done && (
+          <>
+            Completed today
+            <br />
+          </>
+        )}
+        <small>Streak: {streak}</small> {done && <small>Best: {best[done.id]}</small>}
       </p>
       <ol className={styles.week}>
         {weekOf(today).map((day) => {

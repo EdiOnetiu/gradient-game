@@ -315,7 +315,8 @@ for (const [mode, level, size] of [
     const tiles = page.getByRole('grid').getByRole('button');
     const colors = () =>
       tiles.evaluateAll((nodes) => nodes.map((node) => getComputedStyle(node).backgroundColor));
-    if (mode === 'Daily') await expect(page.getByText('21 December 2026 UTC')).toBeVisible();
+    if (mode === 'Daily')
+      await expect(page.getByText('21 December', { exact: true })).toBeVisible();
     const choice = page.getByRole('radio', { name: new RegExp(level) });
     if (mode === 'Zen') await choice.check();
     await page.setViewportSize(
@@ -1123,6 +1124,59 @@ test('the first chapter can be played from the first level into the next chapter
   await expect(page.getByText('You finished Soft Light.')).toBeVisible();
   await page.getByRole('button', { name: 'Next level' }).click();
   await expect(page.getByText('Level 1 · ' + chapters[1]!.levels[0]!.name)).toBeVisible();
+});
+
+test('the star of a narrow level sits on its picture', async ({ page }) => {
+  await page.goto('./');
+  const levels = chapters[0]!.levels.slice(0, 12);
+  await store(
+    page,
+    levels.map(({ id }, i) => perfectSolve(id, i)),
+  );
+  await page.goto('./#classic');
+  await page.reload();
+  const narrow = levels.find(({ id }) => id.includes('-4x6-'))!;
+  const level = page.getByRole('button', { name: narrow.name });
+  const picture = (await level.locator('canvas').boundingBox())!;
+  const star = (await level.locator('svg').boundingBox())!;
+  expect(picture.width / picture.height).toBeCloseTo(4 / 6, 1);
+  expect(star.x + star.width).toBeLessThan(picture.x + picture.width);
+  expect(star.x).toBeGreaterThan(picture.x);
+  expect(star.y).toBeGreaterThan(picture.y);
+});
+
+test('the gradients of a streak fill their place on Me', async ({ page }) => {
+  await page.goto('./');
+  await page.evaluate(() =>
+    localStorage.setItem('gradient-game.seen.v1', JSON.stringify({ gradients: [7, 30, 100] })),
+  );
+  await page.goto('./#me');
+  await page.reload();
+  const pictures = page.getByRole('region', { name: 'Streak' }).locator('canvas');
+  await expect(pictures).toHaveCount(3);
+  for (const picture of await pictures.all())
+    expect((await picture.boundingBox())!.width).toBeGreaterThan(80);
+});
+
+test('the link above a page leads back to the place on Me', async ({ page }) => {
+  await page.goto('./#me');
+  const all = page.getByRole('link', { name: /^See all .* badges/ });
+  await all.scrollIntoViewIfNeeded();
+  const place = await page.evaluate(() => scrollY);
+  await all.click();
+  const back = page.getByRole('link', { name: 'Back to Me' });
+  expect(Math.round((await back.boundingBox())!.height)).toBeGreaterThanOrEqual(44);
+  await back.click();
+  await expect(page).toHaveURL(/#me$/);
+  await expect.poll(() => page.evaluate(() => scrollY)).toBe(place);
+  // Opened by its address there is no step back to take.
+  await page.goto('./#me/stats');
+  await page.reload();
+  await page.getByRole('link', { name: 'Back to Me' }).click();
+  await expect(page).toHaveURL(/#me$/);
+  await page.goto('./#classic');
+  await page.getByRole('link', { name: 'Back to Start' }).click();
+  await expect(page.getByRole('button', { name: 'Start Daily' })).toBeVisible();
 });
 
 test('the last level ends without a dead button', async ({ page }) => {

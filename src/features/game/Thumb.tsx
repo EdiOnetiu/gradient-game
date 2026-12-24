@@ -1,3 +1,5 @@
+import type { ReactNode } from 'react';
+import styles from './Game.module.css';
 import type { Puzzle } from './engine/puzzleId';
 
 // One pixel per tile, scaled up by CSS.
@@ -30,5 +32,19 @@ export function Thumb({
       height={height}
       aria-hidden="true"
     />
+  );
+}
+
+// A Thumb in a square place. Its box is the drawn picture, so children sit on that.
+export function Framed({
+  children,
+  ...picture
+}: Parameters<typeof Thumb>[0] & { children?: ReactNode }) {
+  const { width, height } = picture.puzzle;
+  return (
+    <span className={styles.framed} style={{ width: (100 * width) / height + '%' }}>
+      <Thumb {...picture} />
+      {children}
+    </span>
   );
 }

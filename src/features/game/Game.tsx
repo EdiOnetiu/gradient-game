@@ -13,6 +13,11 @@ import { dimensions, useGame } from './useGame';
 import Victory, { Result } from './Victory';
 
 const dailyDate = new Intl.DateTimeFormat('en-GB', { dateStyle: 'long', timeZone: 'UTC' });
+const shortDate = new Intl.DateTimeFormat('en-GB', {
+  day: 'numeric',
+  month: 'long',
+  timeZone: 'UTC',
+});
 
 export default function Game({ offline }: { offline: string }) {
   const devMode = import.meta.env.DEV && new URLSearchParams(location.search).get('dev') === '1';
@@ -42,9 +47,14 @@ export default function Game({ offline }: { offline: string }) {
     <p className={styles.goal}>
       {!play.setup && (challenge ? 'Shared Daily · ' : 'Daily · ')}
       {entry && `No. ${entry.number} · `}
-      <time dateTime={dailyDay}>{dailyDate.format(Date.parse(dailyDay))} UTC</time> ·{' '}
-      {dimensions(current)}
-      {name && ' · ' + name}
+      <time dateTime={dailyDay}>
+        {play.setup
+          ? shortDate.format(Date.parse(dailyDay))
+          : dailyDate.format(Date.parse(dailyDay)) + ' UTC'}
+      </time>{' '}
+      · {dimensions(current)}
+      {name && (play.setup ? <br /> : ' · ')}
+      {name}
     </p>
   );
   const board = play.noDaily ? (
@@ -147,7 +157,13 @@ export default function Game({ offline }: { offline: string }) {
             ref={status}
             role="status"
             aria-atomic="true"
-            className={phase === 'won' ? styles.victory : styles.description}
+            className={
+              phase === 'won'
+                ? styles.victory
+                : !hint && play.message.endsWith(' started.')
+                  ? styles.spoken // The board shows it.
+                  : styles.description
+            }
           >
             {phase === 'won' ? <Result play={play} /> : play.message}
             {hint && ` Swap ${coordinates(hint[0])} with ${coordinates(hint[1])}. `}

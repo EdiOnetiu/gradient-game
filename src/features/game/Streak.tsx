@@ -3,7 +3,7 @@ import { Snapshot } from './Artwork';
 import { openingOf, solutionOf } from './engine/puzzleId';
 import styles from './Game.module.css';
 import { saveSeen, savedSeen, type records } from './progress';
-import { Thumb } from './Thumb';
+import { Framed } from './Thumb';
 
 type Summary = ReturnType<typeof records>;
 
@@ -72,7 +72,7 @@ export default function Streak({ summary }: { summary: Summary }) {
             return (
               <li key={puzzle.id}>
                 <a href={(done ? '#me/' : '?puzzle=') + puzzle.id}>
-                  <Thumb puzzle={puzzle} board={done ? undefined : openingOf(puzzle)} />
+                  <Framed puzzle={puzzle} board={done ? undefined : openingOf(puzzle)} />
                   {name}
                   {!done && <span className={styles.spoken}>, not solved</span>}
                 </a>

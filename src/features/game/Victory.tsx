@@ -4,7 +4,7 @@ import Favorite from './Favorite';
 import styles from './Game.module.css';
 import Icon from './Icon';
 import Share from './Share';
-import { Thumb } from './Thumb';
+import { Framed } from './Thumb';
 import type { Play } from './useGame';
 import Week from './Week';
 
@@ -50,7 +50,7 @@ export default function Victory({ play }: { play: Play }) {
           </p>
           <div className={styles.closing} aria-hidden="true">
             {chapter.levels.map(({ puzzle }) => (
-              <Thumb key={puzzle.id} puzzle={puzzle} />
+              <Framed key={puzzle.id} puzzle={puzzle} />
             ))}
           </div>
         </>

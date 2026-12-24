@@ -1,9 +1,10 @@
 import type { RefObject } from 'react';
 import { chapters, isDone, openLevel, type Level } from './levels';
+import { Back } from './Me';
 import { openingOf } from './engine/puzzleId';
 import styles from './Game.module.css';
 import Icon from './Icon';
-import { Thumb } from './Thumb';
+import { Framed } from './Thumb';
 import type { Play } from './useGame';
 
 function Tile({
@@ -37,8 +38,9 @@ function Tile({
       data-next={open || undefined}
       onClick={(e) => play.playLevel(puzzle, e.currentTarget)}
     >
-      <Thumb puzzle={puzzle} board={open ? openingOf(puzzle) : undefined} />
-      {score === 1000 && <Icon name="star" filled />}
+      <Framed puzzle={puzzle} board={open ? openingOf(puzzle) : undefined}>
+        {score === 1000 && <Icon name="star" filled />}
+      </Framed>
       {name}
     </button>
   );
@@ -55,6 +57,7 @@ export default function Chapters({
   const next = openLevel(best);
   return (
     <section className={styles.chapters}>
+      <Back href="#">Start</Back>
       <h2 ref={heading} tabIndex={-1}>
         Classic
       </h2>
