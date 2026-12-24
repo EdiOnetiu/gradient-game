@@ -18,7 +18,8 @@ body {
 .container {
   container-type: inline-size;
   /* Six 44px targets plus five 4px gaps on Hard. */
-  max-width: clamp(284px, 100svh - 19.5rem, 36rem);
+  --board: clamp(284px, 100svh - 19.5rem, 36rem);
+  max-width: var(--board);
   margin: auto;
   padding: clamp(8px, 1.6svh, 24px) 12px max(16px, env(safe-area-inset-bottom));
   text-align: center;
@@ -199,6 +200,8 @@ body {
   text-align: left;
 }
 .sheet {
+  /* As wide as the board, but never too narrow to read on a low window. */
+  width: min(100%, max(28rem, var(--board)));
   margin: auto auto 0;
   box-shadow: 0 -4px 18px #100e2224;
   border-radius: 24px 24px 0 0;

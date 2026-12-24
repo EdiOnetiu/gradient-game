@@ -148,6 +148,16 @@ test('board and controls fit without horizontal scrolling', async ({ page }) => 
   await expect(page.getByRole('button', { name: 'Restart' })).toBeFocused();
 });
 
+test('a sheet is as wide as the board', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'A sheet fills a phone.');
+  await page.setViewportSize({ width: 1366, height: 900 });
+  await page.goto('./');
+  const board = await page.getByRole('grid').boundingBox();
+  await page.getByRole('button', { name: 'Settings' }).click();
+  const sheet = await page.getByRole('dialog').boundingBox();
+  expect([sheet!.x, sheet!.width]).toEqual([board!.x, board!.width]);
+});
+
 test('one board tab stop, positional keyboard play and reset focus', async ({
   page,
   browserName,
