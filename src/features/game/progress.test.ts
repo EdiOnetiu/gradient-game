@@ -351,6 +351,7 @@ test('skips damaged solves, keeps the good ones and deletes nothing', () => {
       { day: '2026-12-19' },
       { at: '1' },
       { at: -1 },
+      { at: 9e15 },
       { swaps: '' },
       { swaps: good.swaps + '1' },
       { swaps: good.swaps.slice(2) },

@@ -45,7 +45,7 @@ function write(key: string, value: unknown) {
   }
 }
 
-// Pre-release data describes puzzles that no longer exist.
+// Pre-release data whose puzzles or screens no longer exist. The gallery replaced favorites.
 export function removeOldProgress() {
   for (const name of [
     'attempt.v2',
@@ -95,6 +95,8 @@ function parseSolve(saved: any) {
     ![...modes, 'Shared'].includes(mode) ||
     (mode === 'Daily' ? !validDay(day) : day !== undefined) ||
     ![at, hints, undos].every(isCount) ||
+    // The latest time a date can hold.
+    at > 8.64e15 ||
     typeof late !== 'boolean' ||
     typeof patterns !== 'boolean'
   )

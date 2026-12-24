@@ -579,7 +579,7 @@ test('the name of a Daily appears only once it is solved', () => {
     unmount();
     location.hash = '#me';
     const gallery = render(<App />);
-    const piece = screen.getByRole('link', { name: /^Made-up \d$/ });
+    const piece = screen.getByRole('link', { name: /^Made-up \d, Daily, 6×6/ });
     act(() => {
       location.hash = piece.getAttribute('href')!;
       window.dispatchEvent(new HashChangeEvent('hashchange'));

@@ -10,6 +10,7 @@ import { Sheet } from './Tools';
 
 const localDate = new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium' });
 const dailyDate = new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeZone: 'UTC' });
+const time = new Intl.DateTimeFormat('en-GB', { timeStyle: 'short' });
 const afterglow = createAfterglow(4, 0);
 
 const dateOf = ({ day, at }: Piece) =>
@@ -44,8 +45,11 @@ function Thumb({ puzzle }: { puzzle: Puzzle }) {
 }
 
 const Hung = memo(function Hung({ piece }: { piece: Piece }) {
+  const { mode, puzzle, at } = piece;
+  // Tells pieces of one day apart without seeing them.
+  const label = [nameOf(piece), mode, puzzle.width + '×' + puzzle.height, time.format(at)];
   return (
-    <a href={'#me/' + piece.puzzle.id}>
+    <a href={'#me/' + puzzle.id} aria-label={label.join(', ')}>
       <Thumb puzzle={piece.puzzle} />
       {nameOf(piece)}
     </a>
@@ -120,11 +124,10 @@ function Opened({ piece, onClose }: { piece: Piece; onClose: () => void }) {
 
 // Every restored gradient once, newest first.
 export default function Gallery({ pieces, open }: { pieces: readonly Piece[]; open: string }) {
-  const fromGrid = useRef(false);
   const opened = pieces.find(({ puzzle }) => puzzle.id === open);
   function close() {
     if (!location.hash.startsWith('#me/')) return;
-    if (fromGrid.current) history.back();
+    if (history.state === 'gallery') history.back();
     else location.replace('#me');
   }
   return (
@@ -134,7 +137,10 @@ export default function Gallery({ pieces, open }: { pieces: readonly Piece[]; op
         <ul
           className={styles.gallery}
           onClick={({ target }) => {
-            fromGrid.current = true;
+            // Lets closing go one step back, also after a reload.
+            window.addEventListener('hashchange', () => history.replaceState('gallery', ''), {
+              once: true,
+            });
             // Safari does not focus a clicked link, and closing returns the focus to it.
             (target as Element).closest('a')?.focus();
           }}

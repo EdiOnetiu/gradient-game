@@ -416,6 +416,14 @@ test('a gallery of 1000 solves opens a piece and returns to the same place', asy
     await expect.poll(async () => Math.abs((await top()) - before)).toBeLessThan(2);
     await expect(piece).toBeFocused();
   }
+  // Closing after a reload adds no extra step for Back.
+  await piece.click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await page.reload();
+  await page.getByRole('button', { name: /^Close/ }).click();
+  await expect(page).toHaveURL(/#me$/);
+  await page.goBack();
+  await expect(page.getByText('Start Classic')).toBeVisible();
   // Opened by its address, a piece closes to the gallery too.
   await page.goto('./#me/' + solves[5]!.id);
   await page.reload();
