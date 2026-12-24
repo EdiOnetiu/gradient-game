@@ -23,6 +23,9 @@ import {
   waitingAttempt,
   preferences,
   savePreferences,
+  saveProfile,
+  savedProfile,
+  type Profile,
   preferredSize,
   saveSize,
   records,
@@ -62,6 +65,7 @@ export function useGame() {
   const [options, setOptions] = useState(preferences);
   const [saveFailed, setSaveFailed] = useState(false);
   const [settingsFailed, setSettingsFailed] = useState(false);
+  const [profile, setProfile] = useState(savedProfile);
   const more = useRef<HTMLDialogElement>(null);
   const confirm = useRef<HTMLDialogElement>(null);
   const { patterns } = options;
@@ -125,6 +129,7 @@ export function useGame() {
   const refresh = useEffectEvent(() => {
     const latest = records(today());
     setAfter(latest);
+    setProfile(savedProfile());
     if (phase !== 'won') setSummary(latest);
     if (phase === 'preview') setSaved(loadAttempts());
   });
@@ -258,6 +263,24 @@ export function useGame() {
     setSettingsFailed(!savePreferences(next));
   }
 
+  function changeProfile(patch: Profile) {
+    const next = { ...profile, ...patch };
+    const stored = saveProfile(next);
+    setSettingsFailed(!stored);
+    setProfile(stored ? savedProfile() : next);
+  }
+
+  // After an import or a reset.
+  function reload() {
+    const latest = records(today());
+    setAfter(latest);
+    setSummary(latest);
+    setProfile(savedProfile());
+    setOptions(preferences());
+    setFreeSize(preferredSize());
+    if (phase === 'preview') setSaved(loadAttempts());
+  }
+
   function backToStart() {
     setSaved(loadAttempts());
     clearChallenge();
@@ -293,6 +316,9 @@ export function useGame() {
   return {
     options,
     change,
+    profile,
+    changeProfile,
+    reload,
     saveFailed,
     settingsFailed,
     game,

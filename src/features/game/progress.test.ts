@@ -6,14 +6,22 @@ import { beginAttempt, gameReducer, initialState, modes } from './engine/game';
 import { parsePuzzle } from './engine/puzzleId';
 import {
   challengeFromUrl,
+  addProgress,
   clearAttempt,
+  exportProgress,
   loadAttempts,
   moveFavorites,
   movesAtRisk,
+  otherProfile,
+  readProgress,
   records,
   removeOldProgress,
+  resetEverything,
+  resetSolves,
   saveAttempt,
   saveFavorite,
+  savePreferences,
+  saveProfile,
   waitingAttempt,
   syncProgress,
 } from './progress';
@@ -406,4 +414,95 @@ test('a solve that cannot be stored keeps the unfinished game', () => {
   } finally {
     full.mockRestore();
   }
+});
+
+test('a file brings everything back on an empty device and changes nothing the second time', () => {
+  finish(beginAttempt('Classic', parsePuzzle(easy)!), '2026-12-14T10:00Z');
+  finish(daily('2026-12-14'), '2026-12-14T12:00Z');
+  saveFavorite(easy, true);
+  saveProfile({ name: '<b>Mia</b>', corners: easy.split('-')[2] });
+  savePreferences({ theme: 'dark', patterns: true, reduced: false });
+  saveAttempt(gameReducer(beginAttempt('Zen', parsePuzzle(easy)!), { type: 'hint' }));
+  localStorage.setItem('gradient-game.solve.v1.9-broken', '{');
+  localStorage.setItem('other-site', '1');
+  const kept = () => {
+    const entries = { ...localStorage };
+    delete entries['gradient-game.solve.v1.9-broken'];
+    return entries;
+  };
+  const before = kept();
+  const file = exportProgress()!;
+  expect(file).not.toContain('other-site');
+  expect(resetEverything()).toBe(true);
+  expect({ ...localStorage }).toEqual({ 'other-site': '1' });
+  const entries = readProgress(file) as Record<string, unknown>;
+  expect(otherProfile(entries)).toBeNull();
+  expect(addProgress(entries, false)).toBe(2);
+  expect(kept()).toEqual(before);
+  expect(addProgress(entries, false)).toBe(0);
+  expect(kept()).toEqual(before);
+});
+
+test('a file never replaces a game, and the profile only when asked', () => {
+  saveProfile({ name: 'Mia' });
+  saveAttempt(beginAttempt('Zen', parsePuzzle(easy)!));
+  const entries = readProgress(exportProgress()!) as Record<string, unknown>;
+  const mine = gameReducer(beginAttempt('Zen', parsePuzzle(easy)!), { type: 'hint' });
+  saveAttempt(mine);
+  saveProfile({ name: 'Noa' });
+  expect(otherProfile(entries)).toEqual({ name: 'Mia' });
+  addProgress(entries, false);
+  expect(exportProgress()).toContain('Noa');
+  addProgress(entries, true);
+  expect(exportProgress()).toContain('Mia');
+  expect(loadAttempts().Zen).toEqual(mine);
+});
+
+test('damaged, foreign and too large files change nothing', () => {
+  finish(beginAttempt('Classic', parsePuzzle(easy)!));
+  saveFavorite(easy, true);
+  const file = JSON.parse(exportProgress()!);
+  const [key] = Object.keys(file.entries).filter((name) => name.includes('.solve.'));
+  localStorage.clear();
+  const change = (patch: object) => JSON.stringify({ ...file, ...patch });
+  for (const content of [
+    '',
+    '{',
+    'null',
+    '[]',
+    change({ app: 'other' }),
+    change({ version: 2 }),
+    change({ entries: null }),
+    change({ entries: { ...file.entries, 'gradient-game.unknown': 1 } }),
+    change({ entries: { ...file.entries, theme: 'dark' } }),
+    change({ entries: { ...file.entries, 'gradient-game.profile.v1': 'garbage' } }),
+    change({ entries: { ...file.entries, 'gradient-game.profile.v1': {} } }),
+    change({ entries: { ...file.entries, [key!]: { ...file.entries[key!], swaps: '01' } } }),
+  ])
+    expect(readProgress(content)).toMatch(/Nothing was changed\.$/);
+  expect(localStorage).toHaveLength(0);
+  // Storage runs full after the first entry.
+  const write = Storage.prototype.setItem;
+  let room = 1;
+  const full = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (name, value) {
+    if (!room--) throw Error('full');
+    write.call(localStorage, name, value);
+  });
+  try {
+    expect(addProgress(file.entries, false)).toBeNull();
+  } finally {
+    full.mockRestore();
+  }
+  expect(localStorage).toHaveLength(0);
+});
+
+test('resetting the solves keeps the unfinished game and the profile', () => {
+  finish(beginAttempt('Classic', parsePuzzle(easy)!));
+  saveFavorite(easy, true);
+  saveProfile({ name: 'Mia' });
+  saveAttempt(beginAttempt('Zen', parsePuzzle(easy)!));
+  expect(resetSolves()).toBe(true);
+  expect(records('2026-12-20')).toMatchObject({ gallery: [], favorites: new Set(), streak: 0 });
+  expect(savedModes()).toEqual(['Zen']);
+  expect(exportProgress()).toContain('Mia');
 });

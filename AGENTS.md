@@ -16,18 +16,18 @@ Preserve existing behavior unless the approved task changes it.
 Use Node.js 24 and npm 11. Inspect changed package scripts before running them.
 Run `npm ci` for a clean setup or after dependency changes.
 
-| Task | Command |
-| --- | --- |
-| Start the development server | `npm run dev` |
-| Apply Prettier to source, tests, HTML and tooling config | `npm run format` |
-| Check formatting without writing files | `npm run format:check` |
-| Run ESLint with zero warnings allowed | `npm run lint` |
-| Run Vitest | `npm test` |
-| Run Playwright against the current production build | `npm run test:e2e` |
-| Check TypeScript | `npm run typecheck` |
-| Type-check and build for production | `npm run build` |
-| Check formatting, lint, tests, types and production build | `npm run validate` |
-| Preview a successful build | `npm run preview` |
+| Task                                                      | Command                |
+| --------------------------------------------------------- | ---------------------- |
+| Start the development server                              | `npm run dev`          |
+| Apply Prettier to source, tests, HTML and tooling config  | `npm run format`       |
+| Check formatting without writing files                    | `npm run format:check` |
+| Run ESLint with zero warnings allowed                     | `npm run lint`         |
+| Run Vitest                                                | `npm test`             |
+| Run Playwright against the current production build       | `npm run test:e2e`     |
+| Check TypeScript                                          | `npm run typecheck`    |
+| Type-check and build for production                       | `npm run build`        |
+| Check formatting, lint, tests, types and production build | `npm run validate`     |
+| Preview a successful build                                | `npm run preview`      |
 
 ## Engineering principles
 
@@ -89,7 +89,7 @@ Rerun affected checks after edits.
 The lead owns implementation, integration, verification and authorized GitHub
 actions. Perform a self-review before presenting completed work.
 
-Independent review requires an explicit owner request. Give read-only reviewers
+Every pull request needs an independent review by an agent that did not write it. Give read-only reviewers
 only the relevant diff, base and head, standards, sanitized acceptance criteria
 and verification evidence. Reviewers must not edit files, install dependencies,
 publish, merge or delegate. The lead verifies findings and reports independent
@@ -104,9 +104,10 @@ Verify the account, repository and outgoing diff before an authorized push.
 Target `main` with a focused PR. Link the issue for substantial work.
 Include verification evidence and remaining risks. Do not request GitHub
 reviewers or enable auto-merge. Require applicable CI checks to pass.
-**Only the repository owner merges.**
+An agent may merge once checks and CI pass and an independent review passes.
+Issues and releases need the owner's word.
 
-After the owner merges, verify the main workflow, Pages deployment and live
+After a merge, verify the main workflow, Pages deployment and live
 assets. Fast-forward local `main` only when the working tree is clean.
 
 ## Agent skills

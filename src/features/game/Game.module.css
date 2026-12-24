@@ -279,6 +279,15 @@ body {
     600 1.5rem 'Space Grotesk',
     sans-serif;
 }
+.sheet p a {
+  display: inline-block;
+  padding-block: 12px;
+  color: var(--ink);
+  font-weight: 600;
+}
+.sheet .controls + details {
+  margin-top: 12px;
+}
 .sheet h3 {
   font-size: 0.875rem;
   letter-spacing: 0.04em;
@@ -344,12 +353,13 @@ body {
   max-width: 76px;
   border: 1px solid var(--edge);
 }
-.sheet input {
+.sheet input:not([type='text']) {
   width: 22px;
   height: 22px;
   accent-color: var(--accent);
 }
-.sheet select {
+.sheet :is(select, input[type='text']) {
+  min-width: 0;
   font: inherit;
   background: var(--panel);
   color: var(--ink);
@@ -640,6 +650,12 @@ body {
   .row .snapshot {
     justify-self: start;
   }
+  .profile {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .sheet label:has([type='text']) {
+    flex-wrap: wrap;
+  }
   .container > .bar {
     flex-wrap: wrap;
     justify-content: center;
@@ -676,6 +692,62 @@ body {
   content: '✓ ';
 }
 
+.picture {
+  display: inline-block;
+  flex: none;
+  width: 24px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  overflow: clip;
+  forced-color-adjust: none;
+}
+.picture span {
+  display: block;
+  height: 100%;
+  mask: linear-gradient(transparent, black);
+}
+.profile {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  margin-top: 8px;
+  text-align: left;
+}
+.profile :is(h2, p) {
+  margin: 0;
+  text-align: start;
+}
+.profile p {
+  color: var(--muted);
+}
+.profile button {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 4px 8px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+:is(.profile, .portrait) .picture {
+  width: 58px;
+}
+.portrait {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.streak {
+  margin: 16px 0 0;
+  padding: 12px;
+  background: var(--panel);
+  border-radius: 16px;
+  font-weight: 600;
+}
 .part {
   display: flex;
   flex-wrap: wrap;

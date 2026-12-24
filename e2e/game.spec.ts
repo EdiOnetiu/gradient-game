@@ -1189,3 +1189,37 @@ test('theme, pattern and motion preferences survive reload and Help returns focu
   await tiles.nth(2).click();
   await expect(page.locator('[data-glide]')).toHaveCount(0);
 });
+
+test('progress moves through a file, and a reset asks first', async ({ page }) => {
+  await page.goto('./');
+  await page.evaluate(
+    ([name]) => localStorage.setItem('gradient-game.profile.v1', JSON.stringify({ name })),
+    ['<i>Mia</i>'],
+  );
+  await page.goto('./#me');
+  await page.reload();
+  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  const downloading = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Save progress to a file' }).click();
+  const download = await downloading;
+  expect(download.suggestedFilename()).toMatch(/^gradient-game-\d{4}-\d\d-\d\d\.json$/);
+  const file = await download.path();
+  await page.getByText('Start over').click();
+  const reset = page.getByRole('button', { name: 'Reset everything' });
+  await reset.click();
+  await expect(page.getByRole('button', { name: 'Cancel' })).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(reset).toBeFocused();
+  await reset.click();
+  await page.getByRole('button', { name: 'Delete everything' }).click();
+  await expect(page.getByRole('button', { name: 'Start Daily' })).toBeVisible();
+  expect(await page.evaluate(() => localStorage.length)).toBe(0);
+  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  const input = page.getByLabel('Progress file');
+  await input.setInputFiles('package.json');
+  await expect(page.getByText(/Nothing was changed/)).toBeVisible();
+  await input.setInputFiles(file);
+  await expect(page.getByText('Done. This file has no new solves.')).toBeVisible();
+  await page.getByRole('link', { name: 'Your profile' }).click();
+  await expect(page.getByRole('heading', { name: '<i>Mia</i>' })).toBeVisible();
+});

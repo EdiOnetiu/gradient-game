@@ -2,6 +2,8 @@ import { useRef, type ReactNode, type RefObject } from 'react';
 import Icon from './Icon';
 import { Marks } from './Board';
 import styles from './Game.module.css';
+import { Picture } from './Profile';
+import Transfer from './Transfer';
 import type { preferences } from './progress';
 
 export function Sheet({
@@ -35,6 +37,8 @@ export default function Tools({
   offline,
   zen,
   onMe,
+  corners,
+  refresh,
   heading,
 }: {
   options: Options;
@@ -42,6 +46,8 @@ export default function Tools({
   offline: string;
   zen: boolean;
   onMe: boolean;
+  corners: string | undefined;
+  refresh: () => void;
   heading: RefObject<HTMLHeadingElement | null>;
 }) {
   const settings = useRef<HTMLDialogElement>(null);
@@ -63,7 +69,7 @@ export default function Tools({
           )}
         </h1>
         <a href="#me" aria-label="Me" title="Me" aria-current={onMe ? 'page' : undefined}>
-          <Icon name="me" />
+          <Picture corners={corners} />
         </a>
         <button aria-label={label} title={label} onClick={() => change({ theme: next })}>
           <Icon name={theme === 'system' ? 'device' : theme === 'light' ? 'sun' : 'moon'} />
@@ -80,6 +86,11 @@ export default function Tools({
         </button>
       </header>
       <Sheet title="Settings" dialog={settings}>
+        <p>
+          <a href="#me" onClick={() => settings.current?.close()}>
+            Your profile
+          </a>
+        </p>
         <h3>Appearance</h3>
         <label>
           Theme{' '}
@@ -130,13 +141,8 @@ export default function Tools({
         </details>
         <h3>On this device</h3>
         <p aria-live="polite">{offline || 'Checking offline availability…'}</p>
-        <details>
-          <summary>Local saves</summary>
-          <p>
-            This browser keeps one unfinished game per mode, your solved puzzles and preferences.
-            Clearing site data removes them. Solving clears that game.
-          </p>
-        </details>
+        <h3>Your progress</h3>
+        <Transfer refresh={refresh} />
       </Sheet>
       <Sheet title="How to play" dialog={help}>
         <p>

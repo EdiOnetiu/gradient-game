@@ -61,6 +61,24 @@ export function removeOldProgress() {
     write('gradient-game.' + name, null);
 }
 
+// The part of a puzzle ID that holds its four colors.
+export const cornersOf = (id: string) => id.split('-')[2]!;
+export type Profile = { name?: string | undefined; corners?: string | undefined };
+const profileKey = 'gradient-game.profile.v1';
+export const savedProfile = () => parseProfile(read(profileKey));
+function parseProfile(saved: any): Profile {
+  const { name, corners } = saved ?? {};
+  return {
+    name: typeof name === 'string' ? shortName(name) : undefined,
+    corners: /^[0-9a-f]{24}$/.test(corners) ? corners : undefined,
+  };
+}
+// Counts an emoji of two code units as one.
+const shortName = (name: string) => [...name].slice(0, 20).join('');
+export function saveProfile({ name = '', corners }: Profile) {
+  return write(profileKey, name.trim() || corners ? { name: shortName(name), corners } : null);
+}
+
 const settingsKey = 'gradient-game.preferences';
 export function preferences() {
   const saved = read(settingsKey);
@@ -174,13 +192,15 @@ export function moveFavorites() {
   if (rest.length < old.length) write(key, rest.length ? rest : null);
 }
 
-// Reports solves, favorites and saved games changed by another tab, or while this page was kept for
+// Reports solves, favorites, the profile and saved games changed by another tab, or while this page was kept for
 // the Back button.
 export function watchProgress(report: () => void) {
   const changed = ({ key }: StorageEvent) => {
     if (
       key === null ||
-      [solvePrefix, attemptPrefix, favoritePrefix].some((prefix) => key.startsWith(prefix))
+      [solvePrefix, attemptPrefix, favoritePrefix, profileKey].some((prefix) =>
+        key.startsWith(prefix),
+      )
     )
       report();
   };
@@ -209,9 +229,11 @@ export function records(today: string) {
   // Each solved day with the gradient it had then, because the list may change.
   const solved = new Map<string, Puzzle>();
   const pieces = new Map<string, Piece>();
+  let since = Infinity;
   for (const solve of solves()) {
     const { mode, puzzle, day, at, late, score } = solve;
     if (!day || day <= today) {
+      since = Math.min(since, at);
       const hung = pieces.get(puzzle.id);
       const keep = hung && (value(hung) - value(solve) || hung.at - at) >= 0;
       const best = keep ? hung : solve;
@@ -233,7 +255,7 @@ export function records(today: string) {
   const favorites = new Set(
     keysWith(favoritePrefix).map((key) => key.slice(favoritePrefix.length)),
   );
-  return { best, bySize, solved, last, streak, repair, gallery, favorites, today };
+  return { best, bySize, solved, last, streak, repair, gallery, favorites, since, today };
 }
 
 // Every read and write of the saved Daily goes through here first, so nothing replaces an early one.
@@ -374,3 +396,96 @@ export function syncProgress(game: Game, patterns: boolean, report: (failed: boo
 }
 
 export type Artwork = { puzzle: Puzzle; history: Game['history'] };
+
+// What a file may hold, by the start of its key, and how each value is checked. Other keys are
+// left out of a file and refused in one.
+const portable: Record<string, (value: any, rest: string) => boolean> = {
+  [solvePrefix]: (value, rest) => /^[\w-]{1,40}$/.test(rest) && parseSolve(value) !== null,
+  [favoritePrefix]: (value, rest) => value === true && parsePuzzle(rest) !== null,
+  [attemptPrefix]: (value, rest) =>
+    [...modes, 'Shared'].includes(rest) && restore(rest as Mode, value) !== null,
+  [waitingPrefix]: (value, rest) => restore('Daily', value)?.puzzle.day === rest,
+  [profileKey]: (value, rest) => !rest && Object.values(parseProfile(value)).some(Boolean),
+  [settingsKey]: (value, rest) => !rest && value !== null && typeof value === 'object',
+  [sizeKey]: (value, rest) => !rest && [4, 5, 6].includes(value),
+};
+
+function isPortable(key: string, value: unknown) {
+  const start = Object.keys(portable).find((prefix) => key.startsWith(prefix));
+  return !!start && portable[start]!(value, key.slice(start.length));
+}
+
+const app = 'gradient-game';
+const fileVersion = 1;
+
+// Everything worth keeping as the text of a file. Damaged entries stay behind.
+export function exportProgress() {
+  const entries = keysWith(app + '.')
+    .map((key) => [key, read(key)] as const)
+    .filter(([key, value]) => isPortable(key, value));
+  if (!entries.length) return null;
+  return JSON.stringify({ app, version: fileVersion, entries: Object.fromEntries(entries) });
+}
+
+export const largestFile = 10_000_000;
+
+// Checks a whole file before anything is written. Returns its entries or a message.
+export function readProgress(content: string): Record<string, unknown> | string {
+  let file;
+  try {
+    file = JSON.parse(content);
+  } catch {
+    return 'This file is damaged or not from Gradient Game. Nothing was changed.';
+  }
+  if (file?.app !== app) return 'This file is not from Gradient Game. Nothing was changed.';
+  if (file.version !== fileVersion)
+    return 'This file comes from another version of the game. Nothing was changed.';
+  const { entries } = file;
+  if (
+    !entries ||
+    typeof entries !== 'object' ||
+    !Object.entries(entries).every(([key, value]) => isPortable(key, value))
+  )
+    return 'This file is damaged. Nothing was changed.';
+  return entries;
+}
+
+// The profile in a file, if it would replace a different one.
+export function otherProfile(entries: Record<string, unknown>) {
+  const theirs = parseProfile(entries[profileKey]);
+  const mine = savedProfile();
+  const same = mine.name === theirs.name && mine.corners === theirs.corners;
+  return !entries[profileKey] || text(profileKey) === null || same ? null : theirs;
+}
+
+// Adds what is missing here, so games and settings on this device stay. Returns the number of
+// new solves, or null after undoing everything because the browser refused.
+export function addProgress(entries: Record<string, unknown>, theirProfile: boolean) {
+  const before = text(profileKey);
+  const added: string[] = [];
+  for (const [key, value] of Object.entries(entries)) {
+    const replaces = key === profileKey && theirProfile;
+    if (text(key) !== null && !replaces) continue;
+    if (!write(key, key === profileKey ? parseProfile(value) : value)) {
+      for (const name of added) write(name, null);
+      if (before !== null) write(profileKey, JSON.parse(before));
+      return null;
+    }
+    added.push(key);
+  }
+  return added.filter((key) => key.startsWith(solvePrefix)).length;
+}
+
+// Without solves there is nothing left to favor. Unfinished games, the profile and the
+// settings stay.
+export function resetSolves() {
+  const old = 'gradient-game.favorites.v3';
+  return [...keysWith(solvePrefix), ...keysWith(favoritePrefix), old]
+    .map((key) => write(key, null))
+    .every(Boolean);
+}
+
+export const resetEverything = () =>
+  keysWith(app + '.')
+    .map((key) => write(key, null))
+    .every(Boolean);
