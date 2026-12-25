@@ -1721,6 +1721,8 @@ for (const viewport of [
     await page.getByRole('button', { name: 'Make your own' }).click();
     const sheet = page.getByRole('dialog', { name: 'Make your own' });
     const play = sheet.getByRole('link', { name: /^Play/ });
+    // The sheet still slides up at first.
+    await sheet.evaluate((node) => Promise.all(node.getAnimations().map((one) => one.finished)));
     const color = sheet.getByLabel('Bottom right');
     await color.scrollIntoViewIfNeeded();
     const before = await play.boundingBox();
