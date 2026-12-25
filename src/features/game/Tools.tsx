@@ -5,6 +5,7 @@ import { Marks } from './Board';
 import styles from './Game.module.css';
 import { Fold, Group } from './Group';
 import { Picture } from './Profile';
+import Select from './Select';
 import { Sheet } from './Sheet';
 import Transfer from './Transfer';
 import type { preferences } from './progress';
@@ -74,17 +75,14 @@ export default function Tools({
           <label>
             <Icon name="contrast" />
             Theme{' '}
-            <span className={styles.select}>
-              <select
-                value={theme}
-                onChange={(e) => change({ theme: e.target.value as Options['theme'] })}
-              >
-                <option value="system">System</option>
-                <option value="light">Light</option>
-                <option value="dark">Dark</option>
-              </select>
-              <Icon name="down" />
-            </span>
+            <Select
+              value={theme}
+              onChange={(e) => change({ theme: e.target.value as Options['theme'] })}
+            >
+              <option value="system">System</option>
+              <option value="light">Light</option>
+              <option value="dark">Dark</option>
+            </Select>
           </label>
           <label>
             <Icon name="motion" />

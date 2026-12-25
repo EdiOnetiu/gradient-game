@@ -4,6 +4,7 @@ import { chapters, isFinished } from './levels';
 import { createAfterglow } from './engine/afterglow';
 import styles from './Game.module.css';
 import { Group } from './Group';
+import Icon from './Icon';
 import { cornersOf } from './progress';
 import Streak from './Streak';
 import { Sheet } from './Sheet';
@@ -74,16 +75,19 @@ export default function Profile({ play, children }: { play: Play; children: Reac
           {[
             { id: undefined, title: 'No title', name: '' },
             ...badges.map(({ id, name }) => ({ id, title: name, name: '' })),
-            ...chapters.map((one) => (open(one) ? { ...one, name: '' } : one)),
+            ...chapters.filter(open).map((one) => ({ ...one, name: '' })),
+            ...chapters.filter((one) => !open(one)),
           ].map(({ id, title: text, name }) => (
             <label key={text}>
               <span>
                 {text}
                 {name && <small>Finish {name} in Classic</small>}
               </span>
+              {name && <Icon name="lock" />}
               <input
                 type="radio"
                 name="title"
+                className={name && styles.spoken}
                 disabled={!!name}
                 checked={id === (title ? profile.title : undefined)}
                 onChange={() => changeProfile({ title: id })}

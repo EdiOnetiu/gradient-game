@@ -44,26 +44,26 @@ test('Zen counts toward gradients and tiles, never toward scores', () => {
     average: null,
     tiles: 20,
   });
-  expect(counts(zen)).toEqual([0, 0, 0, 0]);
+  expect(counts(zen)).toEqual([0, 0, 0, 0, 0]);
 });
 
 test('a mix, calculated by hand', () => {
   const mix = [
     solve('4x4'),
     solve('6x6', { mode: 'Daily', score: 999, home: 32 }),
-    solve('6x6', { mode: 'Shared', score: 900 }),
-    solve('4x4', { score: 899, hints: 1 }),
-    solve('5x5', { score: 800 }),
-    solve('5x5', { score: 799, hints: 2 }),
-    solve('5x5', { score: 0 }),
+    solve('6x6', { mode: 'Shared', score: 750 }),
+    solve('4x4', { score: 749, hints: 1 }),
+    solve('5x5', { score: 500 }),
+    solve('5x5', { score: 250, hints: 2 }),
+    solve('5x5', { score: 249 }),
     solve('4x4', { mode: 'Zen', score: 1000 }),
   ];
   const { average, withoutHints, ...rest } = statsOf(mix, now);
-  expect(average).toBeCloseTo(5397 / 7);
+  expect(average).toBeCloseTo(4497 / 7);
   expect(withoutHints).toBeCloseTo(5 / 7);
   // 4×4 and 5×5 tie: the larger one wins.
   expect(rest).toMatchObject({ solved: 8, scored: 7, perfect: 1, favorite: '5×5', tiles: 102 });
-  expect(counts(mix)).toEqual([1, 2, 2, 2]);
+  expect(counts(mix)).toEqual([1, 2, 2, 1, 1]);
   expect(statsOf([...mix].reverse(), now)).toMatchObject(rest);
 });
 
