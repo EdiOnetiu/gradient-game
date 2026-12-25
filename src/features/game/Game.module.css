@@ -447,7 +447,10 @@ body {
   margin: auto auto 0;
   box-shadow: 0 -4px 18px #0002;
   border-radius: 24px 24px 0 0;
+  padding-top: 0;
   padding-bottom: calc(8px + var(--foot));
+  /* What gets the focus is not hidden behind the title. */
+  scroll-padding-top: 5rem;
 }
 .sheet::-webkit-scrollbar {
   display: none;
@@ -680,7 +683,12 @@ body {
   /* Safari would select the title and then drag the text instead. */
   -webkit-user-select: none;
   user-select: none;
-  margin: calc(-1 * var(--pad)) calc(-1 * var(--pad)) 0;
+  /* Stays in place while the content scrolls below it. */
+  position: sticky;
+  top: 0;
+  z-index: 4;
+  background: var(--paper);
+  margin: 0 calc(-1 * var(--pad));
   padding: 8px var(--pad) 0;
   touch-action: none;
 }
