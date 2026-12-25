@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef, useSyncExternalStore, type RefObject } from 'r
 import Badges from './Badges';
 import Birthday from './Birthday';
 import Calendar from './Calendar';
-import Facts from './Facts';
+import Colors, { ColorsTile } from './Colors';
 import Gallery, { Opened } from './Gallery';
 import Stats from './Totals';
 import styles from './Game.module.css';
@@ -19,7 +19,7 @@ function watchHash(report: () => void) {
 }
 
 // The address decides what is shown, so the Back button works. #me is this screen, #me/gallery,
-// #me/favorites, #me/calendar, #me/seasons, #me/facts, #me/stats and #me/badges show one part in full, and a
+// #me/favorites, #me/calendar, #me/colors, #me/seasons, #me/stats and #me/badges show one part in full, and a
 // puzzle ID at the end opens that gradient.
 // #me/profile opens the profile, and #classic shows the chapters.
 // Anything else is the game.
@@ -53,10 +53,12 @@ export default function Me({
   heading: RefObject<HTMLHeadingElement | null>;
   play: Play;
 }) {
-  const [, part, id] =
+  const [, address, id] =
     useHash().match(
-      /^#me(?:\/(gallery|favorites|calendar|seasons|facts|stats|badges))?(?:\/(.*))?$/,
+      /^#me(?:\/(gallery|favorites|calendar|colors|seasons|facts|stats|badges))?(?:\/(.*))?$/,
     ) ?? [];
+  // The facts are a part of the colors now.
+  const part = address === 'facts' ? 'colors' : address;
   const { gallery, favorites, names } = play.after;
   const marked = gallery.filter(({ puzzle }) => favorites.has(puzzle.id));
   const opened = gallery.find(({ puzzle }) => puzzle.id === id);
@@ -75,7 +77,7 @@ export default function Me({
   const name = play.profile.name?.trim() || 'Me';
   const title = (
     <h2 ref={heading} tabIndex={-1} dir="auto">
-      {part === 'facts' ? 'Color facts' : part ? part[0]!.toUpperCase() + part.slice(1) : name}
+      {part ? part[0]!.toUpperCase() + part.slice(1) : name}
     </h2>
   );
   return (
@@ -109,12 +111,18 @@ export default function Me({
         />
       )}
       {(!part || part === 'calendar') && <Calendar play={play} full={!!part} />}
-      {(!part || part === 'seasons') && <Seasons play={play} full={!!part} />}
-      {!part && <Recap solves={play.after.solves} />}
-      {(!part || part === 'facts') && <Facts pieces={gallery} full={!!part} />}
+      {!part && (
+        <section aria-label="Colors and seasons" className={styles.doors}>
+          <ColorsTile play={play} />
+          <Seasons play={play} full={false} />
+        </section>
+      )}
+      {part === 'colors' && <Colors play={play} />}
+      {part === 'seasons' && <Seasons play={play} full />}
       {(!part || part === 'stats') && <Stats summary={play.after} full={!!part} />}
       {(!part || part === 'badges') && <Badges play={play} full={!!part} />}
       {!part && <Birthday play={play} />}
+      {!part && <Recap solves={play.after.solves} />}
       {opened && <Opened key={id} piece={opened} play={play} heading={heading} />}
     </section>
   );
