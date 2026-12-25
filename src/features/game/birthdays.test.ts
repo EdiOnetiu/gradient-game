@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { birthdayName, birthdayOf, birthdayPuzzle, daysIn } from './birthdays';
+import { birthdayName, birthdayOf, birthdayParts, birthdayPuzzle, daysIn } from './birthdays';
 import { isClean } from './engine/generate';
 import { chapters } from './levels';
 
@@ -20,4 +20,15 @@ test('a birthday keeps its name after a shuffle, and other puzzles have none', (
   expect(birthdayOf(id.replace(/-303$/, '-77'))?.name).toBe('3 March');
   for (const other of [chapters[0]!.levels[0]!.puzzle.id, id.replace('5x5', '6x6')])
     expect(birthdayOf(other), other).toBeUndefined();
+});
+
+test('a stored birthday must be a real date', () => {
+  expect(birthdayParts('02-29')).toEqual({ month: 1, day: 29 });
+  for (const wrong of ['02-30', '13-01', '00-10', '2-9', '', 'constructor', 229, null, undefined])
+    expect(birthdayParts(wrong), String(wrong)).toBeNull();
+});
+
+test('solves of earlier colors keep their date', () => {
+  expect(birthdayOf('v3-5x5-69914bfff4282488fc1ee6a6-c-424')?.date).toBe('04-24');
+  expect(birthdayOf('v3-5x5-c68226fdd2a65e1d96d23a83-c-818')?.date).toBe('08-18');
 });

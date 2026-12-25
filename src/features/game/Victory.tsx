@@ -171,7 +171,8 @@ export default function Victory({ play, fingerprint }: { play: Play; fingerprint
         </>
       )}
       <Earned badges={play.earned} />
-      {!zen && (
+      {play.ownBirthday && <p>Your birthday gradient is always perfect.</p>}
+      {!zen && !play.ownBirthday && (
         <details>
           <summary>Score breakdown</summary>
           <p>

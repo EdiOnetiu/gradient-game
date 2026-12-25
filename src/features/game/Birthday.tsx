@@ -1,7 +1,9 @@
-import { useState } from 'react';
-import { birthdayName, birthdayOf, birthdayPuzzle, daysIn } from './birthdays';
+import { useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
+import { birthdayDate, birthdayName, birthdayParts, birthdayPuzzle, daysIn } from './birthdays';
 import { openingOf } from './engine/puzzleId';
 import styles from './Game.module.css';
+import { cornersOf } from './progress';
 import Select from './Select';
 import { Framed } from './Thumb';
 import type { Play } from './useGame';
@@ -40,15 +42,19 @@ export function DayPicker({ month, day, change }: Day & { change: (next: Day) =>
   );
 }
 
-// Any date has a gradient of its own. The choice is not kept.
+// The player's own birthday, asked for once. Later it is changed in the profile.
 export default function Birthday({ play }: { play: Play }) {
   const { today, gallery } = play.after;
-  const [{ month, day }, setDate] = useState({
+  const own = birthdayParts(play.profile.birthday);
+  const link = useRef<HTMLAnchorElement>(null);
+  const [chosen, choose] = useState({
     month: Number(today.slice(5, 7)) - 1,
     day: Number(today.slice(8)),
   });
+  const { month, day } = own ?? chosen;
   const puzzle = birthdayPuzzle(month, day);
-  const done = gallery.some((piece) => birthdayOf(piece.puzzle.id) === birthdayOf(puzzle.id));
+  // Also after a shuffle, which changes only the end of the ID.
+  const done = gallery.some((piece) => cornersOf(piece.puzzle.id) === cornersOf(puzzle.id));
   return (
     <section aria-label="Birthday gradient">
       <div className={styles.part}>
@@ -56,15 +62,34 @@ export default function Birthday({ play }: { play: Play }) {
       </div>
       <div className={styles.birthday}>
         <div>
-          <Framed puzzle={puzzle} board={done ? undefined : openingOf(puzzle)} />
+          <Framed puzzle={puzzle} board={own && done ? undefined : openingOf(puzzle)} />
         </div>
-        <div>
-          <p>Every day of the year has a gradient of its own. Whose birthday is it?</p>
-          <DayPicker month={month} day={day} change={setDate} />
-          <a href={'?puzzle=' + puzzle.id}>
-            {done ? 'Play again' : 'Play'} {birthdayName(month, day)}
-          </a>
-        </div>
+        {own ? (
+          <div>
+            <p>
+              <b>{birthdayName(month, day)}</b>
+            </p>
+            <p>This gradient is yours, and it is always perfect.</p>
+            <a ref={link} href={'?puzzle=' + puzzle.id}>
+              {done ? 'Play again' : 'Play your gradient'}
+            </a>
+          </div>
+        ) : (
+          <div>
+            <p>Every day of the year has a gradient of its own. When is your birthday?</p>
+            <DayPicker {...chosen} change={choose} />
+            <button
+              className={styles.quiet}
+              onClick={() => {
+                flushSync(() => play.changeProfile({ birthday: birthdayDate(month, day) }));
+                // The button is gone.
+                link.current?.focus();
+              }}
+            >
+              {birthdayName(month, day)} is my birthday
+            </button>
+          </div>
+        )}
       </div>
     </section>
   );

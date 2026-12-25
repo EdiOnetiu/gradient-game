@@ -1,6 +1,7 @@
 import { beforeEach, expect, test, vi } from 'vitest';
 import fixture from './engine/fixtures/puzzles.json';
 import { hintFor } from './engine/classic';
+import { birthdayPuzzle } from './birthdays';
 import { dailyOn } from './daily';
 import { beginAttempt, gameReducer, initialState, modes } from './engine/game';
 import { parsePuzzle } from './engine/puzzleId';
@@ -527,4 +528,40 @@ test('resetting the solves keeps the unfinished game and the profile', () => {
   expect(records('2026-12-20')).toMatchObject({ gallery: [], favorites: new Set(), streak: 0 });
   expect(savedModes()).toEqual(['Zen']);
   expect(exportProgress()).toContain('Mia');
+});
+
+test('only the own birthday is always perfect, and only its first solve counts', () => {
+  const clumsy = (month: number, day: number, at: number) => {
+    vi.setSystemTime(at);
+    let game = beginAttempt('Shared', birthdayPuzzle(month, day));
+    game = gameReducer(gameReducer(game, { type: 'hint' }), { type: 'drag', from: 1, position: 2 });
+    while (game.phase === 'playing') {
+      const [from, position] = hintFor(game.board)!;
+      game = gameReducer(game, { type: 'drag', from, position });
+    }
+    syncProgress(game, false, () => {});
+  };
+  vi.useFakeTimers();
+  try {
+    // An import may hold two solves of the same moment.
+    clumsy(1, 29, 1000);
+    clumsy(1, 29, 1000);
+    clumsy(1, 29, 2000);
+    clumsy(4, 5, 3000);
+    const scores = () => {
+      const { gallery, solves } = records('2026-12-25');
+      return [gallery, solves].map((list) => list.filter(({ score }) => score === 1000).length);
+    };
+    expect(scores()).toEqual([0, 0]);
+    saveProfile({ birthday: '02-29' });
+    expect(scores()).toEqual([1, 1]);
+    // Another date takes the place of the first.
+    saveProfile({ birthday: '05-05' });
+    expect(scores()).toEqual([1, 1]);
+    saveProfile({ birthday: '02-30' });
+    expect(savedProfile().birthday).toBeUndefined();
+    expect(scores()).toEqual([0, 0]);
+  } finally {
+    vi.useRealTimers();
+  }
 });

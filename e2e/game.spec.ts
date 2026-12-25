@@ -1229,7 +1229,7 @@ test('the link above a page leads back to the place on Me', async ({ page }) => 
   await expect(page.getByRole('button', { name: 'Start Daily' })).toBeVisible();
 });
 
-test('a birthday opens its own gradient, which keeps the date as its name', async ({ page }) => {
+test('the own birthday is asked for once, stays on Me and is always perfect', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.setViewportSize({ width: 320, height: 640 });
   await page.goto('./#me');
@@ -1239,12 +1239,37 @@ test('a birthday opens its own gradient, which keeps the date as its name', asyn
   await birthday.getByLabel('Month').selectOption('February');
   await expect(birthday.getByLabel('Day')).toHaveValue('29');
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
-  await birthday.getByRole('link', { name: 'Play 29 February' }).click();
+  await birthday.getByRole('button', { name: '29 February is my birthday' }).click();
+  await expect(birthday.getByLabel('Day')).toHaveCount(0);
+  const play = birthday.getByRole('link', { name: 'Play your gradient' });
+  await expect(play).toBeFocused();
+  await play.click();
   await expect(page.getByRole('heading', { name: 'Birthday · 29 February' })).toBeVisible();
   await page.getByRole('button', { name: /^Play shared puzzle/ }).click();
+  // Hints and an undone move cost nothing.
+  await page.getByText('Hint', { exact: true }).click();
+  const pair = page.getByRole('button', { name: /hinted/ });
+  await pair.first().click();
+  await pair.last().click();
+  await page.getByText('Undo', { exact: true }).click();
   await solveLevel(page, 'Shared');
+  await expect(page.getByRole('status').getByText('Perfect', { exact: true })).toBeVisible();
+  await expect(page.getByText('Your birthday gradient is always perfect.')).toBeVisible();
   await page.goto('./#me');
   await expect(page.getByRole('link', { name: /^29 February, Shared, 5×5/ })).toBeVisible();
+  await expect(birthday.getByRole('link', { name: 'Play again' })).toBeVisible();
+  // A mistake is changed in the profile.
+  await page.getByRole('button', { name: 'Edit profile' }).click();
+  await page.getByRole('dialog').getByLabel('Day').selectOption('28');
+  await expect(page.getByRole('dialog').getByLabel('Day')).toHaveValue('28');
+  await page.getByRole('dialog').getByRole('button', { name: 'Remove birthday' }).click();
+  await expect(page.getByRole('button', { name: 'Close Your profile' })).toBeFocused();
+  await page.keyboard.press('Escape');
+  await birthday.getByLabel('Month').selectOption('February');
+  await birthday.getByLabel('Day').selectOption('28');
+  await birthday.getByRole('button', { name: '28 February is my birthday' }).click();
+  await expect(birthday.getByText('28 February', { exact: true })).toBeVisible();
+  await expect(birthday.getByRole('link', { name: 'Play your gradient' })).toBeVisible();
 });
 
 test('a win turns between its gradient and its fingerprint', async ({ page }) => {
@@ -1499,7 +1524,7 @@ test('progress moves through a file, and a reset asks first', async ({ page }) =
   await expect(page.getByText(/Nothing was changed/)).toBeVisible();
   await input.setInputFiles(file);
   await expect(page.getByText('Done. This file has no new solves.')).toBeVisible();
-  await page.getByRole('link', { name: 'Name and picture' }).click();
+  await page.getByRole('link', { name: 'Name, picture and birthday' }).click();
   await expect(page.getByRole('heading', { name: '<i>Mia</i>' })).toBeVisible();
 });
 
