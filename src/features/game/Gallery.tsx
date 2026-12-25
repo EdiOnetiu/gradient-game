@@ -11,6 +11,7 @@ import styles from './Game.module.css';
 import Icon from './Icon';
 import Mix from './Mix';
 import Points from './Points';
+import { PosterButton } from './Poster';
 import { cornersOf } from './storage';
 import { type Piece } from './progress';
 import type { Puzzle } from './engine/puzzleId';
@@ -314,15 +315,20 @@ export default function Gallery({
   pieces,
   names,
   full,
+  player = '',
 }: {
   name: 'Gallery' | 'Favorites';
   pieces: readonly Piece[];
   names: ReadonlyMap<string, string>;
   full: boolean;
+  // Whose poster it is.
+  player?: string | undefined;
 }) {
   const address = '#me/' + name.toLowerCase();
   const from = full ? address + '/' : '#me/';
   const filters = full && pieces.length > preview;
+  // The newest, as many as stay large enough.
+  const onPoster = pieces.slice(0, 30);
   const filter = useFilter(pieces, filters);
   const [fingerprint, setFingerprint] = useState(false);
   return (
@@ -371,6 +377,17 @@ export default function Gallery({
       ) : (
         <p className={styles.empty}>
           Every gradient you restore. <a href="#">Play your first one</a>
+        </p>
+      )}
+      {full && name === 'Favorites' && pieces.length > 2 && (
+        <p>
+          <PosterButton
+            label="Make a poster"
+            title="Favorites"
+            line={player}
+            puzzles={onPoster.map(({ puzzle }) => puzzle)}
+            names={onPoster.map((piece) => nameOf(piece, names))}
+          />
         </p>
       )}
     </section>

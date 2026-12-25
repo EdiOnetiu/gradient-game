@@ -95,7 +95,13 @@ export default function Me({
         <Gallery name="Gallery" pieces={gallery} names={names} full={!!part} />
       )}
       {(!part || part === 'favorites') && (
-        <Gallery name="Favorites" pieces={marked} names={names} full={!!part} />
+        <Gallery
+          name="Favorites"
+          pieces={marked}
+          names={names}
+          full={!!part}
+          player={play.profile.name?.trim()}
+        />
       )}
       {(!part || part === 'calendar') && <Calendar play={play} full={!!part} />}
       {!part && <Recap solves={play.after.solves} />}
