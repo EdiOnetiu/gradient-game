@@ -1,0 +1,115 @@
+.description {
+  margin: var(--gap) auto;
+  color: var(--muted);
+  max-width: 56ch;
+  text-wrap: balance;
+}
+
+.count {
+  display: flex;
+  max-width: 100%;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--muted);
+  font-size: 0.875rem;
+  line-height: 1.2;
+}
+/* Three digits fit, so a longer number never moves the board. */
+.count li {
+  width: 3.6em;
+  min-width: 0;
+}
+.count b {
+  display: block;
+  color: var(--ink);
+  font:
+    600 1.75rem / 1.1 'Space Grotesk',
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+
+.container [role='status'] {
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.container .victory[role='status'] {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  margin: var(--gap) auto 0;
+  scroll-margin-block: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.intro {
+  display: grid;
+  justify-items: center;
+  gap: 24px;
+  padding-top: clamp(16px, 8svh, 72px);
+}
+.intro > p {
+  margin: 0;
+  max-width: 22rem;
+  font-size: 1.25rem;
+  text-wrap: balance;
+}
+.intro > div {
+  max-width: min(15rem, 42svh);
+}
+.skip {
+  min-height: 48px;
+  padding: 8px 20px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.skip:focus-visible {
+  outline: 3px solid var(--accent);
+}
+/* The last thing on the start screen. */
+.tip {
+  padding: var(--pad);
+  border-radius: 16px;
+  background: var(--panel);
+}
+.tip h2 {
+  font-size: 1.125rem;
+  margin: 0;
+}
+.tip p {
+  color: var(--muted);
+  margin: 8px 0 12px;
+}
+.tip .controls {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 7em), 1fr));
+}
+.crash {
+  text-align: center;
+  padding-top: 15svh;
+}
+.crash h1 {
+  font:
+    600 min(1.75rem, 8vw) 'Space Grotesk',
+    sans-serif;
+}
+/* Keeps the place of a part that has nothing yet. */
+.empty {
+  margin: 0;
+  padding: var(--pad);
+  border: 1px dashed var(--edge);
+  border-radius: 16px;
+  color: var(--muted);
+}
+.empty a {
+  display: inline-block;
+  padding-block: 12px;
+  color: var(--ink);
+  font-weight: 600;
+}

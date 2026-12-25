@@ -1,0 +1,190 @@
+.poster canvas {
+  display: block;
+  width: 100%;
+  margin-block: var(--gap) 12px;
+  border-radius: 12px;
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--edge) 32%, transparent);
+}
+.sheet .poster.card canvas {
+  width: min(100%, 36svh);
+  margin-inline: auto;
+}
+.sticker canvas {
+  display: block;
+  width: min(70%, 260px);
+  margin: 12px auto;
+}
+.tiles {
+  display: grid;
+  gap: 2px;
+  width: min(100%, 48svh);
+  margin: 12px auto;
+}
+.tiles button {
+  aspect-ratio: 1;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  cursor: pointer;
+  forced-color-adjust: none;
+}
+.codes {
+  display: grid;
+  /* In the places the corners have in the gradient. */
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.codes button {
+  /* With very large text the code moves below its color. */
+  flex-wrap: wrap;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 52px;
+  padding: 8px 10px;
+  white-space: nowrap;
+  border: 0;
+  border-radius: 12px;
+  background: var(--panel);
+  color: inherit;
+  font: inherit;
+  font-size: min(1rem, 8vw);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+.codes i {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  forced-color-adjust: none;
+}
+/* A plain link that is a button. */
+.quiet {
+  min-height: 44px;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.quiet:focus-visible {
+  outline: 3px solid var(--accent);
+}
+.row .make {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 0;
+}
+/* The picture and its button stay below the title while the choices scroll. Its height does not
+   depend on the text beside it, so nothing jumps. */
+.own {
+  --side: clamp(72px, 24svh, 112px);
+  position: sticky;
+  z-index: 1;
+  top: var(--grip);
+  display: flex;
+  align-items: start;
+  gap: 16px;
+  min-height: var(--side);
+  padding-block: 8px 12px;
+  background: var(--paper);
+}
+.sheet:has(.own) {
+  scroll-padding-top: calc(var(--grip) + 144px);
+}
+.own > :first-child {
+  flex: 0 0 var(--side);
+  height: var(--side);
+  display: grid;
+  align-items: center;
+  border-radius: 6px;
+  background: var(--panel);
+}
+/* The height of the title above it. */
+.sheet:has(.own) {
+  --grip: calc(20px + max(44px, 1.95rem));
+}
+.own > :last-child {
+  display: block;
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+}
+.own .controls a {
+  width: 100%;
+}
+.making {
+  container-type: inline-size;
+}
+/* Large text needs the whole height for the choices. */
+@container (max-width: 15rem) {
+  .own {
+    position: static;
+  }
+}
+.own p {
+  margin: 6px 0 0;
+  font-size: 0.8125rem;
+  line-height: 1.3;
+}
+.own .framed {
+  margin: 0;
+}
+.sheet :is(.own, .mix) .controls a {
+  justify-content: center;
+}
+.colors {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9em, 1fr));
+  gap: 4px 16px;
+  padding-block: 8px;
+}
+.group .colors label,
+.group .colors label + label {
+  justify-content: start;
+  border: 0;
+}
+.colors input {
+  width: 52px;
+  height: 44px;
+  padding: 2px;
+  border: 1px solid var(--edge);
+  border-radius: 10px;
+  background: var(--paper);
+  cursor: pointer;
+}
+.group .colors label > :last-child {
+  margin: 0;
+}
+.picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-block: 8px;
+}
+.group [type='radio'] {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  accent-color: var(--accent);
+}
+.group label small {
+  display: block;
+  color: var(--muted);
+}
+.group label:has(:disabled),
+.group label:has(:disabled) small {
+  color: var(--locked);
+  cursor: default;
+}

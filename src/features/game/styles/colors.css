@@ -1,0 +1,137 @@
+.map {
+  display: block;
+  width: 100%;
+  aspect-ratio: 3 / 2;
+  border-radius: 6px;
+  forced-color-adjust: none;
+}
+/* As high as the page of the season beside it. */
+.doors .map {
+  aspect-ratio: 6 / 5;
+}
+.map [data-found='false'] {
+  opacity: 0.14;
+}
+.found {
+  margin-top: 28px;
+}
+.found > p {
+  margin: 12px 0;
+  color: var(--muted);
+}
+.found > p b {
+  color: var(--ink);
+  font:
+    600 1.75rem / 1.2 'Space Grotesk',
+    sans-serif;
+}
+.found details {
+  border-top: 1px solid color-mix(in srgb, var(--edge) 32%, transparent);
+}
+.found summary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  padding-block: 0;
+  font-weight: 600;
+  list-style: none;
+  cursor: pointer;
+}
+.found summary::-webkit-details-marker {
+  display: none;
+}
+.found summary span {
+  margin-inline-start: auto;
+  color: var(--muted);
+  font-weight: 400;
+}
+.found summary::after {
+  content: '';
+  flex: none;
+  width: 8px;
+  height: 8px;
+  margin: 0 4px 4px;
+  border: solid currentcolor;
+  border-width: 0 2px 2px 0;
+  rotate: 45deg;
+}
+.found details[open] summary::after {
+  rotate: 225deg;
+  margin-bottom: -4px;
+}
+.found summary:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: -3px;
+}
+.found ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(9em, 1fr));
+  gap: 0 12px;
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+}
+.found li a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  color: inherit;
+  text-decoration: none;
+}
+.found li a:hover {
+  text-decoration: underline;
+}
+.swatch {
+  flex: none;
+  box-sizing: border-box;
+  width: 28px;
+  height: 28px;
+  border: 1px solid color-mix(in srgb, var(--edge) 32%, transparent);
+  border-radius: 8px;
+  forced-color-adjust: none;
+}
+.discovered {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px 12px;
+  min-height: 44px;
+  color: inherit;
+}
+.discovered > span {
+  display: flex;
+  gap: 4px;
+}
+
+.wheel {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: min(75%, 260px);
+  aspect-ratio: 1;
+  margin: 0 auto 12px;
+  text-align: center;
+}
+.wheel svg {
+  position: absolute;
+  inset: 0;
+  forced-color-adjust: none;
+}
+.wheel circle {
+  fill: none;
+  stroke: color-mix(in srgb, var(--edge) 36%, transparent);
+  stroke-width: 15;
+}
+.wheel [data-reached='true'] {
+  stroke: var(--hue);
+}
+.wheel p {
+  font-size: min(1rem, 5vw);
+}
+.wheel b {
+  font-size: min(2.75rem, 13vw);
+  line-height: 1;
+}

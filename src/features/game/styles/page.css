@@ -1,0 +1,132 @@
+:root {
+  color-scheme: light dark;
+  --paper: light-dark(#fff, #1b1c1f);
+  --ink: light-dark(#222432, #f7f7f8);
+  --muted: light-dark(#545c6c, #c4c6cc);
+  --panel: light-dark(#f1f3f6, #292a2f);
+  --edge: light-dark(#767b87, #93959d);
+  --locked: light-dark(#666d7c, #93959d);
+  --accent: light-dark(#272636, #eeeef1);
+  --on-accent: light-dark(white, #222327);
+  /* The room inside every card and sheet. */
+  --pad: 16px;
+  /* The room below the last thing on a page. */
+  --foot: max(16px, env(safe-area-inset-bottom));
+}
+/* On the Home Screen of a phone, the bar of the system is right below. */
+@media (display-mode: standalone) and (pointer: coarse) {
+  :root {
+    --foot: calc(32px + env(safe-area-inset-bottom));
+  }
+}
+
+body {
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.container {
+  container-type: inline-size;
+  /* Six 44px targets plus five 4px gaps on Hard. */
+  --board: clamp(284px, 100svh - 18.5rem - var(--foot), 36rem);
+  /* The room between groups and inside one. A low window has less to give. */
+  --gap: clamp(14px, 2.9svh, 26px);
+  --near: clamp(8px, 1.2svh, 11px);
+  max-width: var(--board);
+  margin: auto;
+  padding: clamp(8px, 1.6svh, 24px) 12px var(--foot);
+  text-align: center;
+  overflow-wrap: anywhere;
+  line-height: 1.45;
+}
+
+.title {
+  font-family: 'Space Grotesk', system-ui, sans-serif;
+  font-weight: 600;
+  font-size: clamp(1.05rem, 6cqi, 2.1rem);
+  margin: 0;
+}
+
+.title::before {
+  content: '';
+  display: inline-block;
+  width: 1.1em;
+  height: 1.1em;
+  vertical-align: -0.18em;
+  margin-right: 0.35em;
+  background: url('../../../mark.svg') center / contain no-repeat;
+}
+
+/* Beside three icons. On a narrow screen a long name wraps next to the mark. */
+.title:has(+ a) {
+  font-size: clamp(1.05rem, 5.5cqi, 2.1rem);
+  line-height: 1.2;
+  padding-left: 1.45em;
+  text-indent: -1.45em;
+}
+.title a {
+  color: inherit;
+  text-decoration: none;
+}
+.title a:hover {
+  text-decoration: underline;
+}
+/* Makes the mark part of the link and the target at least 44px high. */
+.title:has(a) {
+  position: relative;
+}
+.title a::after {
+  content: '';
+  position: absolute;
+  inset: -12px 0;
+}
+
+/* The strong line of a game and what belongs to it, then the counters. */
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin-bottom: var(--gap);
+}
+.goal {
+  flex: 1 1 9rem;
+  text-align: start;
+  text-wrap: balance;
+}
+.goal > * {
+  margin: 0;
+}
+.goal h2,
+:is(.page, .chapters, .profile) h2 {
+  font:
+    600 1.75rem / 1.2 'Space Grotesk',
+    sans-serif;
+}
+.goal p {
+  color: var(--muted);
+}
+
+.layout {
+  display: grid;
+  justify-items: center;
+  gap: var(--gap);
+}
+
+.panel {
+  width: 100%;
+  min-width: 0;
+}
+
+.container > header {
+  margin-bottom: var(--gap);
+}
+.container > .controls {
+  margin-block: var(--gap);
+}
+
+.controls button:has(.snapshot) {
+  gap: 12px;
+  padding: 8px 16px 8px 8px;
+}

@@ -1,0 +1,82 @@
+.chapters h3 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.chapters h3 > span:not(.spoken) {
+  color: var(--muted);
+  font-weight: 500;
+}
+.chapters .closed {
+  background: var(--panel);
+  border-radius: 16px;
+  padding: var(--pad);
+}
+.chapters li :is(button, p) {
+  box-sizing: border-box;
+  position: relative;
+  display: block;
+  width: 100%;
+  min-height: 0;
+  margin: 0;
+  padding: 4px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: center;
+}
+.chapters li p {
+  color: var(--muted);
+}
+.chapters button:hover {
+  text-decoration: underline;
+}
+.chapters [data-next] canvas {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+.framed .lines {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: #fffbe2;
+  stroke-width: 0.06;
+  stroke-linecap: round;
+}
+/* Keeps the lines clear on light colors. */
+.lines path:first-child {
+  stroke: #24144759;
+  stroke-width: 0.13;
+}
+.framed svg:not(.lines) {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  box-sizing: border-box;
+  width: 24px;
+  height: 24px;
+  padding: 4px;
+  border-radius: 50%;
+  background: white;
+  color: #171625;
+}
+.locked {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  box-sizing: border-box;
+  aspect-ratio: 1;
+  margin-bottom: 6px;
+  border: 2px dashed var(--edge);
+  border-radius: 6px;
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+.locked svg {
+  width: 16px;
+  height: 16px;
+}

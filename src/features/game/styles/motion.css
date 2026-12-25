@@ -1,0 +1,216 @@
+@media (forced-colors: active) {
+  .controls button:focus-visible {
+    outline-color: Highlight;
+  }
+}
+
+.grid button > * {
+  pointer-events: none;
+}
+
+.grid button[aria-disabled='false'] {
+  touch-action: pinch-zoom;
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.grid button[data-drag='source'] {
+  cursor: grabbing;
+  position: relative;
+}
+
+.grid button[data-drag='source']::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: color-mix(in srgb, var(--paper) 78%, transparent);
+  border-radius: inherit;
+}
+
+.grid button[data-drag='target'] {
+  outline: 3px dashed #111;
+  outline-offset: -4px;
+  box-shadow: inset 0 0 0 5px white;
+}
+
+.lifted {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 5;
+  display: grid;
+  place-items: center;
+  background: inherit;
+  border-radius: inherit;
+  box-shadow:
+    0 0 0 1px white,
+    0 3px 8px #0004;
+  transform: translate3d(var(--lift-x), var(--lift-y), 0);
+  width: var(--tile-width);
+  aspect-ratio: 1;
+}
+
+.grid .marks {
+  width: min(71%, 54px);
+  height: auto;
+  border: none;
+  border-radius: 4px;
+  padding: 0;
+  fill: #111;
+}
+
+.grid button:has(.marks) {
+  position: relative;
+}
+
+/* Leaves the corner to the lock. */
+.grid button[aria-disabled='true']:has(> svg) .marks {
+  place-self: end start;
+  width: 55%;
+  margin: 0 0 2px 2px;
+}
+
+.grid button[data-hinted='true']:has(.marks)::after {
+  inset: 2px;
+}
+
+.grid button:has(.marks) > svg {
+  border-radius: 25%;
+  position: absolute;
+  top: 0;
+  right: 0;
+  z-index: 1;
+  width: clamp(14px, 3vw, 22px);
+  height: clamp(14px, 3vw, 22px);
+  padding: 1px;
+  border-width: 1px;
+}
+
+.grid [data-face] {
+  display: contents;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-reduced='false'] .grid button:has([data-glide]) {
+    background-image: linear-gradient(var(--paper), var(--paper));
+  }
+
+  [data-reduced='false'] .grid [data-glide] {
+    --x: calc((100% + var(--gap)) * var(--dx));
+    --y: calc((100% + var(--gap)) * var(--dy));
+    display: grid;
+    place-items: center;
+    position: relative;
+    z-index: 3;
+    width: 100%;
+    height: 100%;
+    border-radius: inherit;
+    background-color: inherit;
+    animation: glide 300ms ease-in-out;
+  }
+
+  .grid button {
+    transition: scale 140ms ease-out;
+  }
+
+  /* A mask, because a smaller button would miss a tap at its edge. */
+  .grid[data-arriving] button {
+    mask: linear-gradient(#000, #000) center / 100% 100% no-repeat;
+    animation: arrive 160ms ease-out calc(300ms * var(--place)) backwards;
+  }
+
+  .grid button[data-shake] {
+    animation: shake 260ms ease-in-out;
+  }
+
+  /* A pressed button gives way a little. */
+  [data-reduced='false']
+    :is(.controls :is(button, a), .actions :is(button, a), .skip):active:not(:disabled) {
+    scale: 0.97;
+  }
+
+  .grid[data-solved='true'] {
+    animation: settle 420ms ease-out;
+  }
+
+  .turn {
+    animation: turn 320ms ease-out;
+  }
+
+  .victory {
+    animation: reveal 320ms ease-out;
+  }
+
+  .sheet[open] {
+    animation: slide 320ms cubic-bezier(0.32, 0.72, 0, 1);
+  }
+
+  .sheet [role='switch']::before {
+    transition: translate 160ms ease-out;
+  }
+}
+
+@keyframes arrive {
+  from {
+    opacity: 0;
+    mask-size: 60% 60%;
+  }
+}
+
+@keyframes slide {
+  from {
+    translate: 0 100%;
+  }
+}
+
+@keyframes glide {
+  from {
+    translate: var(--x) var(--y);
+  }
+  50% {
+    transform: translate(calc(var(--y) * -0.06), calc(var(--x) * 0.06)) scale(1.03);
+    box-shadow: 0 2px 6px #0003;
+  }
+}
+
+@keyframes shake {
+  25% {
+    translate: -3px 0;
+  }
+  75% {
+    translate: 3px 0;
+  }
+}
+
+@keyframes turn {
+  from {
+    transform: perspective(60rem) rotateY(80deg);
+  }
+}
+
+@keyframes settle {
+  from {
+    transform: scale(0.975);
+  }
+  55% {
+    transform: scale(1.008);
+  }
+}
+
+@keyframes reveal {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+[data-reduced='true'] :is(.grid, .grid button, .turn, .victory, .sheet[open]) {
+  animation: none;
+}
+[data-reduced='true'] .grid button {
+  transition: none;
+}
+[data-reduced='true'] .sheet [role='switch']::before {
+  transition: none;
+}

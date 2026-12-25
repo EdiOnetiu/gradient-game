@@ -1,0 +1,250 @@
+.wide p {
+  margin-bottom: 12px;
+}
+.drawing {
+  display: flex;
+  align-items: center;
+  height: 52px;
+  margin-bottom: 8px;
+  color: var(--ink);
+  forced-color-adjust: none;
+}
+.drawing > svg {
+  width: 40px;
+  height: 40px;
+  stroke-width: 1.5;
+}
+.drawing .mini {
+  width: auto;
+  height: 52px;
+}
+.across .drawing {
+  height: auto;
+}
+.across b {
+  font-size: min(1.75rem, 11vw);
+}
+/* A face on the colors of the latest gradient. */
+.guest {
+  position: relative;
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
+  overflow: hidden;
+}
+.guest canvas {
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+}
+.guest svg {
+  position: absolute;
+  inset: 0;
+  fill: none;
+  stroke: #222432;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.guest circle {
+  fill: rgb(255 255 255 / 82%);
+  stroke: none;
+}
+.drawing .duet {
+  width: auto;
+  height: 44px;
+  fill: #ff9d84;
+  stroke: #222432;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.duet rect {
+  stroke: none;
+}
+.duet rect + rect {
+  fill: #63d0c0;
+}
+.duet path {
+  fill: none;
+}
+.duet path:last-child {
+  stroke: currentcolor;
+}
+.round {
+  display: block;
+  width: 52px;
+}
+.round .framed {
+  margin: 0;
+}
+/* One swap alone may be thick. */
+.leap path:last-child {
+  stroke-width: 0.35;
+}
+.leap path:first-child {
+  stroke-width: 0.6;
+}
+.drawing .glow {
+  width: 112px;
+  height: 112px;
+  fill: oklch(0.74 0.17 60);
+}
+.drawing .mood .mini {
+  height: 112px;
+}
+.drawing .dial {
+  width: 112px;
+  height: 112px;
+}
+.dial line {
+  stroke: oklch(0.74 0.17 60);
+  stroke-width: 6;
+  stroke-linecap: round;
+}
+.dial [data-none='true'] {
+  stroke: color-mix(in srgb, var(--edge) 36%, transparent);
+}
+.dial circle {
+  fill: oklch(0.74 0.17 60);
+}
+.dial path {
+  fill: currentcolor;
+}
+.week7 {
+  display: flex;
+  align-items: end;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 0.8125rem;
+  text-align: center;
+}
+.week7 i {
+  display: block;
+  width: 24px;
+  margin-bottom: 4px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--edge) 36%, transparent);
+}
+.week7 [data-perfect='true'] i {
+  background: oklch(0.74 0.17 60);
+}
+.drops {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.drops i {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+}
+.drops i + i {
+  width: 32px;
+  height: 32px;
+}
+.warm {
+  background: linear-gradient(90deg, #f2577a, #ffb04a);
+}
+.cool {
+  background: linear-gradient(90deg, #35b8a6, #5b6ee0);
+}
+.across .columns {
+  height: 72px;
+}
+.columns i:nth-child(11) {
+  margin-left: 12px;
+}
+.year {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+}
+.year i {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+}
+.dots {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 14px));
+  gap: 4px;
+  width: 100%;
+}
+.dots i {
+  aspect-ratio: 1;
+  border-radius: 4px;
+}
+.chain {
+  display: flex;
+  width: 100%;
+  min-height: 22px;
+}
+.chain i {
+  box-sizing: border-box;
+  flex: 0 1 26px;
+  height: 18px;
+  border: 3px solid currentcolor;
+  border-radius: 9px;
+}
+.chain i + i {
+  margin-left: -8px;
+}
+.columns {
+  display: flex;
+  align-items: end;
+  gap: 4px;
+  width: 100%;
+  height: 100%;
+}
+.columns i {
+  flex: 0 1 9px;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--edge) 55%, transparent);
+}
+.columns [data-perfect='true'] {
+  background: var(--accent);
+}
+.ring {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: conic-gradient(
+    var(--accent) calc(100% * var(--far)),
+    color-mix(in srgb, var(--edge) 36%, transparent) 0
+  );
+  mask: radial-gradient(closest-side, #0000 66%, #000 68%);
+}
+.palette {
+  display: flex;
+  width: 100%;
+  height: 28px;
+  border-radius: 8px;
+  overflow: hidden;
+}
+.wide li {
+  display: grid;
+  grid-template-columns: 5em minmax(0, 1fr) minmax(2em, auto);
+  align-items: center;
+  gap: 8px;
+  padding-block: 4px;
+  list-style: none;
+  text-align: start;
+}
+.wide li > :last-child {
+  text-align: end;
+}
+.score {
+  display: block;
+  height: 12px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--edge) 36%, transparent);
+  overflow: hidden;
+}
+.score span {
+  display: block;
+  height: 100%;
+  border-radius: 6px;
+  background: var(--accent);
+  forced-color-adjust: none;
+}

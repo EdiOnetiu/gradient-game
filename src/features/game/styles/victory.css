@@ -1,0 +1,214 @@
+.victory strong {
+  font:
+    600 1.55rem 'Space Grotesk',
+    sans-serif;
+}
+.victory > span:not(.points) {
+  color: var(--muted);
+  font-weight: 400;
+}
+.victory .story {
+  max-width: 32rem;
+  margin-top: 8px;
+  text-wrap: balance;
+}
+/* An open piece of the gallery, in the order of a victory. */
+.opened {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  margin-bottom: 20px;
+  color: var(--muted);
+  text-align: center;
+}
+.opened > .turn {
+  position: relative;
+  /* Leaves room for what is said about it. */
+  width: min(100%, 40svh);
+}
+.opened > fieldset {
+  margin-bottom: 8px;
+}
+.opened > span:not(.points, .score) {
+  max-width: 32rem;
+  text-wrap: balance;
+}
+.opened > .facets {
+  margin-bottom: 8px;
+}
+.opened > .points {
+  color: var(--ink);
+}
+.opened > .score {
+  width: 100%;
+  margin-top: 8px;
+}
+/* The loudest thing below the picture. */
+.points {
+  margin-top: 12px;
+  font:
+    700 min(4rem, 34cqi) / 1 'Space Grotesk',
+    sans-serif;
+}
+.victory .score {
+  width: 100%;
+  margin-block: 8px 4px;
+}
+.completion {
+  margin: 0 auto 8px;
+  font-weight: 600;
+}
+.completion small,
+.victory small {
+  display: inline-block;
+  background: var(--panel);
+  border-radius: 20px;
+  padding: 4px 12px;
+}
+.week {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+  max-width: 24rem;
+  margin: 0 auto;
+  padding: 0;
+  list-style: none;
+}
+.week li {
+  display: grid;
+  place-items: center;
+  position: relative;
+  aspect-ratio: 1;
+  box-sizing: border-box;
+  border: 1px solid var(--edge);
+  border-radius: 6px;
+  font-weight: 600;
+  line-height: 1;
+}
+.week [data-state='upcoming'] {
+  border-style: dashed;
+  color: var(--muted);
+}
+.week [data-state='solved'] {
+  border: 0;
+}
+.week [aria-current] {
+  outline: 2px solid var(--ink);
+  outline-offset: 1px;
+}
+.week .snapshot {
+  width: 100%;
+  height: 100%;
+  forced-color-adjust: none;
+}
+.week b {
+  position: absolute;
+  right: 2px;
+  bottom: 2px;
+  display: grid;
+  place-items: center;
+  width: 1.4em;
+  height: 1.4em;
+  background: #fff;
+  color: #111;
+  border-radius: 50%;
+  font-size: 0.6875rem;
+}
+.repair {
+  margin: 0;
+}
+.repair a {
+  display: inline-block;
+  padding-block: 12px;
+  color: var(--ink);
+  font-weight: 600;
+}
+.finish > :is(.streak, .earned) {
+  margin-top: var(--gap);
+}
+.finish .streak > :first-child {
+  color: var(--ink);
+}
+.finish .streak + p {
+  margin-top: 8px;
+}
+.finish .controls {
+  margin: var(--gap) auto;
+}
+.finish .controls,
+.confirm .controls {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, max(11rem, 45%)), 1fr));
+}
+/* One row of small buttons with a word below each icon. Large text makes more rows. */
+.actions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(3.4rem, 1fr));
+  gap: 4px;
+  max-width: 26rem;
+  margin: 0 auto;
+}
+/* More than five stand in rows of four. */
+.actions:has(> :nth-child(6)) {
+  grid-template-columns: repeat(auto-fit, minmax(max(3.4rem, 22%), 1fr));
+}
+.actions :is(button, a) {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 4px;
+  min-width: 0;
+  padding: 4px 0;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+.actions svg {
+  box-sizing: border-box;
+  width: 48px;
+  height: 48px;
+  padding: 13px;
+  border: 1px solid var(--edge);
+  border-radius: 12px;
+  background: var(--panel);
+}
+.actions :is(button, a):hover svg {
+  background-color: var(--accent);
+  color: var(--on-accent);
+}
+.actions :is(button, a):focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 1px;
+}
+.finish textarea {
+  width: 100%;
+  box-sizing: border-box;
+}
+[data-phase='won'] .panel {
+  display: none;
+}
+[data-phase='won'] {
+  max-width: clamp(284px, 100svh - 21rem, 36rem);
+}
+[data-mode='Zen'][data-phase='won'] {
+  max-width: clamp(284px, 100svh - 17rem, 36rem);
+}
+[data-phase='playing'] .panel > .controls {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+[data-phase='playing'] .panel > .controls button {
+  padding-inline: 4px;
+}
+/* Four in a row leave a phone no room for the word beside its icon. */
+@container (max-width: 26rem) {
+  [data-phase='playing'] .panel > .controls button {
+    flex-direction: column;
+    gap: 2px;
+    padding-block: 8px 6px;
+  }
+}

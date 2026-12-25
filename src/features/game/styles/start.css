@@ -1,0 +1,273 @@
+.cards {
+  display: grid;
+  gap: clamp(10px, 2svh, 20px);
+}
+.cards > p {
+  margin: 0;
+}
+.cards section {
+  min-width: 0;
+}
+.cards h2 {
+  font:
+    600 1.25rem 'Space Grotesk',
+    sans-serif;
+  margin: 0;
+}
+.cards .difficulty {
+  margin: 0;
+}
+.row .difficulty {
+  grid-column: 1 / -1;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 4px;
+  padding: 0;
+  position: relative;
+}
+.row .difficulty span {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 48px;
+  font-size: 0.9375rem;
+  white-space: pre;
+}
+.row .difficulty label > span {
+  padding-block: 8px 4px;
+}
+.row .difficulty span span {
+  min-height: 0;
+  gap: 0;
+}
+.row .difficulty svg {
+  height: 26px;
+}
+/* On a phone six sizes need two lines. */
+@container (max-width: 26rem) {
+  .row .difficulty {
+    grid-template-columns: repeat(auto-fit, minmax(max(30%, 3.8em), 1fr));
+  }
+}
+.daily {
+  background: var(--panel);
+  border-radius: 16px;
+  padding: var(--pad);
+}
+/* A page of a calendar beside the board. */
+.today {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+  align-items: center;
+  gap: 16px;
+  text-align: start;
+}
+.today p {
+  margin: 0;
+  color: var(--muted);
+}
+.today time {
+  display: block;
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+.today b {
+  display: block;
+  font:
+    600 clamp(3.5rem, 22cqi, 6.5rem) / 0.95 'Space Grotesk',
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+.today .known {
+  margin-top: 4px;
+  color: var(--ink);
+  font-weight: 600;
+}
+/* On a low window the board makes room, so that the other cards stay in view. */
+.today > :is(.waiting, .frame) {
+  width: 100%;
+  max-width: clamp(8.5rem, 100svh - 34rem, 100%);
+  margin-inline: auto 0;
+}
+.today .lock {
+  width: 14px;
+  height: 14px;
+}
+@container (max-width: 17rem) {
+  .today {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.daily > .controls {
+  grid-auto-rows: auto;
+  margin-top: 16px;
+}
+.cards .controls button:not(.start, .quiet) {
+  background: var(--paper);
+}
+.cards .controls .quiet:enabled {
+  min-height: 44px;
+  padding: 4px 8px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-size: 1rem;
+  text-decoration: underline;
+}
+.row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  background: var(--panel);
+  border-radius: 16px;
+  padding: var(--pad);
+  text-align: left;
+}
+.row {
+  position: relative;
+}
+.row h2 a {
+  color: inherit;
+  text-decoration: none;
+}
+/* The whole row opens the chapters, except its button. */
+.row h2 a::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+.row .controls {
+  position: relative;
+}
+.row p {
+  margin: 0;
+  color: var(--muted);
+  line-height: 1.25;
+}
+.row .snapshot {
+  height: 54px;
+}
+.row .controls {
+  grid-auto-rows: auto;
+  gap: 0;
+}
+/* The link brings its own space. */
+.cards :is(.daily, .row):has(> .controls:last-child > :is(.quiet, .older):last-child),
+.daily:has(> .days) {
+  padding-bottom: 4px;
+}
+.daily > .controls:has(> .quiet) {
+  gap: 0;
+}
+.daily > .controls:has(> .older) {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  margin-top: 4px;
+}
+.daily > .controls:has(> .older) .start {
+  flex: 1 0 100%;
+}
+.cards .row .start,
+.cards .start:has(.snapshot) {
+  min-height: 48px;
+}
+.today > .waiting {
+  background: var(--paper);
+}
+.journey {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: var(--near);
+}
+.squares {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: clamp(3px, 1.3cqi, 8px);
+  forced-color-adjust: none;
+}
+.squares span {
+  aspect-ratio: 1;
+  border-radius: 22%;
+  background: color-mix(in srgb, var(--edge) 36%, transparent);
+}
+/* The level to play. */
+.squares [data-next] {
+  background: none;
+  outline: 2px solid var(--ink);
+  outline-offset: -2px;
+}
+.journey > p {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 12px;
+}
+.journey b {
+  color: var(--ink);
+}
+.more {
+  display: inline-flex;
+  align-items: center;
+  color: var(--ink);
+  font-weight: 600;
+  text-decoration: underline;
+}
+.path {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+.path > :first-child {
+  display: grid;
+  /* One row, whatever the number of chapters. */
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 4px;
+  margin-bottom: 4px;
+}
+.path .score {
+  height: 6px;
+}
+/* A low window keeps the squares and the level. */
+@media (max-height: 720px) {
+  .path {
+    display: none;
+  }
+}
+.mini {
+  display: block;
+  height: 26px;
+  max-width: 100%;
+  color: color-mix(in srgb, var(--edge) 70%, transparent);
+}
+.waiting {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  margin: 0;
+  background: var(--panel);
+  border-radius: 9px;
+}
+
+.snapshot {
+  forced-color-adjust: none;
+  display: grid;
+  flex: none;
+  height: 44px;
+  border-radius: 6px;
+  overflow: hidden;
+}
+.snapshot [data-hidden] {
+  background: var(--edge);
+}
+
+:root:has([data-theme='dark']) {
+  color-scheme: dark;
+}
+:root:has([data-theme='light']) {
+  color-scheme: light;
+}
