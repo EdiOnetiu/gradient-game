@@ -1,0 +1,245 @@
+.picture {
+  display: inline-block;
+  flex: none;
+  width: 24px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  overflow: clip;
+  forced-color-adjust: none;
+}
+.picture span {
+  display: block;
+  height: 100%;
+  mask: linear-gradient(transparent, black);
+}
+.profile {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-top: 8px;
+  text-align: left;
+}
+.profile :is(h2, p) {
+  margin: 0;
+  text-align: start;
+}
+.profile p {
+  color: var(--muted);
+}
+.profile button {
+  /* The word ends on the edge of the page. */
+  margin-inline-end: -8px;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 4px 8px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+:is(.profile, .portrait) .picture {
+  width: 58px;
+}
+.portrait {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.sheet > .portrait {
+  margin-top: 12px;
+}
+.streak {
+  margin: 16px 0 0;
+  padding: var(--pad);
+  background: var(--panel);
+  border-radius: 16px;
+  font-weight: 600;
+}
+.streak p {
+  margin: 0;
+}
+.streak > :not(:first-child) {
+  margin-top: 12px;
+}
+.streak .played {
+  font:
+    600 1.75rem / 1.2 'Space Grotesk',
+    sans-serif;
+}
+.streak .played + p {
+  margin-top: 4px;
+  color: var(--muted);
+}
+.streak .week {
+  display: flex;
+  justify-content: center;
+}
+.streak .week li {
+  flex: 0 1 44px;
+}
+.older {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  width: fit-content;
+  min-height: 44px;
+  padding-inline: 8px;
+  color: inherit;
+  font-weight: 600;
+}
+.older svg {
+  width: 18px;
+  height: 18px;
+}
+.days {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0 8px;
+  margin-top: 4px;
+}
+.days > * {
+  margin: 0;
+}
+.days p {
+  color: var(--muted);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+.controls .older {
+  margin: 0;
+  padding: 4px 8px;
+  border: 0;
+  background: none;
+  text-decoration: underline;
+}
+.stats :is(p, ul, dl, dd) {
+  margin: 0;
+  padding: 0;
+}
+.stats b {
+  display: block;
+  font:
+    600 1.75rem / 1.2 'Space Grotesk',
+    sans-serif;
+  color: var(--ink);
+}
+.stats h3 {
+  margin: var(--gap) 0 8px;
+  text-align: start;
+}
+.stats > h3:first-child,
+.stats .part h3 {
+  margin-top: 0;
+}
+.wall {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(max(8em, 50% - 6px), 1fr));
+  gap: 12px;
+}
+.wall li,
+.wide {
+  box-sizing: border-box;
+  padding: var(--pad);
+  border-radius: 16px;
+  background: var(--panel);
+  color: var(--muted);
+  list-style: none;
+  text-align: start;
+}
+/* A tile without a neighbor takes the whole row. */
+.about {
+  display: flex;
+  flex-wrap: wrap;
+}
+.about li {
+  flex: 1 1 max(8em, 50% - 6px);
+}
+.about .across {
+  flex-basis: 100%;
+}
+.wall + .wide {
+  margin-top: 12px;
+}
+/* A season is a page of six by five. */
+.album {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.album li {
+  display: grid;
+  align-items: center;
+  aspect-ratio: 1;
+  border-radius: 6px;
+}
+.album li:empty {
+  background: var(--panel);
+  border: 1px solid color-mix(in srgb, var(--edge) 32%, transparent);
+}
+.album .framed {
+  margin: auto;
+}
+.album a {
+  display: grid;
+  align-items: center;
+  height: 100%;
+}
+.hemisphere {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 12px;
+}
+/* Small pictures that lead to their page. */
+.doors {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(max(8em, 50% - 6px), 1fr));
+  gap: 12px;
+  margin-top: 28px;
+}
+.doors a {
+  display: grid;
+  align-content: start;
+  padding: var(--pad);
+  border-radius: 16px;
+  background: var(--panel);
+  color: var(--muted);
+  text-align: start;
+  text-decoration: none;
+}
+.doors a:hover b {
+  text-decoration: underline;
+}
+.doors a:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 1px;
+}
+.doors b {
+  margin-top: 10px;
+  color: var(--ink);
+  font:
+    600 1.5rem / 1.2 'Space Grotesk',
+    sans-serif;
+}
+.doors .album {
+  gap: 3px;
+}
+.doors .album li {
+  border-radius: 3px;
+}
+.doors .album canvas {
+  border-radius: 3px;
+}
+.doors .album li:empty {
+  background: color-mix(in srgb, var(--edge) 22%, transparent);
+  border: 0;
+}

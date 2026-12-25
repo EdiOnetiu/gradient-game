@@ -1,0 +1,186 @@
+.frame {
+  position: relative;
+  box-sizing: border-box;
+}
+.frame[data-perfect='true'] {
+  border: 9px solid transparent;
+  border-radius: 24px;
+  padding: 9px;
+  background:
+    linear-gradient(var(--paper) 0 0) padding-box,
+    conic-gradient(from 45deg, var(--corners)) border-box;
+  forced-color-adjust: none;
+}
+/* Without motion the finished fingerprint already says everything. */
+.watch {
+  display: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-reduced='false'] .watch {
+    position: absolute;
+    right: 10px;
+    bottom: 10px;
+    display: grid;
+    place-items: center;
+    box-sizing: border-box;
+    width: 44px;
+    height: 44px;
+    min-height: 0;
+    padding: 0 0 0 2px;
+    border: none;
+    border-radius: 50%;
+    background: white;
+    color: #171625;
+    cursor: pointer;
+  }
+  /* Above the margin of the picture. */
+  .opened .watch {
+    bottom: 22px;
+  }
+  .watch[aria-disabled='true'] {
+    opacity: 0;
+    pointer-events: none;
+  }
+}
+/* The fingerprint lies on the board. */
+.over {
+  position: absolute;
+  inset: 0;
+}
+[data-perfect='true'] > .over {
+  inset: 9px;
+}
+.over canvas {
+  margin: 0;
+}
+.grid {
+  --gap: 4px;
+  --tile-radius: 5px;
+  display: grid;
+  grid-auto-rows: minmax(0, 1fr);
+  gap: var(--gap);
+  margin: 0;
+  border-radius: 9px;
+  overflow: clip;
+}
+
+/* Keeps seven tiles at 38px on the smallest phone. */
+.grid[data-wide='true'] {
+  --gap: 3px;
+}
+.grid[data-solved='true'] {
+  --gap: 0px;
+  --tile-radius: 0px;
+  border-radius: 10px;
+}
+
+.grid [role='row'] {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: var(--gap);
+}
+
+.grid button {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: none;
+  border-radius: var(--tile-radius);
+  forced-color-adjust: none;
+}
+
+.grid:has([aria-pressed='true']) {
+  overflow: visible;
+}
+.grid button[data-hidden] {
+  background: var(--panel);
+  border: 1px solid var(--edge);
+}
+
+.controls button:enabled {
+  cursor: pointer;
+}
+
+.grid button:has([data-number]) {
+  grid-auto-flow: column;
+  justify-content: center;
+}
+
+.grid button [data-number] {
+  background: white;
+  color: black;
+  font: bold 12px/16px sans-serif;
+  padding-inline: 1px;
+}
+
+.grid button:has([data-number]) > svg {
+  width: 16px;
+  height: 16px;
+  padding: 1px;
+}
+
+.grid svg {
+  width: 22px;
+  height: 22px;
+  background: #fff;
+  color: #111;
+  border: 2px solid currentColor;
+  border-radius: 50%;
+  padding: 2px;
+  box-sizing: border-box;
+}
+
+.grid .lock {
+  color: #fff;
+  background: none;
+  border: none;
+  border-radius: 0;
+  padding: 0;
+}
+
+/* A whole edge of locks stays quiet. */
+.grid[data-locks='edge'] .lock {
+  width: 16px;
+  height: 16px;
+}
+.grid .lock[data-color='ink'] {
+  color: #171625;
+}
+
+.grid button[data-hinted='true'] {
+  position: relative;
+}
+.grid button[data-hinted='true']::after {
+  content: '';
+  position: absolute;
+  inset: 7px;
+  border: 2px dashed black;
+  box-shadow:
+    0 0 0 1px white,
+    inset 0 0 0 1px white;
+  pointer-events: none;
+}
+.grid button:focus-visible {
+  outline: 2px solid black;
+  outline-offset: -5px;
+  box-shadow: inset 0 0 0 5px white;
+}
+/* The picked tile lies above the others. The two thin lines show on any color. */
+.grid button[aria-pressed='true'] {
+  position: relative;
+  z-index: 2;
+  scale: 1.1;
+  outline: 2px solid #171625;
+  outline-offset: 0;
+  box-shadow:
+    0 0 0 4px white,
+    0 6px 14px 4px #0007;
+}
+/* The focus ring moves outside the picked look. */
+.grid button[aria-pressed='true']:focus-visible {
+  outline-width: 3px;
+  outline-offset: 1px;
+}

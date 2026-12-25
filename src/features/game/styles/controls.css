@@ -1,0 +1,65 @@
+.controls {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-auto-rows: 1fr;
+  gap: 10px;
+}
+
+.controls :is(button, a) {
+  box-sizing: border-box;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  background: var(--panel);
+  color: var(--ink);
+  min-height: 48px;
+  border: 1px solid var(--edge);
+  padding: 10px 16px;
+  font: inherit;
+  font-weight: 600;
+  border-radius: 12px;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.controls .start,
+.controls button:enabled:hover {
+  background: var(--accent);
+  color: var(--on-accent);
+  border-color: var(--accent);
+}
+
+.cards .controls button,
+.container > .controls button {
+  min-height: 54px;
+  font-size: 1.125rem;
+}
+
+@media (max-height: 38rem) {
+  .layout {
+    gap: 8px;
+  }
+  .difficulty span {
+    min-height: 48px;
+  }
+  .cards .controls button {
+    min-height: 50px;
+  }
+}
+
+.controls button:enabled:hover {
+  text-decoration: underline;
+}
+
+.controls button:disabled {
+  color: var(--muted);
+  background: transparent;
+  border-style: dashed;
+}
+
+.controls button:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}

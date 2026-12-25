@@ -1,0 +1,446 @@
+.bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.bar :is(h1, h2) {
+  margin: 0 auto 0 0;
+  text-align: left;
+}
+.bar > :is(button, a) {
+  display: grid;
+  place-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  background: transparent;
+  color: inherit;
+  border: 0;
+  border-radius: 12px;
+  cursor: pointer;
+}
+.bar > :is(button, a):hover {
+  background-color: var(--panel);
+}
+.bar [aria-current] {
+  background: linear-gradient(var(--accent) 0 0) center bottom 4px / 20px 3px no-repeat;
+}
+.sheet,
+.confirm {
+  background: var(--paper);
+  color: var(--ink);
+  border: 0;
+  box-sizing: border-box;
+  width: min(100%, 28rem);
+  max-width: 100%;
+  max-height: 90svh;
+  overscroll-behavior: contain;
+  /* A scroll bar would cut into the round corners. */
+  scrollbar-width: none;
+  border-radius: 24px;
+  padding: var(--pad);
+  text-align: left;
+}
+.sheet {
+  /* As wide as the board, but never too narrow to read on a low window. */
+  width: min(100%, max(28rem, var(--board)));
+  margin: auto auto 0;
+  box-shadow: 0 -4px 18px #0002;
+  border-radius: 24px 24px 0 0;
+  padding-top: 0;
+  padding-bottom: calc(8px + var(--foot));
+  /* What gets the focus is not hidden behind the title. */
+  scroll-padding-top: 5rem;
+}
+/* Safari gives the whole sheet the focus after a tap. That needs no ring. */
+.sheet:focus-visible {
+  outline: none;
+}
+.sheet::-webkit-scrollbar {
+  display: none;
+}
+.confirm {
+  width: min(calc(100% - 24px), 24rem);
+  text-align: center;
+}
+.confirm p {
+  margin-top: 0;
+  font-weight: 600;
+}
+.sheet::backdrop,
+.confirm::backdrop {
+  background: #0008;
+}
+.sheet h2 {
+  font:
+    600 1.5rem 'Space Grotesk',
+    sans-serif;
+}
+.sheet p a {
+  display: inline-block;
+  padding-block: 12px;
+  color: var(--ink);
+  font-weight: 600;
+}
+.group {
+  margin-top: 28px;
+}
+.group > div {
+  background: var(--panel);
+  border-radius: 16px;
+  padding: 4px var(--pad);
+}
+.group > div > a,
+.rows button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 52px;
+  color: inherit;
+  text-align: start;
+  text-decoration: none;
+}
+.rows button {
+  padding: 8px 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  cursor: pointer;
+}
+.rows button:enabled:hover {
+  text-decoration: underline;
+}
+:is(.rows button, .quiet):disabled {
+  color: var(--muted);
+  text-decoration: none;
+  cursor: default;
+}
+.rows button:focus-visible {
+  outline: 3px solid var(--accent);
+}
+/* The icon and the name on the left, what belongs to them on the right. */
+.group svg {
+  flex: none;
+}
+.rows button > svg:last-child:not(:first-child),
+.group > div > a > :last-child,
+.group label > :last-child {
+  margin-inline-start: auto;
+}
+.sheet .group summary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  box-sizing: border-box;
+  min-height: 52px;
+  font-weight: 400;
+  list-style: none;
+}
+:is(.group, .finish) summary::-webkit-details-marker {
+  display: none;
+}
+:is(.group, .finish) summary::after {
+  content: '';
+  flex: none;
+  width: 8px;
+  height: 8px;
+  margin-inline: auto 5px;
+  border: solid currentcolor;
+  border-width: 0 2px 2px 0;
+  rotate: 45deg;
+  translate: 0 -2px;
+}
+:is(.group, .finish) [open] > summary::after {
+  rotate: 225deg;
+  translate: 0 2px;
+}
+.group details > div {
+  padding-bottom: 12px;
+}
+.group details > div > a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: inherit;
+}
+.group details ul:not([class]) {
+  margin: 0;
+  padding-inline-start: 20px;
+}
+.group details ul:not([class]) li + li {
+  margin-top: 8px;
+}
+.sample {
+  max-width: 260px;
+  margin: 12px auto;
+  text-align: center;
+}
+.sample canvas {
+  display: block;
+  width: 100%;
+  border-radius: 8px;
+  image-rendering: pixelated;
+}
+.sample .album {
+  margin: 0;
+}
+/* A thin line between rows. */
+.group :is(a, label, details, .rows button) + :is(label, details, button),
+.group * + details,
+.group label + p + details {
+  border-top: 1px solid color-mix(in srgb, var(--edge) 32%, transparent);
+}
+.group > div > a:hover {
+  text-decoration: underline;
+}
+.sheet .group [role='switch']:not(:checked) {
+  background: var(--paper);
+}
+/* In line with the fields above it. */
+.group > div > .quiet {
+  padding-inline: 0;
+}
+.group .controls {
+  margin-block: 14px;
+}
+.sheet .group .controls button:enabled:not(:hover) {
+  background: var(--paper);
+}
+.sheet .controls + details {
+  margin-top: 12px;
+}
+.sheet h3 {
+  font-size: 1.0625rem;
+  margin: 0 0 8px;
+}
+.sheet label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 52px;
+  cursor: pointer;
+}
+/* With large text the menu moves below its name, so that no word breaks. */
+.sheet label:has(select) {
+  flex-wrap: wrap;
+  justify-content: start;
+}
+.lesson {
+  display: flex;
+  align-items: center;
+  justify-content: space-evenly;
+  gap: 12px;
+}
+.lesson > div {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 3px;
+  width: min(60%, 180px);
+}
+.lesson span {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  border-radius: 4px;
+  background: var(--paper);
+}
+.lesson span:has(svg) {
+  background: var(--accent);
+  outline: 2px solid var(--ink);
+}
+.lesson .marks {
+  background: white;
+  fill: #111;
+  width: 80%;
+  border-radius: 4px;
+}
+.lesson > .marks {
+  width: 26%;
+  max-width: 76px;
+  border: 1px solid var(--edge);
+}
+.sheet [role='switch'] {
+  appearance: none;
+  flex: none;
+  box-sizing: border-box;
+  width: 52px;
+  height: 32px;
+  margin: 0;
+  padding: 2px;
+  border: 2px solid var(--muted);
+  border-radius: 16px;
+  background: var(--panel);
+  cursor: inherit;
+}
+.sheet [role='switch']::before {
+  content: '';
+  display: block;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--muted);
+}
+.sheet [role='switch']:checked {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+.sheet [role='switch']:checked::before {
+  translate: 20px;
+  background: var(--paper);
+}
+.select {
+  position: relative;
+}
+.select select,
+.sheet input[type='text'] {
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: 44px;
+  padding: 4px 12px;
+  border: 1px solid var(--edge);
+  border-radius: 12px;
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+}
+.select select {
+  appearance: none;
+  width: 100%;
+  padding-inline: 12px 36px;
+}
+.select svg {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  width: 18px;
+  height: 18px;
+  translate: 0 -50%;
+  pointer-events: none;
+}
+/* The handle and the title. Both can be pulled down. */
+.grip {
+  /* Safari would select the title and then drag the text instead. */
+  -webkit-user-select: none;
+  user-select: none;
+  /* Stays in place while the content scrolls below it. */
+  position: sticky;
+  /* One pixel further up, where a thin line of the content would show. */
+  top: -1px;
+  z-index: 4;
+  background: var(--paper);
+  margin: -1px calc(-1 * var(--pad)) 0;
+  padding: 9px var(--pad) 0;
+  touch-action: none;
+}
+.grip::before {
+  content: '';
+  display: block;
+  width: 36px;
+  height: 5px;
+  margin: 0 auto 7px;
+  border-radius: 3px;
+  background: var(--edge);
+}
+@media (forced-colors: active) {
+  .grip::before {
+    background: ButtonText;
+  }
+  .sheet [role='switch']::before {
+    background: ButtonText;
+  }
+  .sheet [role='switch']:checked {
+    forced-color-adjust: none;
+    border-color: Highlight;
+    background: Highlight;
+  }
+  .sheet [role='switch']:checked::before {
+    background: HighlightText;
+  }
+}
+.sheet input[type='text'] {
+  /* The name keeps its room. */
+  flex: 1 100 8em;
+  max-width: 16em;
+}
+.sheet p,
+.finish p {
+  color: var(--muted);
+  margin: 8px 0;
+  font-size: 0.9375rem;
+}
+.container summary {
+  padding-block: 12px;
+  cursor: pointer;
+  font-weight: 600;
+}
+.finish summary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  list-style: none;
+}
+.finish summary::after {
+  margin-inline: 0;
+}
+.sheet dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 10px;
+}
+.sheet details {
+  container-type: inline-size;
+}
+/* With large text the two columns become one. */
+@container (max-width: 14em) {
+  .sheet dl {
+    grid-template-columns: 1fr;
+  }
+}
+.sheet dd {
+  margin: 0;
+  color: var(--muted);
+}
+.sheet textarea {
+  width: 100%;
+  box-sizing: border-box;
+}
+.example {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+  font-weight: 600;
+}
+.example > div {
+  flex: 1;
+}
+.example > div > div {
+  display: flex;
+  margin-top: 6px;
+  border-radius: 8px;
+  overflow: hidden;
+}
+.example span {
+  display: grid;
+  place-items: center;
+  flex: 1;
+  min-width: 24px;
+  min-height: 40px;
+  color: white;
+  forced-color-adjust: none;
+}
+.sheet .controls {
+  margin-top: 10px;
+}
+.sheet .controls :is(button, a) {
+  justify-content: flex-start;
+}
+.container :is(.bar button, summary, input, select, a):focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 1px;
+}
+/* A heading only takes the focus to be read out. */
+.container :is(h1, h2)[tabindex='-1'] {
+  outline: none;
+}
