@@ -1,5 +1,5 @@
 import { useRef, useState, type ReactNode } from 'react';
-import AlongView, { Along, views, type View } from './Along';
+import AlongView, { Along, views, type DailyResult, type View } from './Along';
 import { artwork, download, Preview, shareCanvas, sharedName } from './Artwork';
 import type { initialState } from './engine/game';
 import Icon from './Icon';
@@ -10,6 +10,7 @@ export default function Share({
   game,
   score,
   fingerprint = false,
+  daily,
   favorite,
   children,
   more,
@@ -17,6 +18,7 @@ export default function Share({
   game: Pick<typeof initialState, 'puzzle' | 'mode' | 'phase' | 'history' | 'hints' | 'undos'>;
   score: number | null;
   fingerprint?: boolean;
+  daily?: DailyResult | undefined;
   favorite?: ReactNode;
   children?: ReactNode;
   // Icons after the usual ones.
@@ -123,6 +125,7 @@ export default function Share({
       {phase === 'won' && (
         <Along
           last={last}
+          daily={!!daily}
           open={(next) => {
             setView(next);
             setLast(next);
@@ -158,7 +161,13 @@ export default function Share({
         }}
       >
         {view ? (
-          <AlongView key={view} view={view} puzzle={puzzle} back={() => setView(null)} />
+          <AlongView
+            key={view}
+            view={view}
+            puzzle={puzzle}
+            daily={daily}
+            back={() => setView(null)}
+          />
         ) : (
           options
         )}
