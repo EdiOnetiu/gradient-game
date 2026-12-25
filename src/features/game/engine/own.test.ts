@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import { toOklab, type Color } from './gradient';
-import { cornersFrom, ownPuzzle } from './own';
+import { cornersFrom, mixedPuzzle, ownPuzzle } from './own';
 import { randomDraws } from './puzzle';
 
 const vivid = ['35236f', 'da3466', '27c1c9', 'ffd572'];
@@ -15,6 +15,19 @@ test('own colors become a gradient of the chosen size, or a smaller one', () => 
   expect(ownPuzzle(['808080', '828282', '858585', '888888'], '4x4', 7)).toBeNull();
   // Never larger than chosen.
   expect(ownPuzzle(vivid, '4x4', 7)!.colors).toHaveLength(16);
+});
+
+test('a mix keeps two corners of each gradient in their places', () => {
+  const other = ['1b7f5c', 'f08a24', '3b5bdb', 'ffe3ec'];
+  const mix = mixedPuzzle(vivid, other, '4x4', 7);
+  expect(mix.moved).toBe(false);
+  const corners = mix.puzzle!.id.split('-')[2]!.match(/.{6}/g)!;
+  const own = corners.filter((corner, i) => corner === vivid[i]);
+  const others = corners.filter((corner, i) => corner === other[i]);
+  expect([own.length, others.length]).toEqual([2, 2]);
+  // Nothing to tell apart in two gray ones.
+  const gray = ['808080', '828282', '858585', '888888'];
+  expect(mixedPuzzle(gray, gray, '4x4', 7).puzzle).toBeNull();
 });
 
 test('a photo gives colors close to its own, in their places', () => {

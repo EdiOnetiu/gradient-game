@@ -2020,8 +2020,8 @@ test('two solved gradients mix into a new one', async ({ page }) => {
   const link = sheet.getByRole('link', { name: 'Play it' });
   const mixed = new URL((await link.getAttribute('href'))!, page.url()).searchParams.get('puzzle')!;
   if (!(await sheet.getByText('Some colors were changed').isVisible())) {
-    const corners = mixed.split('-')[2]!;
-    expect(corners.slice(0, 6) + corners.slice(18)).toBe(first.slice(0, 6) + first.slice(18));
+    const [a, b] = [first, mixed.split('-')[2]!].map((corners) => corners.match(/.{6}/g)!);
+    expect(b!.filter((corner, i) => corner === a![i])).toHaveLength(2);
   }
   await link.click();
   await expect(page.getByRole('grid')).toBeVisible();

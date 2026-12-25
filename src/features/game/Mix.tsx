@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import type { Size } from './engine/generate';
-import { ownPuzzle } from './engine/own';
+import { mixedPuzzle } from './engine/own';
 import type { Puzzle } from './engine/puzzleId';
 import styles from './Game.module.css';
 import Icon from './Icon';
@@ -10,17 +10,14 @@ import { Framed } from './Thumb';
 
 type Named = { puzzle: Puzzle; name: string };
 
-// Two corners of each, because the average of two colors often turns gray.
-function mixOf(first: Puzzle, second: Puzzle, seed: number) {
-  const [a, b] = [first, second].map(({ id }) => cornersOf(id).match(/.{6}/g)!);
-  const corners = [a![0]!, b![1]!, b![2]!, a![3]!];
-  const puzzle = ownPuzzle(corners, `${first.width}x${first.height}` as Size, seed);
-  return { puzzle, moved: puzzle && cornersOf(puzzle.id) !== corners.join('') };
-}
+const split = (id: string) => cornersOf(id).match(/.{6}/g)!;
 
 function Mixed({ first, second, back }: { first: Named; second: Named; back: () => void }) {
   const [seed] = useState(() => Math.floor(Math.random() * 2 ** 32));
-  const { puzzle, moved } = mixOf(first.puzzle, second.puzzle, seed);
+  const { width, height, id } = first.puzzle;
+  const size = `${width}x${height}` as Size;
+  const { puzzle, moved } = mixedPuzzle(split(id), split(second.puzzle.id), size, seed);
+  const smaller = puzzle && puzzle.colors.length < first.puzzle.colors.length;
   return (
     <>
       <Return onClick={back}>Choose another</Return>
@@ -50,9 +47,11 @@ function Mixed({ first, second, back }: { first: Named; second: Named; back: () 
         )}
       </div>
       <p aria-live="polite">
-        {puzzle
-          ? moved && 'Some colors were changed, so every tile looks different.'
-          : 'Together these two make tiles look alike. Choose another one.'}
+        {!puzzle
+          ? 'Together these two make tiles look alike. Choose another one.'
+          : moved
+            ? 'Some colors were changed, so every tile looks different.'
+            : smaller && 'These colors are so close that they need a smaller board.'}
       </p>
     </>
   );

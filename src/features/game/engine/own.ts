@@ -32,15 +32,40 @@ const labOf = (corner: string) =>
 
 const isGray = (colors: readonly Color[]) => colors.every((color) => chroma(color) < 0.03);
 
+// Exactly these colors, or null when tiles would look alike.
+function exact(corners: readonly string[], size: Size, seed: number) {
+  const puzzle = parsePuzzle(`v3-${size}-${corners.join('')}-c-${seed}`);
+  return puzzle && isReadable(puzzle) ? puzzle : null;
+}
+// The size itself comes first.
+const upTo = (size: Size) =>
+  [size, '5x5', '4x4'].filter((one) => cells(one as Size) <= cells(size)) as Size[];
+
+// Two corners of each gradient, all in their old places, because the average of two colors often
+// turns gray. The first gives its top left and bottom right if possible, or two others. Colors
+// move only when no choice works.
+export function mixedPuzzle(
+  first: readonly string[],
+  second: readonly string[],
+  size: Size,
+  seed: number,
+) {
+  const choices = ['1001', '0110', '1010', '0101', '1100', '0011'].map((mask) =>
+    first.map((corner, i) => (mask[i] === '1' ? corner : second[i]!)),
+  );
+  for (const one of upTo(size))
+    for (const corners of choices) {
+      const puzzle = exact(corners, one, seed);
+      if (puzzle) return { puzzle, moved: false };
+    }
+  return { puzzle: ownPuzzle(choices[0]!, size, seed), moved: true };
+}
+
 // The chosen size, or a smaller one when the colors are too close for it. If even that fails,
 // the colors move as little as possible. Null when they are all gray.
 export function ownPuzzle(corners: readonly string[], size: Size, seed: number): Puzzle | null {
-  const make = (one: Size, colors: readonly string[]) => {
-    const puzzle = parsePuzzle(`v3-${one}-${colors.join('')}-c-${seed}`);
-    return puzzle && isReadable(puzzle) ? puzzle : null;
-  };
-  for (const one of [size, '5x5', '4x4'] as const) {
-    const puzzle = cells(one) <= cells(size) && make(one, corners);
+  for (const one of upTo(size)) {
+    const puzzle = exact(corners, one, seed);
     if (puzzle) return puzzle;
   }
   const labs = corners.map(labOf);
@@ -50,9 +75,9 @@ export function ownPuzzle(corners: readonly string[], size: Size, seed: number):
   let best = { drift: Infinity, corners: null as string[] | null };
   for (let i = 0; i < 24 && best.drift > farthest; i++) {
     const found = near(labs, '4x4', random, best.drift);
-    if (found && make('4x4', found.corners)) best = found;
+    if (found && exact(found.corners, '4x4', seed)) best = found;
   }
-  return best.corners && make('4x4', best.corners);
+  return best.corners && exact(best.corners, '4x4', seed);
 }
 
 // A strong color from each quarter of a photo, so that the gradient keeps its light and its
