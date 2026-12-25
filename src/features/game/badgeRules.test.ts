@@ -112,13 +112,24 @@ test.each(Object.entries(cases))('%s: just below and at each step', (id, [steps,
   });
 });
 
-test.each([
-  ['day-by-day', 'longest', [7, 30, 100]],
-  ['mended', 'repaired', [1, 5, 15]],
-] as const)('%s follows the streak', (id, key, steps) => {
-  steps.forEach((needed, i) => {
-    expect(stepOf(id, [], { [key]: needed - 1 })).toBe(i);
-    expect(stepOf(id, [], { [key]: needed })).toBe(i + 1);
+test('Mended counts the repairs of a streak', () => {
+  [1, 5, 15].forEach((repaired, i) => {
+    expect(stepOf('mended', [], { repaired: repaired - 1 })).toBe(i);
+    expect(stepOf('mended', [], { repaired })).toBe(i + 1);
+  });
+});
+
+test('Day by Day counts the days played, with gaps and in any mode', () => {
+  // Two solves on every third day.
+  const days = (count: number) =>
+    many(count * 2, (i) =>
+      solve({ mode: i % 2 ? 'Zen' : 'Classic', on: nth(3 * Math.floor(i / 2)) }),
+    );
+  [7, 30, 100].forEach((needed, i) => {
+    expect(stepOf('day-by-day', days(needed - 1))).toBe(i);
+    expect(stepOf('day-by-day', days(needed))).toBe(i + 1);
+    // Steps from the time when it counted the streak stay.
+    expect(stepOf('day-by-day', [], { longest: needed })).toBe(i + 1);
   });
 });
 

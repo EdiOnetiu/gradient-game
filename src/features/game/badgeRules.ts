@@ -1,3 +1,4 @@
+import { localDay } from './clock';
 import { firstDay, specialDays } from './daily';
 import { addDays, isSunday, weekOf, weeksOf } from './engine/daily';
 import { toOklab } from './engine/gradient';
@@ -79,7 +80,8 @@ function countsOf({ solves, best, longest, repaired }: BadgeSummary) {
     noUndo: scored.filter(({ undos }) => undos === 0).length,
     sundays: onTime.filter(isSunday).length,
     cleanRun: cleanRun(scored),
-    streak: longest,
+    // A repaired streak can be longer than the days played. What it earned before stays earned.
+    played: Math.max(longest, distinct(solves.map(({ on, at }) => on ?? localDay(at)))),
     different: distinct(solves.map(({ puzzle }) => puzzle.id)),
     weeks: distinct(onTime.map((day) => weekOf(day)[0])),
     months: fullMonths(days),
@@ -171,9 +173,9 @@ const rules: Rule[] = [
   [
     'day-by-day',
     'Day by Day',
-    'Solve the Daily day after day. Your longest streak counts.',
+    'Solve a gradient on many different days, in any mode. Days without a game do not matter.',
     'day',
-    'streak',
+    'played',
     [7, 30, 100],
   ],
   [
