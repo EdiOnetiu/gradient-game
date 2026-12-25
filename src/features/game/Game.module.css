@@ -166,7 +166,7 @@ body {
 /* On a phone six sizes need two lines. */
 @container (max-width: 26rem) {
   .row .difficulty {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(max(30%, 3.8em), 1fr));
   }
 }
 .daily {

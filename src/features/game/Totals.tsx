@@ -61,8 +61,12 @@ export default function Stats({
   summary: ReturnType<typeof records>;
   full: boolean;
 }) {
-  const { solves, streak, longest, today } = summary;
-  const stats = useMemo(() => statsOf(solves, new Date()), [solves]);
+  const { solves, streak, longest } = summary;
+  // One clock for the counts and the names of the months.
+  const [stats, at] = useMemo(() => {
+    const now = new Date();
+    return [statsOf(solves, now), now];
+  }, [solves]);
   const { solved, scored, scores, perfect, average, withoutHints, favorite, tiles } = stats;
   if (!solved)
     return (
@@ -142,7 +146,6 @@ export default function Stats({
       </section>
     );
   const [now, before] = stats.months;
-  const at = new Date(today + 'T12:00');
   return (
     <section aria-label="Stats" className={styles.stats}>
       <h3>What you have done</h3>

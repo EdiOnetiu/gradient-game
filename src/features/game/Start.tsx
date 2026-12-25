@@ -155,7 +155,7 @@ function Row({ play, mode }: { play: Play; mode: 'Classic' | 'Zen' | 'Shared' })
   const title = mode === 'Shared' ? 'Shared puzzle' : mode;
   const start = (e: MouseEvent<HTMLButtonElement>) => request('start', e.currentTarget, mode);
   return (
-    <section aria-labelledby={mode} className={styles.row} data-mode-card={mode}>
+    <section aria-labelledby={mode} className={styles.row}>
       <Snapshot puzzle={target} board={board} />
       <div>
         <h2 id={mode}>{classic ? <a href="#classic">{title}</a> : title}</h2>

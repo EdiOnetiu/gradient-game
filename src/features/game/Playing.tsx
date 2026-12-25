@@ -11,9 +11,9 @@ export function Counts({ play }: { play: Play }) {
     <ul className={styles.count}>
       {(
         [
-          ['Total moves', moves, 'moves'],
-          ['Hints', hints, 'hints'],
-          ['Undos', undos, 'undos'],
+          ['Total moves', moves, 'move'],
+          ['Hints', hints, 'hint'],
+          ['Undos', undos, 'undo'],
         ] as const
       ).map(([label, count, word]) => (
         <li key={label}>
@@ -22,7 +22,7 @@ export function Counts({ play }: { play: Play }) {
           </span>
           <span aria-hidden="true">
             <b>{count}</b>
-            {word}
+            {word + (count === 1 ? '' : 's')}
           </span>
         </li>
       ))}

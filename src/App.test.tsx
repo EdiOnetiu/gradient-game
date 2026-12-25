@@ -600,7 +600,9 @@ test('the name of a Daily appears only once it is solved', () => {
     fireEvent.click(tiles[2]!);
     expect(everything()).not.toContain('Made-up');
     solve(tiles, target);
-    expect(screen.getByRole('status')).toHaveTextContent(/^Made-up \dNo\. /);
+    expect(screen.getByRole('status')).toHaveTextContent(
+      /^Made-up \dNo\. \d+ · 19 December 2026 UTC · \d×\dRestored/,
+    );
     expect(screen.getByText('Made-up fact.')).toBeVisible();
     const names: string[] = [];
     vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({
@@ -843,6 +845,24 @@ test('Me shows the main numbers and the stats page all of them', () => {
     expect(stats()).toHaveTextContent('1000 average score');
     expect(within(stats()).getByRole('list', { name: 'Gradients solved' })).toHaveTextContent(
       /^December: 2November: 0$/,
+    );
+  } finally {
+    history.replaceState(null, '', '/');
+    vi.useRealTimers();
+  }
+});
+
+test('the months in Stats have the names of the counted ones, also near midnight', () => {
+  // Late on the last evening of a month, which is already the next day in UTC, and the reverse.
+  vi.useFakeTimers({ now: new Date(2026, 10, 30, 23, 59) });
+  try {
+    recordDaily('2026-11-10');
+    history.replaceState(null, '', '#me/stats');
+    // Only the name of the UTC day differs, whatever the clock of this computer.
+    vi.spyOn(Date.prototype, 'toISOString').mockReturnValue('2026-12-01T04:59:00.000Z');
+    render(<App />);
+    expect(screen.getByRole('list', { name: 'Gradients solved' })).toHaveTextContent(
+      /^November: \d+October: \d+$/,
     );
   } finally {
     history.replaceState(null, '', '/');

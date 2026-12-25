@@ -53,7 +53,8 @@ export default function Game({ offline }: { offline: string }) {
         <>
           {entry && `No. ${entry.number} · `}
           <time dateTime={dailyDay}>{dailyDate.format(day)} UTC</time> · {size}
-          {name && ' · ' + name}
+          {/* After a win the name is the title. */}
+          {name && phase !== 'won' && ' · ' + name}
         </>,
       ]
     : zen
