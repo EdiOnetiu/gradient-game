@@ -349,6 +349,7 @@ body {
   align-items: center;
   color: var(--ink);
   font-weight: 600;
+  text-decoration: underline;
 }
 .path {
   color: var(--muted);
@@ -356,7 +357,9 @@ body {
 }
 .path > :first-child {
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  /* One row, whatever the number of chapters. */
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
   gap: 4px;
   margin-bottom: 4px;
 }
@@ -1549,10 +1552,8 @@ body {
   border-radius: 6px;
   forced-color-adjust: none;
 }
-/* Seen on light and on dark paper, whatever its color. */
 .map [data-found='false'] {
-  fill: color-mix(in srgb, var(--place) 45%, var(--muted));
-  opacity: 0.6;
+  opacity: 0.14;
 }
 .found {
   margin-top: 28px;
@@ -1664,12 +1665,11 @@ body {
 }
 .wheel circle {
   fill: none;
-  stroke: var(--hue);
+  stroke: color-mix(in srgb, var(--edge) 36%, transparent);
   stroke-width: 15;
-  opacity: 0.16;
 }
 .wheel [data-reached='true'] {
-  opacity: 1;
+  stroke: var(--hue);
 }
 .wheel p {
   font-size: min(1rem, 5vw);

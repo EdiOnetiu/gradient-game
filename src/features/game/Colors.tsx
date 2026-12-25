@@ -35,7 +35,7 @@ function Wheel({ parts }: { parts: ReturnType<typeof wheelOf> }) {
           <span className={styles.spoken}> colors</span>
         </p>
       </div>
-      <p>{missing.length ? 'Still pale: ' + together.format(missing) : 'All twelve colors'}</p>
+      <p>{missing.length ? 'Still to find: ' + together.format(missing) : 'All twelve colors'}</p>
     </div>
   );
 }
@@ -54,24 +54,12 @@ const cells = places.map((one) => {
   return { one, x: hue, y: rows.filter((other) => other > row).length * height, width: 1, height };
 });
 
-// A color not found yet is only a small mark in its place.
+// Colors not found yet are very pale.
 export const ColorMap = ({ found }: { found: { has: (place: Place) => boolean } }) => (
   <svg className={styles.map} viewBox="0 0 24 13" preserveAspectRatio="none" aria-hidden="true">
-    {cells.map(({ one, x, y, width, height }) =>
-      found.has(one) ? (
-        <rect key={one.place} {...{ x, y, width, height }} fill={one.color} />
-      ) : (
-        <rect
-          key={one.place}
-          x={x + width / 2 - 0.2}
-          y={y + height / 2 - 0.17}
-          width="0.4"
-          height="0.34"
-          style={{ '--place': one.color } as CSSProperties}
-          data-found="false"
-        />
-      ),
-    )}
+    {cells.map(({ one, ...cell }) => (
+      <rect key={one.place} {...cell} fill={one.color} data-found={found.has(one)} />
+    ))}
   </svg>
 );
 
