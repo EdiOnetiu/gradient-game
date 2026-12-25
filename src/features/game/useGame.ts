@@ -18,6 +18,7 @@ import { useWakeLock } from './wakeLock';
 import { createGradient, sizes, type Choice, type Size } from './engine/generate';
 import type { Place } from './engine/atlas';
 import { newColors } from './found';
+import { keepFriend } from './friend';
 import { seasonIn, type Mood } from './engine/season';
 import { beginAttempt, gameReducer, initialState } from './engine/game';
 import { levelOf, openLevel } from './levels';
@@ -224,6 +225,7 @@ export function useGame() {
   function clearChallenge() {
     if (!challenge) return;
     const url = new URL(location.href);
+    keepFriend(url, challenge.puzzle);
     url.searchParams.delete('daily');
     url.searchParams.delete('puzzle');
     window.history.replaceState(null, '', url);

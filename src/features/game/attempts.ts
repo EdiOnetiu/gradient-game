@@ -144,4 +144,18 @@ export function replay(game: Game, history: unknown[], complete: boolean) {
   return board;
 }
 
+// A swap is stored as two characters, one per position.
+const alphabet = '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ-_';
+export const writeSwaps = (history: Game['history']) =>
+  history.map(([a, b]) => alphabet.charAt(a) + alphabet.charAt(b)).join('');
+
+// Null unless the swaps solve the puzzle, the last one and none before.
+export function readSwaps(swaps: unknown, puzzle: Puzzle): Game['history'] | null {
+  if (typeof swaps !== 'string' || !/^([\w-]{2})+$/.test(swaps)) return null;
+  const history = swaps
+    .match(/../g)!
+    .map(([a, b]): [number, number] => [alphabet.indexOf(a!), alphabet.indexOf(b!)]);
+  return replay(beginAttempt('Shared', puzzle), history, true) && history;
+}
+
 export type Artwork = { puzzle: Puzzle; history: Game['history'] };

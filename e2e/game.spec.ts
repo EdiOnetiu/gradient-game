@@ -2269,6 +2269,43 @@ test('every chapter has its bar on one row of the Classic card', async ({ page }
   }
 });
 
+test('a friend sees both fingerprints, but only after solving', async ({ page, browser }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'share', { value: undefined });
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText: (text: string) => sessionStorage.setItem('copy', text) },
+    });
+  });
+  await page.goto('./?puzzle=v3-4x4-35236fda346627c1c9ffd572-c-7');
+  await page.getByRole('button', { name: /^Play shared puzzle/ }).click();
+  await solveLevel(page, 'Shared');
+  await page.getByRole('button', { name: 'Share', exact: true }).click();
+  const link = async () => {
+    await page.getByRole('button', { name: /^(Share puzzle|Link copied)/ }).click();
+    return page.evaluate(() => sessionStorage.getItem('copy')!);
+  };
+  await expect.poll(link).toContain('&swaps=');
+  const url = await link();
+  // The switch leaves the fingerprint out.
+  await page.getByRole('switch', { name: 'Send my fingerprint' }).click();
+  await expect.poll(link).not.toContain('swaps');
+
+  const context = await browser.newContext({ viewport: { width: 320, height: 700 } });
+  const friend = await context.newPage();
+  await friend.goto(url);
+  await expect(friend.getByText('Your friend’s fingerprint waits for you')).toBeVisible();
+  await friend.getByRole('button', { name: /^Play shared puzzle/ }).click();
+  const both = friend.getByRole('region', { name: 'Both fingerprints' });
+  await expect(both).toHaveCount(0);
+  await friend.reload();
+  await friend.getByRole('button', { name: /^Continue shared puzzle/ }).click();
+  await solveLevel(friend, 'Shared');
+  await expect(both.getByRole('figure', { name: 'You', exact: true })).toBeVisible();
+  await expect(both.getByRole('figure', { name: 'Your friend' })).toBeVisible();
+  expect(await friend.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  await context.close();
+});
+
 test('a solved Daily becomes a picture with its number, score and name', async ({ page }) => {
   await page.clock.setFixedTime(new Date('2026-12-25T12:00:00Z'));
   await page.addInitScript(() =>

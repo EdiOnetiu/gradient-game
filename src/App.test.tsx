@@ -1575,7 +1575,7 @@ test('native sharing respects cancellation and falls back to copying an unscored
     fireEvent.click(screen.getByText('Share result'));
     await screen.findByText('Result copied.', { selector: 'button' });
     expect(writeText.mock.calls[0]?.[0]).toMatch(
-      /Zen .*Solved!.*\n.*puzzle=v3-4x4-[0-9a-f]{24}-c-\d+$/,
+      /Zen .*Solved!.*\n.*puzzle=v3-4x4-[0-9a-f]{24}-c-\d+(&swaps=[\w-]+)?$/,
     );
     expect(writeText.mock.calls[0]?.[0]).not.toMatch(/moves|hints|undos|score/i);
   } finally {
