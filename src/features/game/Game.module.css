@@ -922,6 +922,33 @@ body {
   margin-top: 8px;
   text-wrap: balance;
 }
+/* An open piece of the gallery, in the order of a victory. */
+.opened {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  margin-bottom: 20px;
+  color: var(--muted);
+  text-align: center;
+}
+.opened > .turn {
+  /* Leaves room for what is said about it. */
+  width: min(100%, 40svh);
+}
+.opened > fieldset {
+  margin-bottom: 8px;
+}
+.opened > span:not(.points, .score) {
+  max-width: 32rem;
+  text-wrap: balance;
+}
+.opened > .points {
+  color: var(--ink);
+}
+.opened > .score {
+  width: 100%;
+  margin-top: 8px;
+}
 /* The loudest thing below the picture. */
 .points {
   margin-top: 12px;
@@ -1027,7 +1054,7 @@ body {
   max-width: 26rem;
   margin: 0 auto;
 }
-.actions button {
+.actions :is(button, a) {
   display: grid;
   justify-items: center;
   align-content: start;
@@ -1041,6 +1068,7 @@ body {
   font: inherit;
   font-size: 0.875rem;
   font-weight: 600;
+  text-decoration: none;
   cursor: pointer;
 }
 .actions svg {
@@ -1052,11 +1080,11 @@ body {
   border-radius: 12px;
   background: var(--panel);
 }
-.actions button:hover svg {
+.actions :is(button, a):hover svg {
   background-color: var(--accent);
   color: var(--on-accent);
 }
-.actions button:focus-visible {
+.actions :is(button, a):focus-visible {
   outline: 3px solid var(--accent);
   outline-offset: 1px;
 }
@@ -1810,6 +1838,11 @@ body {
 .sides + .gallery {
   margin-top: var(--gap);
 }
+/* Not a row of settings, also in a sheet. */
+.sides label {
+  display: block;
+  min-height: 0;
+}
 .sides span {
   min-height: 44px;
 }
@@ -2511,7 +2544,7 @@ body {
 
   /* A pressed button gives way a little. */
   [data-reduced='false']
-    :is(.controls :is(button, a), .actions button, .skip):active:not(:disabled) {
+    :is(.controls :is(button, a), .actions :is(button, a), .skip):active:not(:disabled) {
     scale: 0.97;
   }
 

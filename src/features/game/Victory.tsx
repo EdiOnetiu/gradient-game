@@ -1,15 +1,15 @@
 import { useRef, type ReactNode } from 'react';
 import { Earned } from './Badges';
 import { nameOfPuzzle } from './Gallery';
-import { factsOf } from './engine/fingerprint';
 import { chapterOf, chapters, isFinished, levelAfter, levelOf, openLevel } from './levels';
-import { savedGame, type Artwork } from './progress';
+import { savedGame } from './progress';
 import Poster from './Poster';
 import Favorite from './Favorite';
 import styles from './Game.module.css';
 import Icon from './Icon';
 import Share from './Share';
 import type { Play } from './useGame';
+import Points from './Points';
 import { Run } from './Week';
 
 export const posterOf = ({ name, levels }: (typeof chapters)[number]) => ({
@@ -17,29 +17,6 @@ export const posterOf = ({ name, levels }: (typeof chapters)[number]) => ({
   line: `All ${levels.length} gradients restored`,
   puzzles: levels.map(({ puzzle }) => puzzle),
 });
-
-// Three things a fingerprint tells.
-export function Print({ item: { puzzle, history } }: { item: Artwork }) {
-  const { swaps, longest, busiest } = factsOf(history, puzzle.width);
-  return (
-    <section aria-label="Your fingerprint" className={styles.facets}>
-      <h3>Your fingerprint</h3>
-      <ul>
-        {(
-          [
-            [swaps, swaps === 1 ? 'swap' : 'swaps'],
-            [longest, (longest === 1 ? 'tile' : 'tiles') + ', your longest'],
-            [busiest, (busiest === 1 ? 'swap' : 'swaps') + ', busiest tile'],
-          ] as const
-        ).map(([count, word], i) => (
-          <li key={i}>
-            <b>{count}</b> {word}
-          </li>
-        ))}
-      </ul>
-    </section>
-  );
-}
 
 // Spoken and shown in the live status line.
 export function Result({ play, about }: { play: Play; about: ReactNode }) {
@@ -64,13 +41,7 @@ export function Result({ play, about }: { play: Play; about: ReactNode }) {
       {play.fact && <span className={styles.story}>{play.fact}</span>}
       <span className={styles.spoken}>Score: {points} of 1000.</span>{' '}
       <span className={styles.spoken}>Restored in {counted}.</span>
-      <span className={styles.points} aria-hidden="true">
-        {points}
-      </span>
-      <span aria-hidden="true">of 1000 · {counted}</span>
-      <span className={styles.score} aria-hidden="true">
-        <span style={{ width: points / 10 + '%' }} />
-      </span>
+      <Points points={points} about={counted} />
       {/* A replay names the best of before. */}
       {best !== undefined && <span>Best before: {best}</span>}
       {(daily || best !== undefined) && score !== null && score > (best ?? 0) && !saveFailed && (

@@ -404,14 +404,16 @@ test('the gallery starts with an invitation and opens each solve with its number
     open('#me/' + id);
     expect(screen.queryByText('Afterglow')).toBeNull();
     const dialog = screen.getByRole('dialog');
-    expect(dialog).toHaveTextContent(`4×4 · Moves: ${moves} · Hints: 0 · Score: 1000/1000`);
-    expect(dialog).toHaveTextContent('The gradient as you restored it.');
-    fireEvent.click(within(dialog).getByText('Show fingerprint'));
-    expect(dialog).toHaveTextContent('Each arc traces a swap from dot to ring.');
-    fireEvent.click(within(dialog).getByText('Show gradient'));
-    expect(dialog).toHaveTextContent('The gradient as you restored it.');
-    fireEvent.click(within(dialog).getByText('Add to favorites'));
-    expect(within(dialog).getByText('Remove from favorites')).toBeVisible();
+    expect(dialog).toHaveTextContent(/Classic · .* · 4×4/);
+    expect(dialog).toHaveTextContent(`Score: 1000 of 1000. ${moves} moves · 0 hints.`);
+    fireEvent.click(within(dialog).getByRole('radio', { name: 'Fingerprint' }));
+    expect(within(dialog).getByRole('region', { name: 'Your fingerprint' })).toHaveTextContent(
+      `${moves} swaps`,
+    );
+    fireEvent.click(within(dialog).getByRole('radio', { name: 'Gradient' }));
+    expect(within(dialog).queryByRole('region', { name: 'Your fingerprint' })).toBeNull();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Add to favorites' }));
+    expect(within(dialog).getByRole('button', { name: 'Remove from favorites' })).toBeVisible();
     const favorites = () => within(screen.getByRole('region', { name: 'Favorites' }));
     expect(favorites().getAllByRole('link')).toHaveLength(1);
     // Another tab removes and adds it again.
@@ -425,12 +427,12 @@ test('the gallery starts with an invitation and opens each solve with its number
       fireEvent(window, new StorageEvent('storage', { key }));
       expect(favorites().queryAllByRole('link')).toHaveLength(count);
     }
-    fireEvent.click(within(dialog).getByText('Remove from favorites'));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Remove from favorites' }));
     expect(favorites().queryByRole('link')).toBeNull();
     expect(favorites().getByText('Gradients you add to favorites')).toBeVisible();
     // Zen keeps no numbers.
     open('#me/' + other);
-    expect(screen.getByRole('dialog')).not.toHaveTextContent(/Moves|Hints|Score/);
+    expect(screen.getByRole('dialog')).not.toHaveTextContent(/moves|hints|Score/);
     // An unknown piece shows the gallery alone.
     open('#me/' + id.replace('42', '44'));
     expect(screen.queryByRole('dialog')).toBeNull();
@@ -624,6 +626,8 @@ test('the name of a Daily appears only once it is solved', () => {
       location.hash = piece.getAttribute('href')!;
       window.dispatchEvent(new HashChangeEvent('hashchange'));
     });
+    // An open piece tells its story again.
+    expect(within(screen.getByRole('dialog')).getByText('Made-up fact.')).toBeVisible();
     click('Download PNG');
     expect(names[1]).toBe(names[0]);
     gallery.unmount();

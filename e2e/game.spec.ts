@@ -470,7 +470,7 @@ test('a gallery of 1000 solves opens a piece and returns to the same place', asy
     await piece.click();
     const dialog = page.getByRole('dialog');
     await expect(dialog.getByRole('img', { name: 'Restored gradient' })).toBeVisible();
-    await dialog.getByRole('button', { name: 'Show fingerprint' }).click();
+    await dialog.getByRole('radio', { name: 'Fingerprint' }).check();
     const print = dialog.getByRole('img', { name: 'Move fingerprint' });
     await expect(print).toBeVisible();
     const turn = () =>
@@ -948,9 +948,9 @@ test('download solved colors as a square PNG and copy a scored result', async ({
   await page.reload();
   await page.getByRole('link', { name: 'Me' }).click();
   await page.getByRole('region', { name: 'Gallery' }).getByRole('link').click();
-  await page.getByRole('button', { name: 'Show fingerprint' }).click();
+  await page.getByRole('radio', { name: 'Fingerprint' }).check();
   const file = page.waitForEvent('download');
-  await page.getByRole('button', { name: 'Download PNG' }).click();
+  await page.getByRole('button', { name: 'Save as PNG' }).click();
   expect((await file).suggestedFilename()).toMatch(/-fingerprint\.png$/);
   await page.getByRole('button', { name: 'Add to favorites' }).click();
   await page.keyboard.press('Escape');
