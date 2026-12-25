@@ -43,10 +43,10 @@ export default function Tools({
         <h1 ref={screen === 'game' ? heading : undefined} tabIndex={-1} className={styles.title}>
           {home ? (
             <a
-              href="#"
+              href={import.meta.env.BASE_URL}
               title="Back to start"
               onClick={(event) => {
-                // A new tab opens on the start screen anyway.
+                // The address opens the start screen in a new tab.
                 if (event.ctrlKey || event.metaKey || event.shiftKey) return;
                 event.preventDefault();
                 home(event.currentTarget);

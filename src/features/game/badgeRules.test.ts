@@ -1,5 +1,5 @@
 import { expect, test, vi } from 'vitest';
-import { badgesOf, type BadgeSummary } from './badgeRules';
+import { badgesOf, datesOf, partsOf, type BadgeSummary } from './badgeRules';
 import { dailyOn, firstDay, specialDays } from './daily';
 import { hintFor, minimumMoves } from './engine/classic';
 import { addDays } from './engine/daily';
@@ -213,4 +213,46 @@ test('there are 28 badges, six of them secret and last, and Zen never counts as 
   expect(badges.map(({ secret }) => secret).lastIndexOf(false)).toBe(21);
   expect(badges.filter(({ step }) => step)).toEqual([]);
   expect(new Set(badges.map(({ corners }) => corners)).size).toBe(28);
+});
+
+const summary = (solves: Solve[], best = {}) => ({ solves, best, longest: 0, repaired: 0 });
+const badge = (id: string, all: BadgeSummary) => badgesOf(all).find((one) => one.id === id)!;
+
+test('a step has the date of the solve that reached it', () => {
+  const late = [solve({ score: 900 }), ...many(12, () => solve())];
+  const all = summary([...late].reverse());
+  const dates = datesOf(badge('perfect-match', all), all.solves, '2027-01-01');
+  expect(dates).toEqual([late[1]!.at, late[10]!.at]);
+});
+
+test('a set shows what is missing and counts like its badge', () => {
+  const solves = [solve({ puzzle: shape('4x4') }), solve({ puzzle: shape('6x6') })];
+  const best = Object.fromEntries(chapters[0]!.levels.map(({ puzzle }) => [puzzle.id, 900]));
+  const special = [...specialDays].sort()[0]!;
+  const all = summary([...solves, daily('2028-' + special)], best);
+  for (const id of ['around-the-wheel', 'every-shape', 'storyteller', 'grand-tour', 'special-day'])
+    expect(partsOf(badge(id, all), all).filter(({ done }) => done)).toHaveLength(
+      badge(id, all).count,
+    );
+  const missing = (id: string) =>
+    partsOf(badge(id, all), all).flatMap(({ done, name }) => (done ? [] : [name]));
+  expect(missing('every-shape')).toEqual(['4×6', '5×5', '7×7']);
+  expect(missing('storyteller')).not.toContain(chapters[0]!.name);
+  expect(partsOf(badge('star-collector', all), all)[0]!.note).toBe('0 of 12');
+  // The dates to come are not given away.
+  expect(missing('special-day')).toEqual([specialDays.size - 1 + ' more, a surprise']);
+  expect(partsOf(badge('night-owl', all), all)).toEqual([]);
+});
+
+test('the names of the hues fit their parts of the circle', () => {
+  const named = (hex: string) => {
+    const all = summary([solve({ puzzle: parsePuzzle('v3-4x4-' + hex.repeat(4) + '-c-1')! })]);
+    return partsOf(badge('around-the-wheel', all), all).flatMap(({ done, name }) =>
+      done ? [name] : [],
+    );
+  };
+  expect(named('e02020')).toContain('Red');
+  expect(named('2050f0')).toContain('Blue');
+  expect(named('30a030')).toContain('Green');
+  expect(named('e8d820')).toContain('Yellow');
 });

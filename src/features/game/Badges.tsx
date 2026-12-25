@@ -1,11 +1,18 @@
 import { useMemo, useRef, useState, type CSSProperties } from 'react';
-import { badgesOf, type Badge } from './badgeRules';
+import { badgesOf, datesOf, partsOf, type Badge, type Part } from './badgeRules';
 import styles from './Game.module.css';
+import { Group } from './Group';
+import Icon from './Icon';
 import { Picture } from './Profile';
 import { symbols } from './badgeSymbols';
 import { savedSeen } from './progress';
 import { Sheet } from './Sheet';
 import type { Play } from './useGame';
+
+const number = new Intl.NumberFormat('en-GB');
+const date = new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium' });
+const plural = (count: number, unit: string) => (count === 1 ? unit : unit + 's');
+const amount = (count: number, unit: string) => number.format(count) + ' ' + plural(count, unit);
 
 const nameOf = ({ secret, step, name }: Badge) => (secret && !step ? 'Secret' : name);
 const stateOf = ({ step, steps }: Badge) =>
@@ -53,22 +60,85 @@ function Tile({ badge, open }: { badge: Badge; open: (badge: Badge) => void }) {
   );
 }
 
+function Parts({ title, parts }: { title: string; parts: readonly Part[] }) {
+  if (!parts.length) return null;
+  return (
+    <Group title={title}>
+      <ul className={styles.parts}>
+        {parts.map(({ name, note, hue, done }) => (
+          <li key={name} data-reached={done}>
+            {hue !== undefined && (
+              <span
+                className={styles.hue}
+                style={{ '--hue': `oklch(0.7 0.15 ${hue})` } as CSSProperties}
+              />
+            )}
+            {name}
+            {note && <small>{note}</small>}
+          </li>
+        ))}
+      </ul>
+    </Group>
+  );
+}
+
 function Details({ badge, play }: { badge: Badge; play: Play }) {
   const { profile, changeProfile } = play;
-  const { id, step, steps, secret, rule, count } = badge;
+  const { id, step, steps, secret, rule, unit, count } = badge;
+  const { solves, today } = play.after;
+  const dates = useMemo(() => datesOf(badge, solves, today), [badge, solves, today]);
+  const parts = partsOf(badge, play.after);
   const [notice, setNotice] = useState('');
   const shelf = profile.shelf ?? [];
   const next = steps[step];
   if (secret && !step) return <p>This one shows itself once you have found it.</p>;
   return (
     <>
-      <p>
-        {rule}.{steps.length > 1 && ` Steps: ${steps.join(', ')}.`}
+      <div className={styles.portrait}>
+        {step > 0 && <Medal badge={badge} />}
+        <p>{rule}</p>
+      </div>
+      <p className={styles.far}>
+        <span>
+          <b>{number.format(count)}</b> {next ? 'of ' + amount(next, unit) : plural(count, unit)}
+        </span>
+        <span>
+          {!next
+            ? 'All done'
+            : number.format(next - count) +
+              ' more' +
+              (steps.length > 1 ? ' to step ' + (step + 1) : '')}
+        </span>
       </p>
-      <p>
-        {step ? (next ? `You are at step ${step} of ${steps.length}.` : 'All done.') : ''}
-        {next && ` ${count} of ${next} so far.`}
-      </p>
+      <span className={styles.score} aria-hidden="true">
+        <span style={{ width: (next ? (100 * count) / next : 100) + '%' }} />
+      </span>
+      <Parts title="Still missing" parts={parts.filter(({ done }) => !done)} />
+      <Parts title="You have" parts={parts.filter(({ done }) => done)} />
+      {steps.length > 1 ? (
+        <Group title="Steps">
+          <ol className={styles.ladder}>
+            {steps.map((needed, i) => {
+              const at = dates[i];
+              return (
+                <li key={needed} data-reached={i < step}>
+                  <Icon name={i < step ? 'star' : 'lock'} filled={i < step} />
+                  {amount(needed, unit)}
+                  <span>
+                    {i >= step
+                      ? number.format(needed - count) + ' more'
+                      : at === undefined
+                        ? 'Earned'
+                        : date.format(at)}
+                  </span>
+                </li>
+              );
+            })}
+          </ol>
+        </Group>
+      ) : (
+        dates[0] !== undefined && <p>Earned {date.format(dates[0])}</p>
+      )}
       {step > 0 && (
         <div className={styles.controls}>
           <button

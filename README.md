@@ -135,7 +135,7 @@ days show their gradient. An older day does not extend the streak, except for on
 **Me** shows the last seven days of the streak. After 7, 30 and 100 days in a row a special
 gradient opens. It stays, even when the streak ends. **Color facts** keeps what you learned from every solved Daily. When a month is over, all its gradients hang together on one poster you can save. Below follow your **Stats**. Zen counts
 toward solved gradients and tiles, never toward scores. **Badges** come with playing, 28 in
-all, most of them in three steps. The wall shows how far you are with each. Select one to see its rule, to use it as the title below your
+all, most of them in three steps. The wall shows how far you are with each. Select one to see its rule, your progress, when you reached each step and, for a set such as hues or chapters, what is still missing. You can use it as the title below your
 name or to put it on your shelf. At the end, **Birthday gradient** gives every day of the year a
 gradient of its own. The date is kept only once you play it.
 
