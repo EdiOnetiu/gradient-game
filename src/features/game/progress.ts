@@ -131,6 +131,13 @@ export function keepGradients(more: number[] = []) {
   if (gradients.length) saveSeen({ gradients });
 }
 
+// Steps reached on another device stay too.
+export function keepBadges(more: Record<string, number> = {}) {
+  const { badges = {} } = savedSeen();
+  for (const [id, step] of Object.entries(more)) badges[id] = Math.max(step, badges[id] ?? 0);
+  if (Object.keys(badges).length) saveSeen({ badges });
+}
+
 // A stored solve never changes, so its text is only replayed once.
 const parsed = new Map<string, ReturnType<typeof parseSolve>>();
 
@@ -251,7 +258,7 @@ export function records(today: string) {
   }
   const last = [...solved.keys()].sort().at(-1);
   const { current: streak, best: longest, ...rest } = streakOf(daily, today);
-  const { gradients = [] } = savedSeen();
+  const { gradients = [], badges: earned = {} } = savedSeen();
   const reached = rewards.filter(({ days }) => longest >= days || gradients.includes(days));
   const gallery = [...pieces.values()].sort((a, b) => b.at - a.at);
   const favorites = new Set(
@@ -260,7 +267,7 @@ export function records(today: string) {
   const names = new Map(
     keysWith(namePrefix).map((key) => [key.slice(namePrefix.length), String(read(key) ?? '')]),
   );
-  const streaks = { streak, longest, ...rest, reached, played: played.size };
+  const streaks = { streak, longest, ...rest, reached, earned, played: played.size };
   return { best, solved, last, ...streaks, solves: known, gallery, favorites, names, since, today };
 }
 

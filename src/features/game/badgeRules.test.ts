@@ -248,6 +248,12 @@ test('Masterpiece needs the last step of all 28 badges it was made for, and stay
   expect(rest.filter(({ step, steps }) => step < steps.length).map(({ id }) => id)).toEqual([]);
   expect(done).toMatchObject({ step: 1, parts: { star: true } });
   expect(isBadge('masterpiece')).toBe(true);
+  // What was earned stays, also when the hours are different in another place.
+  const [kept] = badgesOf({ ...summary([]), earned: { masterpiece: 1 } });
+  expect(kept).toMatchObject({ step: 1 });
+  const owl = badge('night-owl', { ...summary([]), earned: { 'night-owl': 1 } });
+  expect(owl).toMatchObject({ step: 1, count: 1 });
+  expect(datesOf(owl, [], '2028-12-31')).toEqual([undefined]);
   // Without one secret the star stays dark.
   const [almost] = badgesOf({
     ...all,

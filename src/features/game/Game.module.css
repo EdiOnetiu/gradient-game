@@ -1982,6 +1982,17 @@ body {
 .earned .medal {
   width: 60px;
 }
+.earned .masterpiece {
+  width: 120px;
+  max-width: none;
+}
+/* Its name is one long word. */
+.earned > :nth-child(2) > :has(.masterpiece) {
+  width: 9em;
+}
+.badges[data-full='false'] {
+  grid-template-columns: repeat(auto-fill, minmax(max(33.3% - 6px, 6.4em), 1fr));
+}
 .earned small {
   color: var(--muted);
   font-weight: 400;

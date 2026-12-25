@@ -1215,7 +1215,7 @@ test('the gradients of a streak fill their place on Me', async ({ page }) => {
 
 test('the link above a page leads back to the place on Me', async ({ page }) => {
   await page.goto('./#me');
-  const all = page.getByRole('link', { name: /^See all .* badges/ });
+  const all = page.getByRole('link', { name: /^See all badges/ });
   await all.scrollIntoViewIfNeeded();
   const place = await page.evaluate(() => scrollY);
   await all.click();
