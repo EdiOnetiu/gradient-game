@@ -12,6 +12,8 @@ import {
   favoritePrefix,
   namePrefix,
   sizeKey,
+  moodKey,
+  moodFrom,
   profileKey,
   savedProfile,
   parseProfile,
@@ -50,6 +52,7 @@ const portable: Record<string, (value: any, rest: string) => boolean> = {
   [settingsKey]: (value, rest) => !rest && value !== null && typeof value === 'object',
   [southKey]: (value, rest) => !rest && typeof value === 'boolean',
   [sizeKey]: (value, rest) => !rest && !!sizeFrom(value),
+  [moodKey]: (value, rest) => !rest && !!moodFrom(value),
 };
 
 function isPortable(key: string, value: unknown) {

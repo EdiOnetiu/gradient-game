@@ -49,6 +49,8 @@ const mix = (a: Color, b: Color, t: number): Color => [
   a[2] + (b[2] - a[2]) * t,
 ];
 
+export const chroma = ([, a, b]: Color) => Math.hypot(a, b);
+
 // Oklab in reading order.
 export function blend(corners: Corners, width: number, height: number): Color[] {
   const [topLeft, topRight, bottomLeft, bottomRight] = corners;

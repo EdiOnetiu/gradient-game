@@ -7,6 +7,7 @@ import { dailyOn, firstDay } from './features/game/daily';
 import { hintFor } from './features/game/engine/classic';
 import { beginAttempt, gameReducer } from './features/game/engine/game';
 import { parsePuzzle } from './features/game/engine/puzzleId';
+import { loadAttempts } from './features/game/attempts';
 import { chapters } from './features/game/levels';
 import { clearAttempt } from './features/game/attempts';
 import { exportProgress, readProgress } from './features/game/saveFile';
@@ -1580,6 +1581,20 @@ test('native sharing respects cancellation and falls back to copying an unscored
   } finally {
     vi.unstubAllGlobals();
   }
+});
+
+test('the mood of Zen is remembered and colors the next games', () => {
+  const { unmount } = render(<App />);
+  const mood = () => screen.getByLabelText('Mood for a new Zen game');
+  expect(mood()).toHaveValue('any');
+  fireEvent.change(mood(), { target: { value: 'night' } });
+  unmount();
+  render(<App />);
+  expect(mood()).toHaveValue('night');
+  begin('Zen');
+  const corners = loadAttempts().Zen!.puzzle.id.split('-')[2]!.match(/.{6}/g)!;
+  const light = corners.filter((hex) => parseInt(hex.slice(2, 4), 16) > 150);
+  expect(light.length).toBeLessThan(2);
 });
 
 test('Any starts Zen in a random size, also after a win', () => {

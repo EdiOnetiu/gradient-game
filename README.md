@@ -93,7 +93,7 @@ last saved. **Start over** deletes your solves, or everything, after a question.
 If browser storage is blocked or full, play can continue without saving.
 
 Zen comes in 4×4 (Easy), 4×6 and 5×5 (Medium), 6×6 and 7×7 (Hard). The start screen remembers
-the size and shows the Zen gradient you solved last. Every game
+the size and the mood of the colors, Soft, Warm, Cool, Night or Any, and shows the Zen gradient you solved last. Every game
 gets a new random gradient with colors that can be told apart. If your device needs too long to
 find one, and always for 7×7, the game takes a prepared gradient, turned or mirrored.
 Its [puzzle ID](docs/adr/0005-self-contained-puzzle-ids.md) holds the colors, so a link
@@ -165,7 +165,7 @@ new one.
 **Make your own** below the sizes turns a photo, a birthday or four colors you pick into a gradient
 to play or share. The photo is read on your device and never sent anywhere.
 
-More than half of the new Zen gradients lean to the colors of the season outside. A piece in your
+Without a chosen mood, more than half of the new Zen gradients lean to the colors of the season outside. A piece in your
 gallery can fill the whole screen.
 
 **Settings** has three lists: How it looks, The board and Your progress.

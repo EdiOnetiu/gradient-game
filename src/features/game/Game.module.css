@@ -289,8 +289,7 @@ body {
 }
 /* The link brings its own space. */
 .cards :is(.daily, .row):has(> .controls:last-child > :is(.quiet, .older):last-child),
-.daily:has(> .days),
-.row:has(> .make) {
+.daily:has(> .days) {
   padding-bottom: 4px;
 }
 .daily > .controls:has(> .quiet) {
@@ -2875,7 +2874,11 @@ button.back span {
 }
 .row .make {
   grid-column: 1 / -1;
-  text-align: center;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 0;
 }
 /* The picture and its button stay below the title while the choices scroll. Its height does not
    depend on the text beside it, so nothing jumps. */

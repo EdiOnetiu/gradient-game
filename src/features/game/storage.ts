@@ -2,7 +2,7 @@ import { isBadge } from './badgeRules';
 import { birthdayParts } from './birthdays';
 import { isChapterTitle } from './levels';
 import { sizes, type Choice } from './engine/generate';
-import { looksSouth } from './engine/season';
+import { looksSouth, moods, type Mood } from './engine/season';
 import { read, write } from './local';
 import { rewards } from './rewards';
 
@@ -20,6 +20,7 @@ export const favoritePrefix = 'gradient-game.favorite.v1.';
 // A name the player gave a gradient, one key per puzzle ID.
 export const namePrefix = 'gradient-game.name.v1.';
 export const sizeKey = 'gradient-game.size.v3';
+export const moodKey = 'gradient-game.mood.v1';
 // The first gradient was solved or skipped.
 export const introKey = 'gradient-game.intro.v1';
 
@@ -107,6 +108,10 @@ export function preferredSize(): Choice {
 export function saveSize(size: Choice) {
   write(sizeKey, size);
 }
+
+export const moodFrom = (value: unknown): Mood | undefined => moods.find((mood) => mood === value);
+export const preferredMood = () => moodFrom(read(moodKey)) ?? 'any';
+export const saveMood = (mood: Mood) => write(moodKey, mood);
 
 export const saveIntro = () => write(introKey, true);
 

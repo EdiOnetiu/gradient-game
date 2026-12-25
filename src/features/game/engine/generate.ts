@@ -1,8 +1,9 @@
-import { blend, toOklab, toRgb, type Color, type Corners } from './gradient';
+import { blend, chroma, toOklab, toRgb, type Color, type Corners } from './gradient';
 import { parsePuzzle, type Puzzle } from './puzzleId';
-import { fitsSeason, type Season } from './season';
+import { fitsLook, type Look, type Mood, type Season } from './season';
 import prepared6 from './zen-6x6.json';
 import prepared7 from './zen-7x7.json';
+import moods from './zen-moods.json';
 
 export const sizes = ['4x4', '4x6', '5x5', '6x6', '7x7'] as const;
 export type Size = (typeof sizes)[number];
@@ -11,8 +12,6 @@ export type Choice = Size | 'any';
 // A phone never waits longer than this for a new gradient.
 const patience = 150;
 const smallestGap = (size: Size) => (size === '6x6' ? 4 : 5);
-
-export const chroma = ([, a, b]: Color) => Math.hypot(a, b);
 
 // How far a color falls into olive, mustard or dull brown. Yellows and limes must be light,
 // oranges and browns light or rich like copper.
@@ -45,18 +44,20 @@ export const isReadable = ({ width, height, colors }: Puzzle) =>
 export const isClean = (puzzle: Puzzle) =>
   isReadable(puzzle) && 100 * average(puzzle.colors.map(toOklab).map(dirt)) <= 0.5;
 
-// The gap, less a price for gray, dark or muddy tiles.
-function rate(corners: Corners, width: number, height: number) {
+// The gap, less a price for gray, dark or muddy tiles. A soft gradient may be pale and one of the
+// night dark.
+function rate(corners: Corners, width: number, height: number, look?: Look) {
   const colors = blend(corners, width, height);
   if (!colors.every(toRgb)) return -Infinity;
   const strength = colors.map(chroma);
   const light = colors.map(([value]) => value);
   return (
     gapOf(colors) -
-    Math.max(0, 0.062 - Math.min(...strength)) * 60 -
-    Math.max(0, 0.115 - average(strength)) * 60 -
-    Math.max(0, 0.64 - average(light)) * 40 -
-    Math.max(0, 0.4 - Math.min(...light)) * 30 -
+    Math.max(0, (look === 'soft' ? 0.04 : 0.062) - Math.min(...strength)) * 60 -
+    Math.max(0, (look === 'soft' ? 0.07 : 0.115) - average(strength)) * 60 -
+    (look === 'night'
+      ? 0
+      : Math.max(0, 0.64 - average(light)) * 40 + Math.max(0, 0.4 - Math.min(...light)) * 30) -
     average(colors.map(dirt)) * colors.length * 12
   );
 }
@@ -74,16 +75,17 @@ export function climb(
   size: Size,
   random: () => number,
   allowed: (corners: Corners) => boolean = () => true,
+  look?: Look,
 ) {
   const [width, height] = size.split('x').map(Number) as [number, number];
-  let best = rate(corners, width, height);
+  let best = rate(corners, width, height, look);
   const goal = smallestGap(size) + 0.3 + random();
   let step = 0.05;
   for (let i = 0; i < 900 && best < goal; i++) {
     const next = corners.map((color) =>
       random() < 0.6 ? color.map((value) => value + (random() - 0.5) * step) : color,
     ) as unknown as Corners;
-    const value = next.every(usable) && allowed(next) ? rate(next, width, height) : -Infinity;
+    const value = next.every(usable) && allowed(next) ? rate(next, width, height, look) : -Infinity;
     if (value > best) [corners, best] = [next, value];
     else step = Math.max(0.008, step * 0.995);
   }
@@ -96,7 +98,7 @@ function search(
   seed: number,
   random: () => number,
   expired: () => boolean,
-  season?: Season,
+  look?: Look,
 ) {
   const [width, height] = size.split('x').map(Number) as [number, number];
   while (!expired()) {
@@ -105,13 +107,14 @@ function search(
       (random() - 0.5) * 0.5,
       (random() - 0.5) * 0.5,
     ]);
-    if (!start.every(usable) || (season && !fitsSeason(start, season))) continue;
-    if (rate(start as unknown as Corners, width, height) < -40) continue;
+    if (!start.every(usable) || (look && !fitsLook(start, look))) continue;
+    if (rate(start as unknown as Corners, width, height, look) < -40) continue;
     const corners = climb(
       start as unknown as Corners,
       size,
       random,
-      (next) => !expired() && (!season || fitsSeason(next, season)),
+      (next) => !expired() && (!look || fitsLook(next, look)),
+      look,
     );
     if (!corners) continue;
     const puzzle = puzzleOf(size, corners.map((color) => hex(toRgb(color)!)).join(''), seed);
@@ -122,8 +125,8 @@ function search(
 
 // A gradient found beforehand, turned or mirrored.
 const turns = ['0123', '1032', '2301', '3210', '0213', '2031', '1302', '3120'];
-export function prepared(size: Size, seed: number, random: () => number, season?: Season): Puzzle {
-  const all = size === '7x7' ? prepared7 : prepared6;
+export function prepared(size: Size, seed: number, random: () => number, look?: Look): Puzzle {
+  const all = size === '7x7' ? prepared7 : look ? [...prepared6, ...moods] : prepared6;
   const labs = (corners: string) =>
     corners.match(/../g)!.reduce<number[][]>((found, byte, i) => {
       if (i % 3 === 0) found.push([]);
@@ -132,15 +135,15 @@ export function prepared(size: Size, seed: number, random: () => number, season?
     }, []);
   const fitting = (least: number) =>
     all.filter((corners) =>
-      fitsSeason(
+      fitsLook(
         labs(corners).map((rgb) => toOklab(rgb as unknown as Color)),
-        season!,
+        look!,
         least,
       ),
     );
-  // The 49 tiles of the largest board need colors from all around the circle, so except in
-  // winter only two of its corners can follow the season.
-  const list = (season && [3, 2].map(fitting).find(({ length }) => length)) || all;
+  // The 49 tiles of the largest board need colors from all around the circle, so often only some
+  // of its corners can follow the look. Enough gradients must be left, so that few come twice.
+  const list = (look && [4, 3, 2, 1].map(fitting).find(({ length }) => length >= 20)) || all;
   const first = Math.floor(random() * list.length);
   const turn = turns[Math.floor(random() * turns.length)]!;
   for (let i = 0; i < list.length; i++) {
@@ -148,20 +151,23 @@ export function prepared(size: Size, seed: number, random: () => number, season?
     const puzzle = puzzleOf(size, [...turn].map((n) => corners[Number(n)]).join(''), seed);
     if (puzzle && isClean(puzzle)) return puzzle;
   }
-  if (season) return prepared(size, seed, random);
+  if (look) return prepared(size, seed, random);
   throw Error('No prepared gradient fits ' + size);
 }
 
-// With a season, more than half of the gradients lean to its colors.
+// A chosen mood always counts. Without one, more than half of the gradients lean to the colors of
+// the season.
 export function createGradient(
   size: Size,
   seed: number,
   random = Math.random,
   now?: Season,
+  mood: Mood = 'any',
 ): Puzzle {
   const season = now && random() >= 0.4 ? now : undefined;
+  const look = mood === 'any' ? season : mood;
   const end = performance.now() + patience;
   const found =
-    size === '7x7' ? null : search(size, seed, random, () => performance.now() > end, season);
-  return found ?? prepared(size, seed, random, season);
+    size === '7x7' ? null : search(size, seed, random, () => performance.now() > end, look);
+  return found ?? prepared(size, seed, random, look);
 }

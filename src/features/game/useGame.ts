@@ -18,7 +18,7 @@ import { useWakeLock } from './wakeLock';
 import { createGradient, sizes, type Choice, type Size } from './engine/generate';
 import type { Place } from './engine/atlas';
 import { newColors } from './found';
-import { seasonIn } from './engine/season';
+import { seasonIn, type Mood } from './engine/season';
 import { beginAttempt, gameReducer, initialState } from './engine/game';
 import { levelOf, openLevel } from './levels';
 import { openingOf, solutionOf, type Puzzle } from './engine/puzzleId';
@@ -42,6 +42,8 @@ import {
   type Profile,
   preferredSize,
   saveSize,
+  saveMood,
+  preferredMood,
 } from './storage';
 import {
   needsIntro,
@@ -85,6 +87,7 @@ export function useGame() {
   const confirm = useRef<HTMLDialogElement>(null);
   const { patterns } = options;
   const [freeSize, setFreeSize] = useState(preferredSize);
+  const [mood, setMood] = useState(preferredMood);
   const [challenge, setChallenge] = useState(() =>
     challengeFromUrl(new URL(location.href), today()),
   );
@@ -296,6 +299,7 @@ export function useGame() {
           seed,
           Math.random,
           seasonIn(new Date().getMonth(), isSouth()),
+          mood,
         );
       }
       const waiting = kept(puzzle.day);
@@ -393,6 +397,11 @@ export function useGame() {
     setMessage('');
   }
 
+  function chooseMood(next: Mood) {
+    saveMood(next);
+    setMood(next);
+  }
+
   function favorite(id: string, on: boolean) {
     const done = saveFavorite(id, on);
     setAfter(records(today()));
@@ -466,6 +475,8 @@ export function useGame() {
     playLevel,
     freeSize,
     chooseSize,
+    mood,
+    chooseMood,
     showHint,
     // A game or a solve may arrive from a level page, a file or another tab.
     intro: intro && !Object.keys(saved).length && !after.solves.length,
