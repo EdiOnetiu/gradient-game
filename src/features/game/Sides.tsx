@@ -1,5 +1,5 @@
 import { useId } from 'react';
-import { doubleFixes, factsOf } from './engine/fingerprint';
+import { duetSwaps, factsOf } from './engine/fingerprint';
 import type { Artwork } from './attempts';
 import styles from './Game.module.css';
 
@@ -35,7 +35,7 @@ export default function Sides({
 // Four things a fingerprint tells.
 export function Print({ item: { puzzle, history } }: { item: Artwork }) {
   const { swaps, longest, busiest } = factsOf(history, puzzle.width);
-  const doubles = doubleFixes(puzzle, history);
+  const duets = duetSwaps(puzzle, history);
   return (
     <section aria-label="Your fingerprint" className={styles.facets}>
       <h3>Your fingerprint</h3>
@@ -45,7 +45,7 @@ export function Print({ item: { puzzle, history } }: { item: Artwork }) {
             [swaps, swaps === 1 ? 'swap' : 'swaps'],
             [longest, (longest === 1 ? 'tile' : 'tiles') + ', your longest'],
             [busiest, (busiest === 1 ? 'swap' : 'swaps') + ', busiest tile'],
-            [doubles, doubles === 1 ? 'double fix' : 'double fixes'],
+            [duets, duets === 1 ? 'duet swap' : 'duet swaps'],
           ] as const
         ).map(([count, word], i) => (
           <li key={i}>

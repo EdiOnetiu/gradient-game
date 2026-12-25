@@ -18,6 +18,9 @@ The four corners are locked. A puzzle can lock its whole edge instead.
 
 **Move** is a completed exchange of two distinct movable **tiles**.
 
+**Duet swap** is a **move** that brings both of its **tiles** home. One swap, two tiles home.
+The last move of every **attempt** is one.
+
 **Solution** is the arrangement with every **tile** in its home **position**.
 
 **Attempt** is one run at solving a shuffled board. Start, Shuffle Tiles, New puzzle and Restart

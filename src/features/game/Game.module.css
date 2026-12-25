@@ -1510,7 +1510,7 @@ body {
   fill: rgb(255 255 255 / 82%);
   stroke: none;
 }
-.drawing .double {
+.drawing .duet {
   width: auto;
   height: 44px;
   fill: #ff9d84;
@@ -1519,16 +1519,16 @@ body {
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-.double rect {
+.duet rect {
   stroke: none;
 }
-.double rect + rect {
+.duet rect + rect {
   fill: #63d0c0;
 }
-.double path {
+.duet path {
   fill: none;
 }
-.double path:last-child {
+.duet path:last-child {
   stroke: currentcolor;
 }
 .round {

@@ -1,11 +1,11 @@
 import { expect, test } from 'vitest';
-import { doubleFixes } from './engine/fingerprint';
+import { duetSwaps } from './engine/fingerprint';
 import { openingOf, parsePuzzle } from './engine/puzzleId';
 import {
   boldestOf,
   comebackOf,
   distanceOf,
-  doublesOf,
+  duetsOf,
   eyesOf,
   luckyDayOf,
   moodOf,
@@ -47,20 +47,20 @@ const solve = (news: Partial<AboutSolve> = {}): AboutSolve => ({
 });
 const days = (count: number) => new Date(2026, 5, 20 - count, 12).getTime();
 
-test('a double fix brings both tiles home', () => {
+test('a duet swap brings both tiles home', () => {
   const swaps = solution();
   // The last swap always does.
-  expect(doubleFixes(puzzle(), swaps)).toBeGreaterThanOrEqual(1);
-  expect(doubleFixes(puzzle(), swaps.slice(0, -1))).toBe(doubleFixes(puzzle(), swaps) - 1);
+  expect(duetSwaps(puzzle(), swaps)).toBeGreaterThanOrEqual(1);
+  expect(duetSwaps(puzzle(), swaps.slice(0, -1))).toBe(duetSwaps(puzzle(), swaps) - 1);
   // Taking it apart and doing it again counts again, because it was seen again.
   const again = [...swaps, swaps.at(-1)!, swaps.at(-1)!];
-  expect(doubleFixes(puzzle(), again)).toBe(doubleFixes(puzzle(), swaps) + 1);
+  expect(duetSwaps(puzzle(), again)).toBe(duetSwaps(puzzle(), swaps) + 1);
 });
 
-test('double fixes add up and the best round is the one with the most', () => {
+test('duet swaps add up and the best round is the one with the most', () => {
   const [a, b] = [solve(), solve({ puzzle: puzzle(7, '6x6') })];
-  const counts = [a, b].map((one) => doubleFixes(one.puzzle, one.history));
-  expect(doublesOf([a, b])).toMatchObject({
+  const counts = [a, b].map((one) => duetSwaps(one.puzzle, one.history));
+  expect(duetsOf([a, b])).toMatchObject({
     sum: counts[0]! + counts[1]!,
     most: Math.max(...counts),
   });
