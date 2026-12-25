@@ -28,7 +28,8 @@ test('iPhone gets steps for the Home Screen until the tip is put away', () => {
   expect(screen.queryByRole('heading')).toBeNull();
   // Settings keeps the steps.
   render(<Install />);
-  expect(screen.getByText(/starts empty/)).toBeVisible();
+  fireEvent.click(screen.getByText('Add to Home Screen', { selector: 'summary' }));
+  expect(screen.getByText(/starts empty/)).toBeInTheDocument();
 });
 
 test('nothing shows in the installed game or in Safari on a Mac', () => {

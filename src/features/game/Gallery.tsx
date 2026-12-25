@@ -10,6 +10,7 @@ import styles from './Game.module.css';
 import Icon from './Icon';
 import { Picture } from './Profile';
 import { cornersOf, type Piece } from './progress';
+import type { Puzzle } from './engine/puzzleId';
 import { Framed } from './Thumb';
 import { Sheet } from './Sheet';
 import type { Play } from './useGame';
@@ -26,15 +27,15 @@ const dateOf = ({ day, at }: Piece) =>
 function givenName(piece: Piece) {
   const daily = piece.day ? dailyOn(piece.day) : null;
   if (daily?.puzzle.id === piece.puzzle.id) return daily.name;
-  const { id } = piece.puzzle;
-  return (levelOf(id) ?? rewardOf(id) ?? birthdayOf(id))?.name;
+  return ownName(piece.puzzle);
 }
+const ownName = ({ id }: Puzzle) => (levelOf(id) ?? rewardOf(id) ?? birthdayOf(id))?.name;
 
 // Others go by the player's own name, or by their colors.
-function nameOf(piece: Piece, names: ReadonlyMap<string, string>) {
-  const { id, colors, width } = piece.puzzle;
-  return givenName(piece) ?? (names.get(id)?.trim() || colorName(colors, width));
-}
+const nameOf = (piece: Piece, names: ReadonlyMap<string, string>) =>
+  givenName(piece) ?? nameOfPuzzle(piece.puzzle, names);
+export const nameOfPuzzle = (puzzle: Puzzle, names: ReadonlyMap<string, string>) =>
+  ownName(puzzle) ?? (names.get(puzzle.id)?.trim() || colorName(puzzle.colors, puzzle.width));
 
 const Hung = memo(function Hung({
   piece,

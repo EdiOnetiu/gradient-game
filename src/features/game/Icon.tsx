@@ -100,6 +100,31 @@ const icons = {
       <path d="M7 11V7a5 5 0 0 1 10 0v4" />
     </>
   ),
+  person: (
+    <>
+      <circle cx="12" cy="8" r="4" />
+      <path d="M4 21a8 8 0 0 1 16 0" />
+    </>
+  ),
+  contrast: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 3v18a9 9 0 0 0 0-18z" fill="currentColor" />
+    </>
+  ),
+  motion: <path d="M3 8h11a3 3 0 1 0-3-3M3 12h16a3 3 0 1 1-3 3M3 16h8a3 3 0 1 1-3 3" />,
+  patterns: (
+    <>
+      <rect width="18" height="18" x="3" y="3" rx="3" />
+      <path d="M9 8h.01M15 8h.01M8 12.500h8M8 16.500h8" />
+    </>
+  ),
+  keyboard: (
+    <>
+      <rect width="20" height="14" x="2" y="5" rx="2" />
+      <path d="M6 9h.01M10 9h.01M14 9h.01M18 9h.01M8 15h8" />
+    </>
+  ),
   star: (
     <path d="m12 2 3.1 6.3 6.9 1-5 4.900 1.200 6.800-6.200-3.200L5.800 21 7 14.200l-5-4.900 6.900-1z" />
   ),

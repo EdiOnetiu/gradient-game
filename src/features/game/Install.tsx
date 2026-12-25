@@ -1,4 +1,5 @@
 import { useState, useSyncExternalStore } from 'react';
+import { Fold } from './Group';
 import Icon from './Icon';
 import styles from './Game.module.css';
 import { hideInstallTip, showsInstallTip } from './progress';
@@ -66,10 +67,10 @@ export default function Install({ tip }: { tip?: boolean }) {
   );
   if (!tip)
     return (
-      <>
+      <Fold icon="home" title={manual ? 'Add to Home Screen' : 'Install the game'}>
         {text}
         {button && <div className={styles.controls}>{button}</div>}
-      </>
+      </Fold>
     );
   return (
     <section aria-labelledby="install" className={styles.tip}>

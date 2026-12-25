@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useState, type ChangeEvent } from 'react';
 import styles from './Game.module.css';
+import { Fold } from './Group';
 import Icon from './Icon';
 import {
   addProgress,
@@ -92,12 +93,7 @@ export default function Transfer({ refresh }: { refresh: () => void }) {
         </div>
       )}
       <div hidden={!!question}>
-        <p>
-          Your progress is only in this browser, and browsers can clear it. A file keeps a copy and
-          moves it to another device.
-        </p>
-        {saved && <p>Last saved to a file on {day.format(saved)}.</p>}
-        <div className={styles.controls}>
+        <div className={styles.rows}>
           <button onClick={() => setNotice(saveFile())}>
             <Icon name="download" />
             Save progress to a file
@@ -115,8 +111,12 @@ export default function Transfer({ refresh }: { refresh: () => void }) {
             onChange={open}
           />
         </div>
-        <details>
-          <summary>Start over</summary>
+        <p>
+          Your progress is only in this browser, and browsers can clear it. A file keeps a copy and
+          moves it to another device.
+        </p>
+        {saved && <p>Last saved to a file on {day.format(saved)}.</p>}
+        <Fold icon="restart" title="Start over">
           <p>Save a file first if you may want your progress back.</p>
           <div className={styles.controls}>
             <button
@@ -159,7 +159,7 @@ export default function Transfer({ refresh }: { refresh: () => void }) {
               Reset everything
             </button>
           </div>
-        </details>
+        </Fold>
       </div>
       <p aria-live="polite">{notice}</p>
     </>

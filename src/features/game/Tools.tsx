@@ -1,23 +1,15 @@
-import { useRef, type ReactNode, type RefObject } from 'react';
+import { useRef, type RefObject } from 'react';
 import Icon from './Icon';
 import Install from './Install';
 import { Marks } from './Board';
 import styles from './Game.module.css';
+import { Fold, Group } from './Group';
 import { Picture } from './Profile';
 import { Sheet } from './Sheet';
 import Transfer from './Transfer';
 import type { preferences } from './progress';
 
 type Options = ReturnType<typeof preferences>;
-function Group({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <section className={styles.group}>
-      <h3>{title}</h3>
-      <div>{children}</div>
-    </section>
-  );
-}
-
 export default function Tools({
   options,
   change,
@@ -73,14 +65,14 @@ export default function Tools({
         </button>
       </header>
       <Sheet title="Settings" dialog={settings}>
-        <Group title="You">
+        <Group title="How it looks">
           <a href="#me" onClick={() => settings.current?.close()}>
+            <Icon name="person" />
             Name and picture
             <Icon name="forward" />
           </a>
-        </Group>
-        <Group title="Look">
           <label>
+            <Icon name="contrast" />
             Theme{' '}
             <span className={styles.select}>
               <select
@@ -95,6 +87,7 @@ export default function Tools({
             </span>
           </label>
           <label>
+            <Icon name="motion" />
             Reduce motion
             <input
               type="checkbox"
@@ -104,8 +97,9 @@ export default function Tools({
             />
           </label>
         </Group>
-        <Group title="Help with colors">
+        <Group title="The board">
           <label>
+            <Icon name="patterns" />
             Show tile patterns
             <input
               type="checkbox"
@@ -114,9 +108,8 @@ export default function Tools({
               onChange={(e) => change({ patterns: e.target.checked })}
             />
           </label>
-          <p>Dots count columns from the left. Bars count rows from the top.</p>
-          <details>
-            <summary>How to read a tile</summary>
+          <Fold icon="help" title="How to read a tile">
+            <p>Dots count columns from the left. Bars count rows from the top.</p>
             <div className={styles.lesson} aria-hidden="true">
               <Marks dots={2} bars={3} />
               <div>
@@ -126,93 +119,90 @@ export default function Tools({
               </div>
             </div>
             <p>Two dots and three bars belong in column 2, row 3. Count from the top left.</p>
-          </details>
+          </Fold>
         </Group>
         <Group title="Your progress">
           <Transfer refresh={refresh} />
-        </Group>
-        <Group title="On this device">
-          <p aria-live="polite">{offline || 'Checking offline availability…'}</p>
           <Install />
         </Group>
+        <p aria-live="polite">{offline || 'Checking offline availability…'}</p>
       </Sheet>
       <Sheet title="How to play" dialog={help}>
-        <p>
-          Restore a smooth gradient. Tap two tiles or drag one onto another to swap them. Tiles with
-          a lock stay in place.
-        </p>
-        <div
-          className={styles.example}
-          aria-label="Swap the middle two tiles to put the colors in order"
-          role="img"
-        >
-          {[
-            [0, 2, 1, 3],
-            [0, 1, 2, 3],
-          ].map((row, i) => (
-            <div key={i}>
-              {i ? 'After' : 'Before'}
-              <div>
-                {row.map((n) => (
-                  <span
-                    key={n}
-                    style={{ background: ['#35236f', '#69326f', '#a0386d', '#da3466'][n] }}
-                  >
-                    {n + 1}
-                  </span>
-                ))}
+        <Group title="The goal">
+          <p>
+            Restore a smooth gradient. Tap two tiles or drag one onto another to swap them. Tiles
+            with a lock stay in place.
+          </p>
+          <div
+            className={styles.example}
+            aria-label="Swap the middle two tiles to put the colors in order"
+            role="img"
+          >
+            {[
+              [0, 2, 1, 3],
+              [0, 1, 2, 3],
+            ].map((row, i) => (
+              <div key={i}>
+                {i ? 'After' : 'Before'}
+                <div>
+                  {row.map((n) => (
+                    <span
+                      key={n}
+                      style={{ background: ['#35236f', '#69326f', '#a0386d', '#da3466'][n] }}
+                    >
+                      {n + 1}
+                    </span>
+                  ))}
+                </div>
               </div>
-            </div>
-          ))}
-        </div>
-        <p>Swap 3 and 2 to put the middle colors in order.</p>
-        <details>
-          <summary>Daily, Classic and Zen</summary>
-          <dl>
-            <dt>Daily</dt>
-            <dd>
+            ))}
+          </div>
+          <p>Swap 3 and 2 to put the middle colors in order.</p>
+        </Group>
+        <Group title="Ways to play">
+          <Fold icon="calendar" title="Daily">
+            <p>
               One new puzzle for everyone each day at midnight UTC, scored like Classic. On Sundays
               you see only the corners until you start.
-            </dd>
-            <dt>Classic</dt>
-            <dd>
-              Solve a level to open the next one. Use fewer swaps to score up to 1,000 points.
-            </dd>
-            <dt>Zen</dt>
-            <dd>
-              Play at your own pace without a score or move counter. Any brings a surprise size.
-            </dd>
-          </dl>
-        </details>
-        {!zen && (
-          <details>
-            <summary>How scoring works</summary>
-            <p>
-              Fewer swaps bring more points, up to 1,000. Each hint costs two extra swaps. Undone
-              moves still count.
             </p>
-          </details>
-        )}
-        <details>
-          <summary>Keyboard shortcuts</summary>
-          <dl>
-            <dt>Arrow keys</dt>
-            <dd>Move between tiles</dd>
-            <dt>Home / End</dt>
-            <dd>Reach row edges</dd>
-            <dt>Enter / Space</dt>
-            <dd>Select a tile</dd>
-            <dt>Escape</dt>
-            <dd>Cancel or close</dd>
-          </dl>
-        </details>
-        <details>
-          <summary>Restart or shuffle?</summary>
-          <p>
-            Restart repeats the opening. Shuffle draws another puzzle in Zen and shared puzzles.
-            Back to start keeps your game.
-          </p>
-        </details>
+          </Fold>
+          <Fold icon="star" title="Classic">
+            <p>Solve a level to open the next one. Use fewer swaps to score up to 1,000 points.</p>
+          </Fold>
+          <Fold icon="shuffle" title="Zen">
+            <p>
+              Play at your own pace without a score or move counter. Any brings a surprise size.
+            </p>
+          </Fold>
+        </Group>
+        <Group title="While you play">
+          {!zen && (
+            <Fold icon="hint" title="How scoring works">
+              <p>
+                Fewer swaps bring more points, up to 1,000. Each hint costs two extra swaps. Undone
+                moves still count.
+              </p>
+            </Fold>
+          )}
+          <Fold icon="restart" title="Restart or shuffle?">
+            <p>
+              Restart repeats the opening. Shuffle draws another puzzle in Zen and shared puzzles.
+              Back to start keeps your game.
+            </p>
+          </Fold>
+          <Fold icon="keyboard" title="Keyboard shortcuts">
+            <dl>
+              <dt>Arrow keys</dt>
+              <dd>Move between tiles</dd>
+              <dt>Home / End</dt>
+              <dd>Reach row edges</dd>
+              <dt>Enter / Space</dt>
+              <dd>Select a tile</dd>
+              <dt>Escape</dt>
+              <dd>Cancel or close</dd>
+            </dl>
+          </Fold>
+        </Group>
       </Sheet>
     </>
   );

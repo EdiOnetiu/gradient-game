@@ -8,9 +8,25 @@ export function Counts({ play }: { play: Play }) {
   const { moves, game } = play;
   const { hints, undos } = game;
   return (
-    <p className={styles.count}>
-      <span>Total moves: {moves}</span> <span>Hints: {hints}</span> <span>Undos: {undos}</span>
-    </p>
+    <ul className={styles.count}>
+      {(
+        [
+          ['Total moves', moves, 'move'],
+          ['Hints', hints, 'hint'],
+          ['Undos', undos, 'undo'],
+        ] as const
+      ).map(([label, count, word]) => (
+        <li key={label}>
+          <span className={styles.spoken}>
+            {label}: {count}
+          </span>
+          <span aria-hidden="true">
+            <b>{count}</b>
+            {word + (count === 1 ? '' : 's')}
+          </span>
+        </li>
+      ))}
+    </ul>
   );
 }
 

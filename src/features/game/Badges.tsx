@@ -3,6 +3,7 @@ import { badgesOf, type Badge } from './badgeRules';
 import styles from './Game.module.css';
 import Icon from './Icon';
 import { Picture } from './Profile';
+import { symbols } from './badgeSymbols';
 import { savedSeen } from './progress';
 import { Sheet } from './Sheet';
 import type { Play } from './useGame';
@@ -23,7 +24,12 @@ function Tile({ badge, open }: { badge: Badge; open: (badge: Badge) => void }) {
       onClick={() => open(badge)}
     >
       {step ? (
-        <Picture corners={corners} />
+        <span className={styles.medal}>
+          <Picture corners={corners} />
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d={symbols[badge.id]} />
+          </svg>
+        </span>
       ) : (
         <span className={styles.unearned}>
           {far && (

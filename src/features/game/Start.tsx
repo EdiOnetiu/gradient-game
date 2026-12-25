@@ -1,6 +1,6 @@
 import type { MouseEvent, ReactNode } from 'react';
 import { Snapshot } from './Artwork';
-import { chapterOf, levelOf, openLevel } from './levels';
+import { chapterOf, chapters, isDone, levelOf, openLevel, type Level } from './levels';
 import { createAfterglow } from './engine/afterglow';
 import { isSunday } from './engine/daily';
 import { sizes, type Choice } from './engine/generate';
@@ -8,6 +8,7 @@ import { openingOf, solutionOf } from './engine/puzzleId';
 import styles from './Game.module.css';
 import Icon from './Icon';
 import Install from './Install';
+import { Mini } from './Thumb';
 import { cardButton, label, type Play } from './useGame';
 import { Ended, Offer } from './Streak';
 import Week, { Repair } from './Week';
@@ -68,6 +69,61 @@ export function Challenge({ play }: { play: Play }) {
         Keep my game ·
       </Continue>
       <button onClick={backToStart}>Back to start</button>
+    </div>
+  );
+}
+
+const dimensionsOf = ({ width, height }: Level['puzzle']) => width + 'x' + height;
+
+// A square for each level of the chapter, in a color of its gradient once it is solved. Then the
+// level to play and the way through all chapters.
+function Journey({ level, play }: { level: Level | undefined; play: Play }) {
+  const done = isDone(play.summary.best);
+  const next = openLevel(play.summary.best);
+  const chapter = level ? chapterOf(level) : chapters.at(-1)!;
+  const all = chapters.flatMap(({ levels }) => levels);
+  const size = level && dimensionsOf(level.puzzle);
+  return (
+    <div className={styles.journey}>
+      <div className={styles.squares} aria-hidden="true">
+        {chapter.levels.map((level) => {
+          const { colors, width } = level.puzzle;
+          return (
+            <span
+              key={level.number}
+              data-next={level === next || undefined}
+              style={done(level) ? { background: 'rgb(' + colors[width + 1]!.join(',') + ')' } : {}}
+            />
+          );
+        })}
+      </div>
+      <p>
+        {level ? (
+          <span>
+            <b>{level.name}</b> · {size!.replace('x', '×')} · {levels[size as Choice]}
+          </span>
+        ) : (
+          <span>Play any of them again</span>
+        )}
+        {/* The heading is the link for the whole card. */}
+        <span className={styles.more} aria-hidden="true">
+          All levels
+          <Icon name="forward" />
+        </span>
+      </p>
+      <div className={styles.path}>
+        <span aria-hidden="true">
+          {chapters.map(({ name, levels }) => (
+            <span key={name} className={styles.score}>
+              <span style={{ width: (100 * levels.filter(done).length) / levels.length + '%' }} />
+            </span>
+          ))}
+        </span>
+        <span>
+          Chapter {chapters.indexOf(chapter) + 1} of {chapters.length} · {all.filter(done).length}{' '}
+          of {all.length} levels solved
+        </span>
+      </div>
     </div>
   );
 }
@@ -141,6 +197,7 @@ function Row({ play, mode }: { play: Play; mode: 'Classic' | 'Zen' | 'Shared' })
           </button>
         )}
       </div>
+      {classic && <Journey level={level} play={play} />}
       {mode === 'Zen' && (
         <fieldset className={styles.difficulty}>
           <legend>Size for a new Zen game</legend>
@@ -153,7 +210,18 @@ function Row({ play, mode }: { play: Play; mode: 'Classic' | 'Zen' | 'Shared' })
                 onChange={() => chooseSize(size)}
               />
               <span>
-                {size === 'any' ? 'Any' : size.replace('x', '×')} <small>{levels[size]}</small>
+                {size === 'any' ? (
+                  <Icon name="shuffle" />
+                ) : (
+                  <Mini
+                    width={Number(size[0])}
+                    height={Number(size[2])}
+                    colors={freeSize === size ? createAfterglow(size, 0).colors : undefined}
+                  />
+                )}
+                <span>
+                  {size === 'any' ? 'Any' : size.replace('x', '×')} <small>{levels[size]}</small>
+                </span>
               </span>
             </label>
           ))}
@@ -167,7 +235,6 @@ function Row({ play, mode }: { play: Play; mode: 'Classic' | 'Zen' | 'Shared' })
 export default function Start({ play, children }: { play: Play; children: ReactNode }) {
   const { summary, saved, fact, noDaily, cornersOnly, pending } = play;
   const { completedDaily, savedToday, solvedToday, request } = play;
-  const streak = !solvedToday && summary.streak > 0;
   const dailyAction = savedToday ? 'Restart' : completedDaily ? 'Replay' : 'Start';
   const days = (
     <a href="#me/calendar" className={styles.older}>
@@ -181,7 +248,7 @@ export default function Start({ play, children }: { play: Play; children: ReactN
       {savedToday && <Continue play={play} mode="Daily" main />}
       <button
         id={savedToday ? undefined : cardButton('Daily')}
-        aria-describedby={completedDaily ? 'completion' : streak ? 'about-Daily' : undefined}
+        aria-describedby={completedDaily ? 'completion' : undefined}
         className={savedToday || completedDaily ? styles.quiet : styles.start}
         disabled={noDaily}
         onClick={(e) => request('start', e.currentTarget, 'Daily')}
@@ -195,7 +262,6 @@ export default function Start({ play, children }: { play: Play; children: ReactN
   return (
     <div inert={pending !== null} className={styles.cards}>
       <section aria-labelledby="Daily" className={styles.daily}>
-        <h2 id="Daily">Daily</h2>
         {children}
         {!completedDaily && controls}
         {fact && <p className={styles.description}>{fact}</p>}
@@ -206,18 +272,7 @@ export default function Start({ play, children }: { play: Play; children: ReactN
         {!solvedToday && <Repair summary={summary} />}
         <Ended summary={summary} />
         <Offer summary={summary} started={saved.Shared?.puzzle.id} />
-        {completedDaily ? (
-          controls
-        ) : (
-          <div className={styles.days}>
-            {streak && (
-              <p id="about-Daily" className={styles.completion}>
-                <small>Streak: {summary.streak}</small>
-              </p>
-            )}
-            {days}
-          </div>
-        )}
+        {completedDaily ? controls : <div className={styles.days}>{days}</div>}
       </section>
 
       <Row play={play} mode="Classic" />
