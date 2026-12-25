@@ -3,15 +3,18 @@ import { toOklab, toRgb, type Color, type Corners } from './gradient';
 import { randomDraws } from './puzzle';
 import { parsePuzzle, type Puzzle } from './puzzleId';
 
-// How far a color may move on average before it no longer looks like the chosen one.
+// How far a color may move on average and still look like the chosen one.
 const farthest = 0.12;
 
-// Moves colors a little where tiles would look alike. Null if a little is not enough.
-function near(colors: readonly Color[], size: Size, random: () => number) {
-  // Brought into the range the game's own gradients use.
+// Moves colors where tiles would look alike. Null if that takes more than allowed.
+function near(colors: readonly Color[], size: Size, random: () => number, most = farthest) {
+  // Brought into the range the game's own gradients use. Four strong colors can have mixes that
+  // no screen shows, so some attempts begin softer.
+  const softer = random() / 2;
   const start = colors.map(([light, a, b]) => {
-    const less = Math.min(1, 0.19 / Math.hypot(a, b));
-    return [Math.min(0.94, Math.max(0.27, light)), a * less, b * less];
+    const less = Math.min(1, (0.19 - 0.2 * softer) / Math.hypot(a, b));
+    const kept = Math.min(0.94, Math.max(0.27, light));
+    return [kept + (0.7 - kept) * softer, a * less, b * less];
   }) as unknown as Corners;
   const corners = climb(start, size, random);
   if (!corners) return null;
@@ -20,15 +23,17 @@ function near(colors: readonly Color[], size: Size, random: () => number) {
       (sum, color, n) => sum + Math.hypot(...color.map((value, k) => value - colors[n]![k]!)),
       0,
     ) / 4;
-  return drift < farthest ? { drift, corners: corners.map((color) => hex(toRgb(color)!)) } : null;
+  return drift < most ? { drift, corners: corners.map((color) => hex(toRgb(color)!)) } : null;
 }
 
 const cells = (size: Size) => Number(size[0]) * Number(size[2]);
 const labOf = (corner: string) =>
   toOklab(corner.match(/../g)!.map((byte) => parseInt(byte, 16)) as unknown as Color);
 
+const isGray = (colors: readonly Color[]) => colors.every((color) => chroma(color) < 0.03);
+
 // The chosen size, or a smaller one when the colors are too close for it. If even that fails,
-// the colors move a little. Null when they are far too much alike.
+// the colors move as little as possible. Null when they are all gray.
 export function ownPuzzle(corners: readonly string[], size: Size, seed: number): Puzzle | null {
   const make = (one: Size, colors: readonly string[]) => {
     const puzzle = parsePuzzle(`v3-${one}-${colors.join('')}-c-${seed}`);
@@ -38,27 +43,44 @@ export function ownPuzzle(corners: readonly string[], size: Size, seed: number):
     const puzzle = cells(one) <= cells(size) && make(one, corners);
     if (puzzle) return puzzle;
   }
-  const random = randomDraws(seed);
-  for (let i = 0; i < 6; i++) {
-    const puzzle = make('4x4', near(corners.map(labOf), '4x4', random)?.corners ?? corners);
-    if (puzzle) return puzzle;
+  const labs = corners.map(labOf);
+  if (isGray(labs)) return null;
+  // The same colors always give the same gradient.
+  const random = randomDraws(1);
+  let best = { drift: Infinity, corners: null as string[] | null };
+  for (let i = 0; i < 24 && best.drift > farthest; i++) {
+    const found = near(labs, '4x4', random, best.drift);
+    if (found && make('4x4', found.corners)) best = found;
   }
-  return null;
+  return best.corners && make('4x4', best.corners);
 }
 
 // A strong color from each quarter of a photo, so that the gradient keeps its light and its
-// places. Null for a photo with almost no color.
-export function cornersFrom(quarters: readonly (readonly Color[])[], random = Math.random) {
+// places. Tries the chosen size first. A smaller board needs less change, so it is the way out
+// for a photo of one color. Null for a photo with almost no color.
+export function cornersFrom(
+  quarters: readonly (readonly Color[])[],
+  size: Size,
+  random = Math.random,
+) {
   const labs = quarters.map((colors) => colors.map(toOklab));
-  let best: ReturnType<typeof near> = null;
-  for (let i = 0; i < 30; i++) {
-    const picked = labs.map((colors) =>
-      [0, 1, 2, 3]
-        .map(() => colors[Math.floor(random() * colors.length)]!)
-        .reduce((one, other) => (chroma(other) > chroma(one) ? other : one)),
-    );
-    const found = near(picked, '5x5', random);
-    if (found && found.drift < (best?.drift ?? farthest)) best = found;
+  if (isGray(labs.flat())) return null;
+  for (const [one, most] of [
+    // The largest board needs colors from all around the circle.
+    [size === '7x7' ? '6x6' : size, farthest],
+    ['4x4', 3 * farthest],
+  ] as const) {
+    let best: ReturnType<typeof near> = null;
+    for (let i = 0; i < 20; i++) {
+      const picked = labs.map((colors) =>
+        [0, 1, 2, 3]
+          .map(() => colors[Math.floor(random() * colors.length)]!)
+          .reduce((a, b) => (chroma(b) > chroma(a) ? b : a)),
+      );
+      const found = near(picked, one, random, best?.drift ?? most);
+      if (found) best = found;
+    }
+    if (best) return best.corners;
   }
-  return best && best.corners;
+  return null;
 }

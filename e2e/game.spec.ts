@@ -1620,10 +1620,12 @@ test('a photo and four colors become a gradient to play', async ({ page }) => {
   await expect.poll(corners).not.toBe(usual);
   const [blue] = (await corners())!.match(/.{6}/g)!;
   expect(parseInt(blue!.slice(4), 16)).toBeGreaterThan(150);
+  await sheet.getByRole('button', { name: /^Use / }).click();
+  await expect(play).toHaveText('Play 5×5');
   await choose(false);
   await expect(sheet.getByText('This file could not be opened as a photo.')).toBeVisible();
   await sheet.getByLabel('Top left').fill('#103090');
-  await expect(sheet.getByText('Some colors were moved a little', { exact: false })).toBeVisible();
+  await expect(sheet.getByText('Some colors were changed', { exact: false })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
     page.viewportSize()!.width,
   );

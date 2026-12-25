@@ -42,7 +42,7 @@ See the [game glossary](GLOSSARY.md) and [puzzle state decision](docs/adr/0001-p
 
 ## How to play
 
-The start screen shows the Daily in a large card and Classic and Zen in a row each.
+The start screen shows the Daily in a large card, with a card each for Classic and Zen below.
 **Back to start** under **More** keeps your game there.
 
 - **Classic** has six chapters of twelve levels. Solving a level opens the next, and a level cannot
@@ -76,7 +76,7 @@ Continue restores your moves, Undo history and hint costs on this browser.
 Starting another game asks first only if that mode has moves to lose.
 Solving clears the game of that mode. **Remove** gives up a shared puzzle. Daily is always 6×6.
 
-The button in the Classic row starts or continues the next level. The rest of the row opens the
+The button in the Classic card starts or continues the next level. The rest of the card opens the
 page with all levels: solved ones show their gradient, a star marks a perfect score, and the next
 one is outlined. Any solved level can be played again. After a win, **Next level** goes on.
 A shared link to a level opens as a shared puzzle and opens no level. After a Daily solve,

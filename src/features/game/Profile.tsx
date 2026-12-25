@@ -1,4 +1,4 @@
-import { useRef, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { badgesOf } from './badgeRules';
 import { chapters, isFinished } from './levels';
 import { createAfterglow } from './engine/afterglow';
@@ -31,7 +31,12 @@ export function Picture({ corners = standard }: { corners?: string | undefined }
 // Everything here is optional. The children are the heading.
 export default function Profile({ play, children }: { play: Play; children: ReactNode }) {
   const { profile, changeProfile, after } = play;
-  const badge = badgesOf(after).find(({ id, step }) => id === profile.title && step);
+  // A badge that was the title stays in the list, to go back to it.
+  const [first] = useState(profile.title);
+  const badges = badgesOf(after).filter(
+    ({ id, step }) => step && (id === first || id === profile.title),
+  );
+  const badge = badges.find(({ id }) => id === profile.title);
   const open = (chapter: (typeof chapters)[number]) => isFinished(chapter, after.best);
   const chapter = chapters.find((one) => one.id === profile.title && open(one));
   const title = badge?.name ?? chapter?.title;
@@ -68,7 +73,7 @@ export default function Profile({ play, children }: { play: Play; children: Reac
         <Group title="Your title">
           {[
             { id: undefined, title: 'No title', name: '' },
-            ...(badge ? [{ id: badge.id, title: badge.name, name: '' }] : []),
+            ...badges.map(({ id, name }) => ({ id, title: name, name: '' })),
             ...chapters.map((one) => (open(one) ? { ...one, name: '' } : one)),
           ].map(({ id, title: text, name }) => (
             <label key={text}>

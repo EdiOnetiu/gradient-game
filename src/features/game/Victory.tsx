@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useRef, type ReactNode } from 'react';
 import { Earned } from './Badges';
 import { nameOfPuzzle } from './Gallery';
 import { chapterOf, chapters, isFinished, levelAfter, levelOf } from './levels';
@@ -68,6 +68,7 @@ export default function Victory({ play }: { play: Play }) {
   const { game, daily, dailyDay, zen, after, fact, moves, score, perform, request } = play;
   const { puzzle, hints, undos } = game;
   const classic = play.mode === 'Classic';
+  const earned = useRef<HTMLParagraphElement>(null);
   const level = classic ? levelOf(puzzle.id) : undefined;
   const next = classic ? levelAfter(puzzle.id, after.best) : undefined;
   const chapter = level && chapterOf(level);
@@ -85,7 +86,7 @@ export default function Victory({ play }: { play: Play }) {
                 : `You finished ${chapter.name}.`}
             </strong>
           </p>
-          <p>
+          <p ref={earned} tabIndex={-1} aria-live="polite">
             {play.profile.title === chapter.id ? (
               `${chapter.title} stands below your name now.`
             ) : (
@@ -93,7 +94,11 @@ export default function Victory({ play }: { play: Play }) {
                 You earned the title <b>{chapter.title}</b>.{' '}
                 <button
                   className={styles.quiet}
-                  onClick={() => play.changeProfile({ title: chapter.id })}
+                  onClick={() => {
+                    // The button goes away, and the focus must not go with it.
+                    earned.current?.focus();
+                    play.changeProfile({ title: chapter.id });
+                  }}
                 >
                   Use it
                 </button>

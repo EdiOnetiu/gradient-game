@@ -1,5 +1,5 @@
 import { useRef, useState, type ChangeEvent } from 'react';
-import { birthdayPuzzle } from './birthdays';
+import { birthdayName, birthdayPuzzle } from './birthdays';
 import { DayPicker } from './Birthday';
 import type { Choice, Size } from './engine/generate';
 import type { Color } from './engine/gradient';
@@ -57,9 +57,9 @@ function Choices({ size, today }: { size: Choice; today: string }) {
     const [file] = target.files ?? [];
     if (!file) return;
     try {
-      const corners = cornersFrom(await quartersOf(file));
+      const corners = cornersFrom(await quartersOf(file), usual);
       if (corners) take(corners);
-      else setNotice('The colors in this photo are too much alike. Try another one.');
+      else setNotice('This photo has too little color. Try another one.');
     } catch {
       setNotice('This file could not be opened as a photo.');
     }
@@ -72,18 +72,19 @@ function Choices({ size, today }: { size: Choice; today: string }) {
       <div className={styles.own}>
         <div>{puzzle && <Framed puzzle={puzzle} />}</div>
         <div className={styles.controls}>
-          {puzzle ? (
+          {puzzle && (
             <a className={styles.start} href={'?puzzle=' + puzzle.id}>
               <Icon name="play" />
               Play {puzzle.width}×{puzzle.height}
             </a>
-          ) : (
-            <p>These colors are too much alike to tell the tiles apart. Change one of them.</p>
           )}
         </div>
       </div>
       <p aria-live="polite">
-        {notice || (moved && 'Some colors were moved a little, so every tile looks different.')}
+        {notice ||
+          (puzzle
+            ? moved && 'Some colors were changed, so every tile looks different.'
+            : 'These colors make tiles look alike. Change one of them.')}
       </p>
       <Group title="From a photo">
         <div className={styles.rows}>
@@ -96,13 +97,15 @@ function Choices({ size, today }: { size: Choice; today: string }) {
         <p>The photo never leaves this device.</p>
       </Group>
       <Group title="From a birthday">
-        <DayPicker
-          {...date}
-          change={(next) => {
-            setDate(next);
-            take(split(cornersOf(birthdayPuzzle(next.month, next.day).id)), '5x5');
-          }}
-        />
+        <DayPicker {...date} change={setDate} />
+        <div className={styles.rows}>
+          <button
+            onClick={() => take(split(cornersOf(birthdayPuzzle(date.month, date.day).id)), '5x5')}
+          >
+            <Icon name="calendar" />
+            Use {birthdayName(date.month, date.day)}
+          </button>
+        </div>
       </Group>
       <Group title="Pick four colors">
         <div className={styles.colors}>
