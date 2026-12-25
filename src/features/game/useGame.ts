@@ -99,7 +99,8 @@ export function useGame() {
   const date = useSyncExternalStore(watchClock, checkedDay);
   // A device set ahead may have opened a future day before the site was asked.
   const tooEarly = (attempt: Attempt | null) => !!date && (attempt?.puzzle.day ?? '') > date;
-  if (date && date !== summary.today) {
+  // After a victory the best score from before it stays in view.
+  if (date && date !== summary.today && phase !== 'won') {
     setSummary(records(date));
     // A saved Daily may have reached its day, or turn out to be early.
     if (phase === 'preview' || tooEarly(game)) setSaved(loadAttempts());
@@ -319,7 +320,7 @@ export function useGame() {
   function reload() {
     const latest = records(today());
     setAfter(latest);
-    setSummary(latest);
+    if (phase !== 'won') setSummary(latest);
     setProfile(savedProfile());
     setOptions(preferences());
     setFreeSize(preferredSize());

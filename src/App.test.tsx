@@ -941,6 +941,8 @@ test('a victory left open past midnight keeps its week and repair offer current'
       vi.advanceTimersByTime(1000);
     });
     expect(screen.getByRole('status')).toHaveTextContent('Perfect gradient!');
+    // This first solve is not its own best from before.
+    expect(screen.queryByText(/^Best before: /)).toBeNull();
     expect(screen.queryByText('Completed today')).toBeNull();
     expect(screen.getAllByRole('listitem')[3]).toHaveAttribute('aria-current', 'date');
     act(() => {

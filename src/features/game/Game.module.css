@@ -1714,7 +1714,10 @@ body {
 }
 .full button {
   display: block;
-  outline: none;
+}
+.full button:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: -3px;
 }
 .full canvas {
   display: block;

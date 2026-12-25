@@ -116,15 +116,17 @@ export function prepared(size: Size, seed: number, random: () => number, season?
       found.at(-1)!.push(parseInt(byte, 16));
       return found;
     }, []);
-  const fitting = season
-    ? all.filter((corners) =>
-        fitsSeason(
-          labs(corners).map((rgb) => toOklab(rgb as unknown as Color)),
-          season,
-        ),
-      )
-    : [];
-  const list = fitting.length ? fitting : all;
+  const fitting = (least: number) =>
+    all.filter((corners) =>
+      fitsSeason(
+        labs(corners).map((rgb) => toOklab(rgb as unknown as Color)),
+        season!,
+        least,
+      ),
+    );
+  // The 49 tiles of the largest board need colors from all around the circle, so except in
+  // winter only two of its corners can follow the season.
+  const list = (season && [3, 2].map(fitting).find(({ length }) => length)) || all;
   const first = Math.floor(random() * list.length);
   const turn = turns[Math.floor(random() * turns.length)]!;
   for (let i = 0; i < list.length; i++) {

@@ -28,10 +28,10 @@ export function seasonOf(date: Date): Season {
 }
 
 // At least three of the four corners have a color of the season.
-export function fitsSeason(corners: readonly Color[], season: Season) {
+export function fitsSeason(corners: readonly Color[], season: Season, least = 3) {
   const fitting = corners.filter(([, a, b]) => {
     const angle = ((Math.atan2(b, a) * 180) / Math.PI + 360) % 360;
     return seasons[season].some(([from, to]) => (angle >= from && angle < to) || angle + 360 < to);
   });
-  return fitting.length >= 3;
+  return fitting.length >= least;
 }

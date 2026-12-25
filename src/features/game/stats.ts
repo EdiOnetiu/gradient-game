@@ -20,7 +20,7 @@ export function statsOf(solves: readonly StatSolve[], now: Date) {
       .length,
   }));
   const sizes = new Map<string, number>();
-  const colors = new Map<Family, { count: number; color: Color }>();
+  const colors = new Map<Family, { count: number; from: readonly Color[] }>();
   const months = [0, 0] as [number, number];
   const ordered = [...solves].sort(
     (a, b) => a.at - b.at || a.puzzle.id.localeCompare(b.puzzle.id) || a.score - b.score,
@@ -32,10 +32,8 @@ export function statsOf(solves: readonly StatSolve[], now: Date) {
     sizes.set(size, (sizes.get(size) ?? 0) + 1);
     tiles += home;
     if (puzzle.colors.length > largest.colors.length) largest = { size, colors: puzzle.colors };
-    for (const family of familiesOf(puzzle.colors)) {
-      const color = puzzle.colors.find((one) => familiesOf([one])[0] === family)!;
-      colors.set(family, { color, count: (colors.get(family)?.count ?? 0) + 1 });
-    }
+    for (const family of familiesOf(puzzle.colors))
+      colors.set(family, { from: puzzle.colors, count: (colors.get(family)?.count ?? 0) + 1 });
     const day = new Date(at);
     const ago = (now.getFullYear() - day.getFullYear()) * 12 + now.getMonth() - day.getMonth();
     if (ago === 0 || ago === 1) months[ago]++;
@@ -58,7 +56,11 @@ export function statsOf(solves: readonly StatSolve[], now: Date) {
     months,
     days: new Set(solves.map(({ at }) => new Date(at).toDateString())).size,
     families: [...colors]
-      .map(([family, rest]) => ({ family, ...rest }))
+      .map(([family, { count, from }]) => ({
+        family,
+        count,
+        color: from.find((one) => familiesOf([one])[0] === family)!,
+      }))
       .sort((a, b) => b.count - a.count || a.family.localeCompare(b.family)),
     // For the small pictures.
     latest: ordered.slice(-24).map(({ puzzle }) => puzzle.colors[puzzle.width + 1]!),

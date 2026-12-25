@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
-import { createGradient, isClean, sizes } from './generate';
-import { toOklab } from './gradient';
+import { createGradient, isClean, prepared, sizes } from './generate';
+import { toOklab, type Color } from './gradient';
 import { randomDraws } from './puzzle';
 import { fitsSeason, seasonOf, type Season } from './season';
 
@@ -12,6 +12,24 @@ test('the seasons follow the months', () => {
   expect(new Set(found).size).toBe(4);
   expect(found[11]).toBe(found[1]);
 });
+
+test.each(['spring', 'summer', 'autumn', 'winter'] as Season[])(
+  'the largest board follows %s with two corners at least',
+  (season) => {
+    const random = randomDraws(5);
+    const ids = new Set<string>();
+    for (let i = 0; i < 100; i++) {
+      const { id } = prepared('7x7', i, random, season);
+      const corners = id.split('-')[2]!.match(/.{6}/g)!;
+      const labs = corners.map((hex) =>
+        toOklab(hex.match(/../g)!.map((byte) => parseInt(byte, 16)) as unknown as Color),
+      );
+      expect(fitsSeason(labs, season, 2), id).toBe(true);
+      ids.add(corners.sort().join());
+    }
+    expect(ids.size).toBeGreaterThan(15);
+  },
+);
 
 test.each(['spring', 'summer', 'autumn', 'winter'] as Season[])(
   'gradients lean to %s and stay clean',
