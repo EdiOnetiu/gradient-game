@@ -819,6 +819,25 @@ test('every solve adds a tile to the picture on Me', () => {
   history.replaceState(null, '', '/');
 });
 
+test('the hemisphere is kept from the first solve on and can be changed', () => {
+  record(beginAttempt('Zen', chapters[0]!.levels[0]!.puzzle));
+  expect(localStorage.getItem('gradient-game.south.v1')).toMatch(/true|false/);
+  history.replaceState(null, '', '/#me/seasons');
+  try {
+    const { unmount } = render(<App />);
+    const filled = () => screen.getByText('1 of 24').previousSibling!.textContent;
+    const before = filled();
+    fireEvent.click(find(/^Change/));
+    expect(filled()).not.toBe(before);
+    const after = filled();
+    unmount();
+    render(<App />);
+    expect(filled()).toBe(after);
+  } finally {
+    history.replaceState(null, '', '/');
+  }
+});
+
 test('the color wheel in Stats names what is still pale', () => {
   const { unmount } = render(<App />);
   unmount();

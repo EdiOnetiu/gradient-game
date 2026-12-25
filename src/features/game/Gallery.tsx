@@ -40,7 +40,7 @@ const givenName = (piece: Piece) => dailyOf(piece)?.name ?? ownName(piece.puzzle
 const ownName = ({ id }: Puzzle) => (levelOf(id) ?? rewardOf(id) ?? birthdayOf(id))?.name;
 
 // Others go by the player's own name, or by their colors.
-const nameOf = (piece: Piece, names: ReadonlyMap<string, string>) =>
+export const nameOf = (piece: Piece, names: ReadonlyMap<string, string>) =>
   givenName(piece) ?? nameOfPuzzle(piece.puzzle, names);
 export const nameOfPuzzle = (puzzle: Puzzle, names: ReadonlyMap<string, string>) =>
   ownName(puzzle) ?? (names.get(puzzle.id)?.trim() || colorName(puzzle.colors, puzzle.width));

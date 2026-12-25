@@ -2,6 +2,7 @@ import { isBadge } from './badgeRules';
 import { birthdayParts } from './birthdays';
 import { isChapterTitle } from './levels';
 import { sizes, type Choice } from './engine/generate';
+import { looksSouth } from './engine/season';
 import { read, write } from './local';
 import { rewards } from './rewards';
 
@@ -74,6 +75,14 @@ export function parseSeen(saved: any): Seen {
   };
 }
 export const saveSeen = (news: Seen) => write(seenKey, { ...savedSeen(), ...news });
+
+// Which seasons apply. The first guess is kept, so that a journey moves nothing.
+export const southKey = 'gradient-game.south.v1';
+export function isSouth(): boolean {
+  const saved = read(southKey);
+  return typeof saved === 'boolean' ? saved : looksSouth();
+}
+export const saveSouth = (south: boolean) => write(southKey, south);
 
 export const settingsKey = 'gradient-game.preferences';
 export function preferences() {
