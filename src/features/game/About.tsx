@@ -1,6 +1,14 @@
 import { useMemo } from 'react';
 import {
+  boldestOf,
+  comebackOf,
+  distanceOf,
   doublesOf,
+  eyesOf,
+  luckyDayOf,
+  thenAndNow,
+  timeOf,
+  warmthOf,
   enough,
   moodOf,
   side,
@@ -9,6 +17,7 @@ import {
   yearOf,
   type AboutSolve,
 } from './habits';
+import type { Artwork } from './attempts';
 import type { Color } from './engine/gradient';
 import styles from './Game.module.css';
 import { Framed, Lines, Mini, Thumb } from './Thumb';
@@ -16,6 +25,7 @@ import Tile from './Tile';
 
 type Props = { solves: readonly AboutSolve[] };
 const whole = new Intl.NumberFormat('en-GB', { maximumFractionDigits: 0 });
+const percent = new Intl.NumberFormat('en-GB', { style: 'percent' });
 const monthName = new Intl.DateTimeFormat('en-GB', { month: 'long' });
 const css = (color: Color) => 'rgb(' + color.join(',') + ')';
 
@@ -51,7 +61,7 @@ function Type({ solves }: Props) {
     <Tile
       wide
       picture={
-        <span className={styles.portrait}>
+        <span className={styles.guest}>
           <Thumb puzzle={puzzle} />
           <svg viewBox="0 0 64 64">
             <circle cx="32" cy="32" r="24" />
@@ -65,6 +75,14 @@ function Type({ solves }: Props) {
     </Tile>
   );
 }
+
+const Print = ({ item }: { item: Artwork }) => (
+  <span className={styles.round}>
+    <Framed puzzle={item.puzzle}>
+      <Lines item={item} />
+    </Framed>
+  </span>
+);
 
 function Doubles({ solves }: Props) {
   const { sum } = useMemo(() => doublesOf(solves), [solves]);
@@ -88,16 +106,7 @@ function Doubles({ solves }: Props) {
 function BestRound({ solves }: Props) {
   const { most, round } = useMemo(() => doublesOf(solves), [solves]);
   return (
-    <Tile
-      picture={
-        <span className={styles.round}>
-          <Framed puzzle={round.puzzle}>
-            <Lines item={round} />
-          </Framed>
-        </span>
-      }
-      number={most}
-    >
+    <Tile picture={<Print item={round} />} number={most}>
       double {most === 1 ? 'fix' : 'fixes'} in your best round
     </Tile>
   );
@@ -170,15 +179,189 @@ function Year({ solves }: Props) {
   );
 }
 
+function Time({ solves }: Props) {
+  const { hours, part } = useMemo(() => timeOf(solves), [solves]);
+  return (
+    <Tile
+      wide
+      picture={
+        <svg viewBox="-60 -60 120 120" className={styles.dial}>
+          {/* Midnight and its moon are at the top, noon and its sun at the bottom. */}
+          {hours.map((strength, hour) => (
+            <line
+              key={hour}
+              y1="-30"
+              y2={-32 - 23 * strength}
+              transform={`rotate(${15 * hour + 7.5})`}
+              data-none={!strength}
+            />
+          ))}
+          <path d="M2-20a6 6 0 1 0 5 8a5 5 0 0 1-5-8" />
+          <circle cy="13" r="5" />
+        </svg>
+      }
+      number={part}
+    >
+      your favorite time to play
+    </Tile>
+  );
+}
+
+const weekdays = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+
+function LuckyDay({ solves }: Props) {
+  const lucky = useMemo(() => luckyDayOf(solves), [solves]);
+  return (
+    lucky && (
+      <Tile
+        wide
+        picture={
+          <span className={styles.week7}>
+            {weekdays.map((name, i) => (
+              <span key={name} data-perfect={i === lucky.day}>
+                <i style={{ height: 6 + (lucky.means[i] ?? 0) / 20 }} />
+                {name[0]}
+              </span>
+            ))}
+          </span>
+        }
+        number={weekdays[lucky.day]}
+      >
+        your lucky day, with your best scores
+      </Tile>
+    )
+  );
+}
+
+function Boldest({ solves }: Props) {
+  const { most, item } = useMemo(() => boldestOf(solves), [solves]);
+  return (
+    <Tile
+      picture={
+        <span className={styles.leap}>
+          <Print item={item} />
+        </span>
+      }
+      number={most}
+    >
+      {most === 1 ? 'tile' : 'tiles'} far, your boldest swap
+    </Tile>
+  );
+}
+
+function Comeback({ solves }: Props) {
+  const item = useMemo(() => comebackOf(solves), [solves]);
+  return (
+    <Tile picture={<Print item={item} />} number={whole.format(item.history.length)}>
+      {item.history.length === 1 ? 'swap' : 'swaps'} in your most dramatic comeback
+    </Tile>
+  );
+}
+
+function Eyes({ solves }: Props) {
+  const eyes = useMemo(() => eyesOf(solves), [solves]);
+  return (
+    eyes && (
+      <Tile
+        wide
+        picture={
+          <span className={styles.drops}>
+            <i style={{ background: css(eyes.best.color) }} />
+            <i style={{ background: css(eyes.trickiest.color) }} />
+          </span>
+        }
+        number={eyes.best.family}
+      >
+        is the color you see best. {eyes.trickiest.family} still surprises you.
+      </Tile>
+    )
+  );
+}
+
+function Warmth({ solves }: Props) {
+  const warm = useMemo(() => warmthOf(solves), [solves]);
+  if (warm === null) return null;
+  const share = Math.max(warm, 1 - warm);
+  return (
+    <Tile
+      picture={
+        <span className={styles.palette}>
+          <i className={styles.warm} style={{ flexGrow: warm }} />
+          <i className={styles.cool} style={{ flexGrow: 1 - warm }} />
+        </span>
+      }
+      number={percent.format(share)}
+    >
+      of your colors are {warm >= 0.5 ? 'warm' : 'cool'}
+    </Tile>
+  );
+}
+
+function Distance({ solves }: Props) {
+  const squares = useMemo(() => distanceOf(solves), [solves]);
+  return (
+    <Tile
+      picture={
+        <svg viewBox="0 0 64 40" className={styles.double}>
+          <rect x="36" y="4" width="24" height="24" rx="6" />
+          <path d="M4 35q8-14 14-7t10-8" strokeDasharray="0.1 6" />
+        </svg>
+      }
+      number={whole.format(squares)}
+    >
+      squares, how far your tiles have traveled
+    </Tile>
+  );
+}
+
+function ThenAndNow({ solves }: Props) {
+  const scores = useMemo(() => thenAndNow(solves), [solves]);
+  return (
+    scores && (
+      <Tile
+        wide
+        picture={
+          <span className={styles.columns}>
+            {[...scores.then, ...scores.now].map((score, i) => (
+              <i key={i} data-perfect={i > 9} style={{ height: Math.max(8, score / 10) + '%' }} />
+            ))}
+          </span>
+        }
+        number="Then and now"
+      >
+        your first ten scores beside your last ten
+        <span className={styles.spoken}>
+          , {scores.averages[0]} and {scores.averages[1]} on average
+        </span>
+      </Tile>
+    )
+  );
+}
+
 // To drop a tile, take it out here and delete its function.
-const tiles = [Type, Doubles, BestRound, Starts, Mood, Year];
+const tiles = [
+  Type,
+  Doubles,
+  BestRound,
+  Starts,
+  Mood,
+  Time,
+  LuckyDay,
+  Boldest,
+  Comeback,
+  Eyes,
+  Warmth,
+  Distance,
+  ThenAndNow,
+  Year,
+];
 
 export default function About({ solves }: Props) {
   if (solves.length < enough) return null;
   return (
     <>
       <h3>About you</h3>
-      <ul className={styles.wall}>
+      <ul className={`${styles.wall} ${styles.about}`}>
         {tiles.map((One, i) => (
           <One key={i} solves={solves} />
         ))}

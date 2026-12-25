@@ -1596,7 +1596,11 @@ test('stats and badges fit a narrow screen and a badge opens by keyboard', async
   const badge = page.getByRole('button', { name: /^Perfect Match, step 1 of 3/ });
   await badge.focus();
   await page.keyboard.press('Enter');
-  await expect(page.getByRole('dialog', { name: 'Perfect Match' })).toBeVisible();
+  const opened = page.getByRole('dialog', { name: 'Perfect Match' });
+  await expect(opened).toBeVisible();
+  // The rule has the width beside the picture.
+  const rule = await opened.getByText(/^Solve a gradient with 1000 points/).boundingBox();
+  expect(rule!.width).toBeGreaterThan(150);
   await page.keyboard.press('Escape');
   await expect(badge).toBeFocused();
   await page.addStyleTag({ content: 'html {font-size: 200%}' });
@@ -1810,6 +1814,15 @@ test('after five solves Stats says something about the player', async ({ page })
   await expect(tiles.filter({ hasText: /^\d+ double fixes: one swap/ })).toBeVisible();
   await expect(tiles.filter({ hasText: 'in your best round' })).toBeVisible();
   await expect(tiles.filter({ hasText: 'where you often start' })).toBeVisible();
+  await expect(tiles.filter({ hasText: 'your favorite time to play' })).toBeVisible();
+  const boldest = tiles.filter({ hasText: /far, your boldest swap$/ });
+  // A 4×6 board is narrower than the 52px of a square one.
+  expect((await boldest.locator('canvas').boundingBox())!.width).toBeGreaterThan(30);
+  await expect(tiles.filter({ hasText: 'your tiles have traveled' })).toBeVisible();
+  // These need more solves.
+  await expect(tiles.filter({ hasText: /lucky day|see best|last ten|twelve months/ })).toHaveCount(
+    0,
+  );
   await page.addStyleTag({ content: 'html {font-size: 200%}' });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });

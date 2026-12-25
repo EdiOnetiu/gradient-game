@@ -133,7 +133,7 @@ empties both, so save your progress to a file to keep a copy.
 **Older days** on the Daily card opens a calendar with every Daily since the first one. Solved
 days show their gradient. An older day does not extend the streak, except for one repair a week.
 **Me** shows the last seven days of the streak. After 7, 30 and 100 days in a row a special
-gradient opens. It stays, even when the streak ends. **Color facts** keeps what you learned from every solved Daily. When a month is over, all its gradients hang together on one poster you can save. Below follow your **Stats**. After five solves they also say something **about you**: your player type, your double fixes, where you often start, your color mood and your year in tiles. Zen counts
+gradient opens. It stays, even when the streak ends. **Color facts** keeps what you learned from every solved Daily. When a month is over, all its gradients hang together on one poster you can save. Below follow your **Stats**. After five solves they also say something **about you**: your player type, your double fixes, where you often start, your color mood, your year in tiles, and more as you play. Zen counts
 toward solved gradients and tiles, never toward scores. **Badges** come with playing, 28 in
 all, most of them in three steps. The wall shows how far you are with each. Select one to see its rule, your progress, when you reached each step and, for a set such as hues or chapters, what is still missing. You can use it as the title below your
 name or put it on your shelf. At the end, **Birthday gradient** asks once for your

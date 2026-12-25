@@ -15,17 +15,20 @@ export const arcsOf = (history: Swaps, width: number) =>
     return { x, y, u, v, midX: (x + u) / 2 - dy * bend, midY: (y + v) / 2 + dx * bend };
   });
 
-// How far the longest swap went, sideways plus up or down, and how often one place was touched.
-export function factsOf(history: Swaps, width: number) {
-  const touched = new Map<number, number>();
-  for (const place of history.flat()) touched.set(place, (touched.get(place) ?? 0) + 1);
-  const lengths = history.map(
+// How far each swap went, sideways plus up or down.
+export const lengthsOf = (history: Swaps, width: number) =>
+  history.map(
     ([a, b]) =>
       Math.abs((a % width) - (b % width)) + Math.abs(Math.floor(a / width) - Math.floor(b / width)),
   );
+
+// The longest swap, and how often one place was touched.
+export function factsOf(history: Swaps, width: number) {
+  const touched = new Map<number, number>();
+  for (const place of history.flat()) touched.set(place, (touched.get(place) ?? 0) + 1);
   return {
     swaps: history.length,
-    longest: Math.max(0, ...lengths),
+    longest: Math.max(0, ...lengthsOf(history, width)),
     busiest: Math.max(0, ...touched.values()),
   };
 }

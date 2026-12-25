@@ -1,17 +1,25 @@
-import { doubleFixes } from './engine/fingerprint';
-import { colorName } from './engine/colorNames';
+import { doubleFixes, lengthsOf } from './engine/fingerprint';
+import { colorName, familiesOf, type Family } from './engine/colorNames';
 import { blend, toOklab, toRgb, type Color } from './engine/gradient';
 import type { Piece } from './progress';
 
 // What the saved solves tell about the player. Every tile has its own function, so one can go
 // without the others.
-export type AboutSolve = Pick<Piece, 'puzzle' | 'history' | 'hints' | 'undos' | 'minimum' | 'at'>;
+export type AboutSolve = Pick<
+  Piece,
+  'mode' | 'puzzle' | 'history' | 'score' | 'hints' | 'undos' | 'minimum' | 'at'
+>;
 type Solves = readonly AboutSolve[];
 
 // Fewer solves say little.
 export const enough = 5;
 const total = (solves: Solves, count: (solve: AboutSolve) => number) =>
   solves.reduce((sum, solve) => sum + count(solve), 0);
+
+const mean = (values: readonly number[]) =>
+  values.reduce((sum, value) => sum + value, 0) / values.length;
+// Zen keeps no score.
+const scored = (solves: Solves) => solves.filter(({ mode }) => mode !== 'Zen');
 
 export function doublesOf(solves: Solves) {
   let sum = 0;
@@ -128,3 +136,102 @@ export function yearOf(solves: Solves, now: Date) {
     if (at >= start) days.set(new Date(at).toDateString(), puzzle.colors[puzzle.width + 1]!);
   return days.size < 7 ? null : [...days.values()];
 }
+
+const parts = [
+  ['Night', 5],
+  ['Morning', 12],
+  ['Afternoon', 18],
+  ['Evening', 23],
+  ['Night', 24],
+] as const;
+const partOf = (hour: number) => parts.find(([, end]) => hour < end)![0];
+
+export function timeOf(solves: Solves) {
+  const hours = Array.from({ length: 24 }, () => 0);
+  const counts = new Map<string, number>();
+  for (const { at } of solves) {
+    const hour = new Date(at).getHours();
+    hours[hour]!++;
+    counts.set(partOf(hour), (counts.get(partOf(hour)) ?? 0) + 1);
+  }
+  const most = Math.max(...hours);
+  return {
+    hours: hours.map((count) => count / most),
+    part: [...counts].sort(([, a], [, b]) => b - a)[0]![0],
+  };
+}
+
+// The weekday with the best scores, Monday first. Needs two weekdays with three scores each.
+export function luckyDayOf(solves: Solves) {
+  const scores = Array.from({ length: 7 }, () => [] as number[]);
+  for (const { at, score } of scored(solves)) scores[(new Date(at).getDay() + 6) % 7]!.push(score);
+  const means = scores.map((one) => (one.length < 3 ? null : mean(one)));
+  if (means.filter((one) => one !== null).length < 2) return null;
+  return { means, day: means.indexOf(Math.max(...means.map((one) => one ?? -1))) };
+}
+
+// The longest jump. The newest of equal ones.
+export function boldestOf(solves: Solves) {
+  let most = 0;
+  let boldest = { puzzle: solves[0]!.puzzle, history: solves[0]!.history.slice(0, 1) };
+  for (const { puzzle, history } of [...solves].sort((a, b) => a.at - b.at))
+    lengthsOf(history, puzzle.width).forEach((length, i) => {
+      if (length < most) return;
+      most = length;
+      boldest = { puzzle, history: [history[i]!] };
+    });
+  return { most, item: boldest };
+}
+
+// The colors with the best and the lowest average score. Each needs three scores.
+export function eyesOf(solves: Solves) {
+  const found = new Map<Family, { scores: number[]; colors: readonly Color[] }>();
+  for (const { puzzle, score } of scored(solves))
+    for (const family of familiesOf(puzzle.colors)) {
+      const { scores = [] } = found.get(family) ?? {};
+      found.set(family, { scores: [...scores, score], colors: puzzle.colors });
+    }
+  const ranked = [...found]
+    .filter(([, { scores }]) => scores.length >= 3)
+    .map(([family, { scores, colors }]) => ({
+      family,
+      average: mean(scores),
+      color: colors.find((color) => familiesOf([color])[0] === family)!,
+    }))
+    .sort((a, b) => b.average - a.average);
+  const [best, trickiest] = [ranked[0], ranked.at(-1)];
+  return best && trickiest && best.average > trickiest.average ? { best, trickiest } : null;
+}
+
+// The part of warm colors, from pink over red to yellow. The corners speak for the whole board.
+export function warmthOf(solves: Solves) {
+  let warm = 0;
+  let all = 0;
+  for (const { colors, width } of solves.map(({ puzzle }) => puzzle))
+    for (const i of [0, width - 1, colors.length - width, colors.length - 1]) {
+      const [, a, b] = toOklab(colors[i]!);
+      if (Math.hypot(a, b) < 0.035) continue;
+      const angle = (Math.atan2(b, a) * 180) / Math.PI;
+      all++;
+      if (angle >= -25 && angle < 120) warm++;
+    }
+  return all ? warm / all : null;
+}
+
+export function thenAndNow(solves: Solves) {
+  const scores = [...scored(solves)].sort((a, b) => a.at - b.at).map(({ score }) => score);
+  if (scores.length < 20) return null;
+  const [then, now] = [scores.slice(0, 10), scores.slice(-10)];
+  return { then, now, averages: [mean(then), mean(now)].map(Math.round) as [number, number] };
+}
+
+// The win with the most swaps.
+export const comebackOf = (solves: Solves) =>
+  solves.reduce((a, b) => (b.history.length > a.history.length ? b : a));
+
+// Both tiles of a swap travel.
+export const distanceOf = (solves: Solves) =>
+  2 *
+  total(solves, ({ puzzle, history }) =>
+    lengthsOf(history, puzzle.width).reduce((sum, length) => sum + length, 0),
+  );
