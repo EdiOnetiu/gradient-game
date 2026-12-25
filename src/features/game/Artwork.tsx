@@ -82,13 +82,13 @@ export function saveCanvas(draw: () => HTMLCanvasElement, name: string) {
 }
 
 // Resolves to a message for the player, or to nothing once shared or cancelled.
-export async function shareArtwork(item: Artwork, title: string) {
+export async function shareCanvas(draw: () => HTMLCanvasElement, name: string, title: string) {
   try {
     // toBlob waits until the browser is idle, and by then it may refuse to share.
-    const url = artwork(item).toDataURL('image/png');
+    const url = draw().toDataURL('image/png');
     if (url === 'data:,') throw Error('PNG unavailable');
     const blob = await (await fetch(url)).blob();
-    const files = [new File([blob], filename(item), { type: 'image/png' })];
+    const files = [new File([blob], name, { type: 'image/png' })];
     if (navigator.canShare({ files })) {
       await navigator.share({ files, title });
       return '';
@@ -96,7 +96,7 @@ export async function shareArtwork(item: Artwork, title: string) {
   } catch (error) {
     if (error instanceof DOMException && error.name === 'AbortError') return '';
   }
-  return 'Image sharing unavailable. Use Download PNG instead.';
+  return 'Image sharing unavailable. Save the picture instead.';
 }
 
 // With `film` a fingerprint can draw itself again.

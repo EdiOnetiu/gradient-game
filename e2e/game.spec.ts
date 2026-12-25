@@ -1904,3 +1904,73 @@ test('a fingerprint draws itself again, but not with Reduce motion', async ({ pa
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await expect(watch).toHaveCount(0);
 });
+
+test('a solved gradient becomes a card, a sticker and color codes', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText: async (text: string) => sessionStorage.setItem('copy', text) },
+    });
+  });
+  await page.goto('./');
+  await page.getByRole('button', { name: 'Start Classic' }).click();
+  await page.getByText('More', { exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Share puzzle' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Greeting card' })).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  for (let i = 0; i < 20 && (await page.getByText('Hint', { exact: true }).isVisible()); i++) {
+    await page.getByText('Hint', { exact: true }).click();
+    await page
+      .getByRole('button', { name: /hinted/ })
+      .first()
+      .click();
+    await page
+      .getByRole('button', { name: /hinted/ })
+      .last()
+      .click();
+  }
+  await page.getByRole('button', { name: 'Share', exact: true }).click();
+  const sheet = page.locator('dialog[open]');
+  const back = sheet.getByRole('button', { name: 'Back to Share' });
+
+  await sheet.getByRole('button', { name: 'Greeting card' }).click();
+  await expect(back).toBeFocused();
+  await sheet.getByLabel('Your words').fill('For you'.repeat(9));
+  await expect(sheet.getByLabel('Your words')).toHaveValue('For you'.repeat(9).slice(0, 40));
+  await sheet.getByLabel('Your words').fill('  Happy birthday, Ana ');
+  await expect(
+    sheet.getByRole('img', { name: 'Greeting card: Happy birthday, Ana' }),
+  ).toBeVisible();
+  const [card] = await Promise.all([
+    page.waitForEvent('download'),
+    sheet.getByRole('button', { name: 'Save' }).click(),
+  ]);
+  expect(card.suggestedFilename()).toMatch(/^gradient-.*-card\.png$/);
+  await back.click();
+  await expect(sheet.getByRole('button', { name: 'Greeting card' })).toBeFocused();
+
+  await sheet.getByRole('button', { name: 'Sticker' }).click();
+  const sticker = await sheet
+    .getByRole('img', { name: 'Sticker' })
+    .locator('canvas')
+    .evaluate((canvas: HTMLCanvasElement) => {
+      const alpha = (x: number, y: number) =>
+        canvas.getContext('2d')!.getImageData(x, y, 1, 1).data[3];
+      return [canvas.width, canvas.height, alpha(1, 1), alpha(256, 256)];
+    });
+  expect(sticker).toEqual([512, 512, 0, 255]);
+  await back.click();
+
+  await sheet.getByRole('button', { name: 'Color codes' }).click();
+  await sheet.getByRole('button', { name: /row 1, column 1$/ }).focus();
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('ArrowDown');
+  await expect(sheet.getByRole('button', { name: /row 2, column 2$/ })).toBeFocused();
+  await page.keyboard.press('Enter');
+  const code = await page.evaluate(() => sessionStorage.getItem('copy'));
+  expect(code).toMatch(/^#[0-9A-F]{6}$/);
+  await expect(sheet.getByText('Copied ' + code)).toBeVisible();
+
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Share', exact: true }).click();
+  await expect(sheet.getByRole('button', { name: 'Share result' })).toBeVisible();
+});

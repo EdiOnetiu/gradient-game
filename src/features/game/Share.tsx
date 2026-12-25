@@ -1,5 +1,6 @@
 import { useRef, useState, type ReactNode } from 'react';
-import { download, Preview, shareArtwork } from './Artwork';
+import AlongView, { Along, views, type View } from './Along';
+import { artwork, download, filename, Preview, shareCanvas } from './Artwork';
 import type { initialState } from './engine/game';
 import Icon from './Icon';
 import styles from './Game.module.css';
@@ -22,6 +23,9 @@ export default function Share({
   const [manual, setManual] = useState('');
   const [saved, setSaved] = useState('');
   const sheet = useRef<HTMLDialogElement>(null);
+  // What the Share sheet shows instead of its buttons, and what it showed before.
+  const [view, setView] = useState<View | null>(null);
+  const [last, setLast] = useState<View | null>(null);
   const { puzzle, mode, phase, history, hints, undos } = game;
   const { id, day, width, height } = puzzle;
   const item = { puzzle, history: fingerprint ? history : [] };
@@ -64,7 +68,7 @@ export default function Share({
   async function shareArt() {
     setManual('');
     setNotice('');
-    setNotice(await shareArtwork(item, title));
+    setNotice(await shareCanvas(() => artwork(item), filename(item), title));
   }
 
   const options = (
@@ -113,6 +117,15 @@ export default function Share({
           onFocus={(e) => e.currentTarget.select()}
         />
       )}
+      {phase === 'won' && (
+        <Along
+          last={last}
+          open={(next) => {
+            setView(next);
+            setLast(next);
+          }}
+        />
+      )}
     </>
   );
   if (phase !== 'won') return options;
@@ -132,8 +145,19 @@ export default function Share({
         {favorite}
       </div>
       <p aria-live="polite">{saved}</p>
-      <Sheet title="Share" dialog={sheet}>
-        {options}
+      <Sheet
+        title={view ? views[view][0] : 'Share'}
+        dialog={sheet}
+        onClose={() => {
+          setView(null);
+          setLast(null);
+        }}
+      >
+        {view ? (
+          <AlongView key={view} view={view} puzzle={puzzle} back={() => setView(null)} />
+        ) : (
+          options
+        )}
       </Sheet>
     </>
   );

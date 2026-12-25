@@ -517,6 +517,7 @@ body {
 .group svg {
   flex: none;
 }
+.rows button > svg:last-child:not(:first-child),
 .group > div > a > :last-child,
 .group label > :last-child {
   margin-inline-start: auto;
@@ -2030,6 +2031,17 @@ body {
   color: inherit;
   font-weight: 600;
 }
+button.back {
+  padding: 0 8px 0 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+button.back span {
+  text-decoration: underline;
+}
 :is(.page, .chapters) > :is(h2, p) {
   margin: 0 0 12px;
   text-align: start;
@@ -2181,6 +2193,58 @@ body {
   margin-block: var(--gap) 12px;
   border-radius: 12px;
   box-shadow: 0 0 0 1px color-mix(in srgb, var(--edge) 32%, transparent);
+}
+.sheet .poster.card canvas {
+  width: min(100%, 36svh);
+  margin-inline: auto;
+}
+.sticker canvas {
+  display: block;
+  width: min(70%, 260px);
+  margin: 12px auto;
+}
+.tiles {
+  display: grid;
+  gap: 2px;
+  width: min(100%, 48svh);
+  margin: 12px auto;
+}
+.tiles button {
+  aspect-ratio: 1;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  cursor: pointer;
+  forced-color-adjust: none;
+}
+.codes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8em), 1fr));
+  gap: 8px;
+}
+.codes button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 52px;
+  padding: 8px 10px;
+  white-space: nowrap;
+  border: 0;
+  border-radius: 12px;
+  background: var(--panel);
+  color: inherit;
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+.codes i {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  forced-color-adjust: none;
 }
 /* A plain link that is a button. */
 .quiet {
