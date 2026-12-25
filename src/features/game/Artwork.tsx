@@ -58,14 +58,11 @@ export function artwork(
   });
   return canvas;
 }
-export function filename({ puzzle, history }: Artwork) {
-  return (
-    'gradient-' +
-    (dailyTitle(puzzle) ?? puzzle.id) +
-    (history.length ? '-fingerprint' : '') +
-    '.png'
-  );
+export function filename({ puzzle, history }: Artwork, name = dailyTitle(puzzle) ?? puzzle.id) {
+  return 'gradient-' + name + (history.length ? '-fingerprint' : '') + '.png';
 }
+// Without the Daily's name, because a friend may not have solved it yet.
+export const sharedName = (item: Artwork) => filename(item, item.puzzle.id);
 export const download = (item: Artwork) => saveCanvas(() => artwork(item), filename(item));
 // Drawing can fail too, so it happens in here.
 export function saveCanvas(draw: () => HTMLCanvasElement, name: string) {

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { artwork, filename, saveCanvas, shareCanvas } from './Artwork';
+import { artwork, filename, saveCanvas, shareCanvas, sharedName } from './Artwork';
 import { hex } from './engine/generate';
 import type { Puzzle } from './engine/puzzleId';
 import styles from './Game.module.css';
@@ -42,6 +42,8 @@ function drawCard(puzzle: Puzzle, text: string) {
   font(Math.min(110, (110 * 1200) / ctx.measureText(text).width));
   ctx.fillStyle = '#222432';
   ctx.textAlign = 'center';
+  // Keeps the signs at the end of a line in their place.
+  if (/^\P{L}*[\p{Script=Hebrew}\p{Script=Arabic}]/u.test(text)) ctx.direction = 'rtl';
   ctx.textBaseline = 'middle';
   ctx.fillText(text, 750, 1680, 1200);
   return canvas;
@@ -92,7 +94,8 @@ function Picture({ puzzle, view }: { puzzle: Puzzle; view: 'card' | 'sticker' })
     }
   }, [draw]);
   const title = views[view][0];
-  const name = filename({ puzzle, history: [] }).replace('.png', '-' + view + '.png');
+  const item = { puzzle, history: [] };
+  const named = (name: string) => name.replace('.png', '-' + view + '.png');
   return (
     <>
       {view === 'card' && (
@@ -117,12 +120,14 @@ function Picture({ puzzle, view }: { puzzle: Puzzle; view: 'card' | 'sticker' })
       />
       <div className={styles.controls}>
         {typeof navigator.canShare === 'function' && (
-          <button onClick={async () => setNotice(await shareCanvas(draw, name, title))}>
+          <button
+            onClick={async () => setNotice(await shareCanvas(draw, named(sharedName(item)), title))}
+          >
             <Icon name="share" />
             Share
           </button>
         )}
-        <button onClick={() => setNotice(saveCanvas(draw, name))}>
+        <button onClick={() => setNotice(saveCanvas(draw, named(filename(item))))}>
           <Icon name="download" />
           Save
         </button>
@@ -150,7 +155,8 @@ function Codes({ puzzle: { width, colors } }: { puzzle: Puzzle }) {
   const last = colors.length - 1;
   return (
     <>
-      <p>Tap a tile to copy its code.</p>
+      {/* Above the tiles, where a small phone shows it too. */}
+      <p aria-live="polite">{notice || 'Tap a tile to copy its code.'}</p>
       <div
         ref={tiles}
         role="group"
@@ -158,6 +164,7 @@ function Codes({ puzzle: { width, colors } }: { puzzle: Puzzle }) {
         className={styles.tiles}
         style={{ gridTemplateColumns: `repeat(${width}, minmax(0, 1fr))` }}
         onKeyDown={(event) => {
+          if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
           const step = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -width, ArrowDown: width }[
             event.key
           ];
@@ -185,7 +192,6 @@ function Codes({ puzzle: { width, colors } }: { puzzle: Puzzle }) {
           </button>
         ))}
       </div>
-      <p aria-live="polite">{notice}</p>
     </>
   );
 }

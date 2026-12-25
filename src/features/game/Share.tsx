@@ -1,6 +1,6 @@
 import { useRef, useState, type ReactNode } from 'react';
 import AlongView, { Along, views, type View } from './Along';
-import { artwork, download, filename, Preview, shareCanvas } from './Artwork';
+import { artwork, download, Preview, shareCanvas, sharedName } from './Artwork';
 import type { initialState } from './engine/game';
 import Icon from './Icon';
 import styles from './Game.module.css';
@@ -68,7 +68,7 @@ export default function Share({
   async function shareArt() {
     setManual('');
     setNotice('');
-    setNotice(await shareCanvas(() => artwork(item), filename(item), title));
+    setNotice(await shareCanvas(() => artwork(item), sharedName(item), title));
   }
 
   const options = (
