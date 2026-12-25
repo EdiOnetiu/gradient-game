@@ -3,7 +3,7 @@ import { flushSync } from 'react-dom';
 import { birthdayDate, birthdayName, birthdayParts, birthdayPuzzle, daysIn } from './birthdays';
 import { openingOf } from './engine/puzzleId';
 import styles from './Game.module.css';
-import { cornersOf } from './progress';
+import { cornersOf } from './storage';
 import Select from './Select';
 import { Framed } from './Thumb';
 import type { Play } from './useGame';

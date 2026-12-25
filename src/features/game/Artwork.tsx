@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import { dailyTitle } from './daily';
 import { arcsOf } from './engine/fingerprint';
 import { isLocked, type Puzzle } from './engine/puzzleId';
-import { type Artwork } from './progress';
+import { type Artwork } from './attempts';
 import styles from './Game.module.css';
 
 // The longer side is `pixels` wide.

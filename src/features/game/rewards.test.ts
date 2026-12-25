@@ -3,7 +3,8 @@ import { today } from './clock';
 import { beginAttempt, gameReducer } from './engine/game';
 import { hintFor } from './engine/classic';
 import { dailyOn, firstDay } from './daily';
-import { addProgress, exportProgress, records, readProgress, syncProgress } from './progress';
+import { addProgress, exportProgress, readProgress } from './saveFile';
+import { records, syncProgress } from './progress';
 
 beforeEach(() => localStorage.clear());
 

@@ -9,7 +9,7 @@ import { Picture } from './Profile';
 import Select from './Select';
 import { Sheet } from './Sheet';
 import Transfer from './Transfer';
-import type { preferences } from './progress';
+import type { preferences } from './storage';
 
 type Options = ReturnType<typeof preferences>;
 // Animations allowed again would replay, such as the open sheet sliding in.

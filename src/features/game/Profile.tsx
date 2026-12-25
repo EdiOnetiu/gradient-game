@@ -7,7 +7,7 @@ import { Group } from './Group';
 import { DayPicker } from './Birthday';
 import { birthdayDate, birthdayParts } from './birthdays';
 import Icon from './Icon';
-import { cornersOf } from './progress';
+import { cornersOf } from './storage';
 import Streak from './Streak';
 import { Sheet } from './Sheet';
 import type { Play } from './useGame';

@@ -1,60 +1,34 @@
 import { today } from './clock';
-import { badgesOf, isBadge } from './badgeRules';
-import { birthdayOf, birthdayParts } from './birthdays';
-import { isChapterTitle } from './levels';
-import { dailyOn } from './daily';
+import { badgesOf } from './badgeRules';
+import { birthdayOf } from './birthdays';
 import { isDailyPuzzle, validDay } from './engine/daily';
-import { beginAttempt, modes, type initialState } from './engine/game';
-import { sizes, type Choice } from './engine/generate';
-import { classicScore, hintFor, minimumMoves } from './engine/classic';
-import { isSolved, swap } from './engine/puzzle';
-import { isLocked, parsePuzzle, type Puzzle } from './engine/puzzleId';
+import { beginAttempt, modes } from './engine/game';
+import { classicScore, minimumMoves } from './engine/classic';
+import { parsePuzzle, type Puzzle } from './engine/puzzleId';
 import { rewards } from './rewards';
 import { streakOf, type DailySolve } from './engine/streak';
+import { type Game, hasUnsaved, saveAttempt, loadAttempts, replay } from './attempts';
+import {
+  app,
+  attemptPrefix,
+  solvePrefix,
+  favoritePrefix,
+  namePrefix,
+  introKey,
+  text,
+  read,
+  write,
+  type Profile,
+  profileKey,
+  savedProfile,
+  seenKey,
+  savedSeen,
+  saveSeen,
+  keysWith,
+  saveIntro,
+} from './storage';
 
-type Game = typeof initialState;
-type Mode = Game['mode'];
-// One unfinished game per mode, each under its own key, so tabs playing different modes
-// never overwrite each other. See ADR 0008.
-const attemptPrefix = 'gradient-game.attempt.v3.';
-// An unfinished Daily whose day has not begun, one key per date. See ADR 0007.
-const waitingPrefix = 'gradient-game.waiting.v1.';
-// Each solve has its own key, so tabs never overwrite each other. See ADR 0006.
-const solvePrefix = 'gradient-game.solve.v1.';
-// Marks a solved puzzle, one key per puzzle ID.
-const favoritePrefix = 'gradient-game.favorite.v1.';
-// A name the player gave a gradient, one key per puzzle ID.
-const namePrefix = 'gradient-game.name.v1.';
-const longestName = 40;
-const sizeKey = 'gradient-game.size.v3';
-// The first gradient was solved or skipped.
-const introKey = 'gradient-game.intro.v1';
-
-function text(key: string) {
-  try {
-    return localStorage.getItem(key);
-  } catch {
-    return null;
-  }
-}
-
-function read(key: string) {
-  try {
-    return JSON.parse(text(key) ?? 'null');
-  } catch {
-    return null;
-  }
-}
-
-function write(key: string, value: unknown) {
-  try {
-    if (value === null) localStorage.removeItem(key);
-    else localStorage.setItem(key, JSON.stringify(value));
-    return true;
-  } catch {
-    return false;
-  }
-}
+export const longestName = 40;
 
 // Pre-release data that describes puzzles that no longer exist.
 export function removeOldProgress() {
@@ -70,59 +44,6 @@ export function removeOldProgress() {
     write('gradient-game.' + name, null);
 }
 
-// The part of a puzzle ID that holds its four colors.
-export const cornersOf = (id: string) => id.split('-')[2]!;
-// The title is one badge or finished chapter, the shelf up to three.
-export type Profile = {
-  name?: string | undefined;
-  corners?: string | undefined;
-  title?: string | undefined;
-  shelf?: string[] | undefined;
-  // Day and month, such as 02-29.
-  birthday?: string | undefined;
-};
-const profileKey = 'gradient-game.profile.v1';
-export const savedProfile = () => parseProfile(read(profileKey));
-function parseProfile(saved: any): Profile {
-  const { name, corners, title, shelf, birthday } = saved ?? {};
-  const chosen = Array.isArray(shelf) ? shelf.filter(isBadge).slice(0, 3) : [];
-  return {
-    name: typeof name === 'string' ? shortName(name) : undefined,
-    corners: /^[0-9a-f]{24}$/.test(corners) ? corners : undefined,
-    title: isBadge(title) || isChapterTitle(title) ? title : undefined,
-    shelf: chosen.length ? chosen : undefined,
-    birthday: birthdayParts(birthday) ? birthday : undefined,
-  };
-}
-// Counts an emoji of two code units as one.
-const shortName = (name: string) => [...name].slice(0, 20).join('');
-export function saveProfile({ name = '', ...rest }: Profile) {
-  const kept = parseProfile({ name: name.trim() && name, ...rest });
-  return write(profileKey, Object.values(kept).some(Boolean) ? kept : null);
-}
-
-// What has been shown or reached once and must not depend on later solves.
-const seenKey = 'gradient-game.seen.v1';
-export type Seen = {
-  ended?: string | undefined;
-  gradients?: number[] | undefined;
-  // The highest step announced of each badge, the newest last.
-  badges?: Record<string, number> | undefined;
-};
-export const savedSeen = () => parseSeen(read(seenKey));
-function parseSeen(saved: any): Seen {
-  const { ended, gradients, badges } = saved ?? {};
-  const steps = Object.entries(badges ?? {}).filter(
-    (entry): entry is [string, number] =>
-      isBadge(entry[0]) && [1, 2, 3].includes(entry[1] as number),
-  );
-  const known = rewards.map(({ days }) => days);
-  return {
-    ended: validDay(ended) ? ended : undefined,
-    gradients: Array.isArray(gradients) ? known.filter((n) => gradients.includes(n)) : undefined,
-    badges: steps.length ? Object.fromEntries(steps) : undefined,
-  };
-}
 // The badges with a step that was never announced. Each is returned once.
 export function announceBadges() {
   const { badges = {} } = savedSeen();
@@ -136,38 +57,12 @@ export function announceBadges() {
   return news;
 }
 
-export const saveSeen = (news: Seen) => write(seenKey, { ...savedSeen(), ...news });
-
-const settingsKey = 'gradient-game.preferences';
-export function preferences() {
-  const saved = read(settingsKey);
-  const theme: 'light' | 'dark' | 'system' =
-    saved?.theme === 'light' || saved?.theme === 'dark' ? saved.theme : 'system';
-  return { theme, patterns: saved?.patterns === true, reduced: saved?.reduced === true };
-}
-
-export function savePreferences(options: ReturnType<typeof preferences>) {
-  return write(settingsKey, options);
-}
-
-// Before Zen had more sizes, a number stood for both sides.
-const sizeFrom = (value: unknown): Choice | undefined =>
-  value === 'any' ? value : sizes.find((size) => size === value || size === value + 'x' + value);
-
-export function preferredSize(): Choice {
-  return sizeFrom(read(sizeKey)) ?? '4x4';
-}
-
-export function saveSize(size: Choice) {
-  write(sizeKey, size);
-}
-
 const isCount = (value: unknown) => Number.isSafeInteger(value) && Number(value) >= 0;
 
 // A swap is stored as two characters, one per position.
 const alphabet = '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ-_';
 
-function parseSolve(saved: any) {
+export function parseSolve(saved: any) {
   const { id, mode, day, at, late = false, swaps, hints, undos, patterns } = saved ?? {};
   if (
     typeof id !== 'string' ||
@@ -232,7 +127,7 @@ function recordSolve(game: Game, patterns: boolean) {
 }
 
 // Once reached they stay, even if an import later changes which day was repaired.
-function keepGradients(more: number[] = []) {
+export function keepGradients(more: number[] = []) {
   const gradients = [...records(today()).reached.map(({ days }) => days), ...more];
   if (gradients.length) saveSeen({ gradients });
 }
@@ -244,15 +139,6 @@ function readSolve(key: string) {
   const saved = text(key) ?? '';
   if (!parsed.has(saved)) parsed.set(saved, parseSolve(read(key)));
   return parsed.get(saved)!;
-}
-
-// Blocked storage holds no keys.
-function keysWith(prefix: string) {
-  try {
-    return Object.keys(localStorage).filter((key) => key.startsWith(prefix));
-  } catch {
-    return [];
-  }
 }
 
 function solves() {
@@ -368,234 +254,11 @@ export function records(today: string) {
   return { best, solved, last, ...streaks, solves: known, gallery, favorites, names, since, today };
 }
 
-// Every read and write of the saved Daily goes through here first, so nothing replaces an early one.
-function setAsideEarly() {
-  const key = attemptPrefix + 'Daily';
-  const saved = read(key);
-  const day = restore('Daily', saved)?.puzzle.day;
-  if (!day || day <= today()) return true;
-  return write(waitingPrefix + day, saved) && write(key, null);
-}
-
-// The date in the key must be the Daily's own, or a damaged key would show a future day.
-export function waitingAttempt(day: string) {
-  const game = restore('Daily', read(waitingPrefix + day));
-  return game?.puzzle.day === day ? game : null;
-}
-
-// The latest waiting Daily whose day has begun.
-function arrivedAttempt() {
-  const days = keysWith(waitingPrefix).map((key) => key.slice(waitingPrefix.length));
-  const now = today();
-  const arrived = days.filter((day) => day <= now).sort();
-  return arrived.reverse().map(waitingAttempt).find(Boolean) ?? null;
-}
-
-// What this tab last saved per mode. Another tab may have saved a different game since.
-const own: Partial<Record<Mode, string>> = {};
-// Games that could not be stored stay available while the tab is open.
-const unsaved: Partial<Record<Mode, Game>> = {};
-export const hasUnsaved = () => Object.keys(unsaved).length > 0;
-
-export function saveAttempt(game: Game) {
-  const { mode, puzzle, history, hints, undos, hint } = game;
-  if (game.phase !== 'playing') return clearAttempt(mode);
-  const late = game.late || undefined;
-  const entry = { id: puzzle.id, day: puzzle.day, history, hints, undos, activeHint: !!hint, late };
-  if ((mode === 'Daily' && !setAsideEarly()) || !write(attemptPrefix + mode, entry)) {
-    unsaved[mode] = game;
-    return false;
-  }
-  delete unsaved[mode];
-  own[mode] = JSON.stringify(entry);
-  // From here on this Daily is an ordinary saved game.
-  if (puzzle.day) write(waitingPrefix + puzzle.day, null);
-  return true;
-}
-
-function savedElsewhere(mode: Mode) {
-  const saved = text(attemptPrefix + mode);
-  return saved !== null && saved !== own[mode];
-}
-
-// Moves that beginning another game in this mode would lose. During and after play only
-// a game from another tab counts, because the tab's own is on screen.
-export function movesAtRisk(mode: Mode, onStart: boolean) {
-  return onStart || savedElsewhere(mode) ? (loadAttempts()[mode]?.history.length ?? 0) : 0;
-}
-
-// Removes the saved game, but one from another tab only when the player asked for it.
-export function clearAttempt(mode: Mode, asked = false) {
-  delete unsaved[mode];
-  return (!asked && savedElsewhere(mode)) || write(attemptPrefix + mode, null);
-}
-
-// ?daily=<date> or ?puzzle=<ID>. Anything invalid is ignored.
-export function challengeFromUrl(url: URL, today: string): Game | null {
-  const day = url.searchParams.get('daily');
-  if (day !== null) {
-    const daily = validDay(day) && day <= today ? dailyOn(day) : null;
-    return daily && beginAttempt('Daily', daily.puzzle, today);
-  }
-  const puzzle = parsePuzzle(url.searchParams.get('puzzle') ?? '');
-  return puzzle && beginAttempt('Shared', puzzle);
-}
-
-// Only looks. Loading them all may also move a waiting Daily to its place.
-export const savedGame = (mode: Mode) => unsaved[mode] ?? restore(mode, read(attemptPrefix + mode));
-
-// A Daily dated after today waits for its day. Then it takes the free place of the saved Daily.
-export function loadAttempts() {
-  setAsideEarly();
-  const games: Partial<Record<Mode, Game>> = {};
-  for (const mode of [...modes, 'Shared'] as const) {
-    const game = savedGame(mode);
-    if (game && (game.puzzle.day ?? '') <= today()) games[mode] = game;
-  }
-  const arrived = games.Daily ? null : arrivedAttempt();
-  if (arrived) {
-    saveAttempt(arrived);
-    games.Daily = arrived;
-  }
-  return games;
-}
-
-function restore(mode: Mode, saved: any): Game | null {
-  const { id, day, history, hints, undos, activeHint, late = false } = saved ?? {};
-  if (
-    typeof id !== 'string' ||
-    !Array.isArray(history) ||
-    !Number.isSafeInteger(hints) ||
-    hints < 0 ||
-    !Number.isSafeInteger(undos) ||
-    undos < 0 ||
-    typeof activeHint !== 'boolean' ||
-    typeof late !== 'boolean' ||
-    (activeHint && !hints) ||
-    hints > history.length + 2 * undos + Number(activeHint)
-  )
-    return null;
-  const puzzle = parsePuzzle(id);
-  if (!puzzle) return null;
-  const daily = mode === 'Daily';
-  if (daily && !(validDay(day) && isDailyPuzzle(puzzle, day))) return null;
-  const game = beginAttempt(mode, daily ? { ...puzzle, day } : puzzle);
-  const board = replay(game, history, false);
-  if (!board) return null;
-  return { ...game, board, history, hints, undos, hint: activeHint ? hintFor(board) : null, late };
-}
-
-function replay(game: Game, history: unknown[], complete: boolean) {
-  let board = game.board;
-  for (const [index, pair] of history.entries()) {
-    if (
-      !Array.isArray(pair) ||
-      pair.length !== 2 ||
-      pair[0] === pair[1] ||
-      pair.some((i) => !Number.isInteger(i) || board[i] === undefined || isLocked(game.puzzle, i))
-    )
-      return null;
-    board = swap(board, pair[0], pair[1]);
-    if (isSolved(board) !== (complete && index === history.length - 1)) return null;
-  }
-  return board;
-}
-
 export function syncProgress(game: Game, patterns: boolean, report: (failed: boolean) => void) {
   if (game.phase === 'preview') return;
   // Clear the unfinished game only once its solve is stored.
   const recorded = game.phase !== 'won' || recordSolve(game, patterns);
   report(!recorded || !saveAttempt(game) || hasUnsaved());
-}
-
-export type Artwork = { puzzle: Puzzle; history: Game['history'] };
-
-// What a file may hold, by the start of its key, and how each value is checked. Other keys are
-// left out of a file and refused in one.
-const portable: Record<string, (value: any, rest: string) => boolean> = {
-  [solvePrefix]: (value, rest) => /^[\w-]{1,40}$/.test(rest) && parseSolve(value) !== null,
-  [favoritePrefix]: (value, rest) => value === true && parsePuzzle(rest) !== null,
-  [namePrefix]: (value, rest) =>
-    typeof value === 'string' &&
-    !!value.trim() &&
-    value.length <= longestName &&
-    parsePuzzle(rest) !== null,
-  [attemptPrefix]: (value, rest) =>
-    [...modes, 'Shared'].includes(rest) && restore(rest as Mode, value) !== null,
-  [waitingPrefix]: (value, rest) => restore('Daily', value)?.puzzle.day === rest,
-  [profileKey]: (value, rest) => !rest && Object.values(parseProfile(value)).some(Boolean),
-  [seenKey]: (value, rest) => !rest && Object.values(parseSeen(value)).some(Boolean),
-  [settingsKey]: (value, rest) => !rest && value !== null && typeof value === 'object',
-  [sizeKey]: (value, rest) => !rest && !!sizeFrom(value),
-};
-
-function isPortable(key: string, value: unknown) {
-  const start = Object.keys(portable).find((prefix) => key.startsWith(prefix));
-  return !!start && portable[start]!(value, key.slice(start.length));
-}
-
-const app = 'gradient-game';
-const fileVersion = 1;
-
-// Everything worth keeping as the text of a file. Damaged entries stay behind.
-export function exportProgress() {
-  const entries = keysWith(app + '.')
-    .map((key) => [key, read(key)] as const)
-    .filter(([key, value]) => isPortable(key, value));
-  if (!entries.length) return null;
-  return JSON.stringify({ app, version: fileVersion, entries: Object.fromEntries(entries) });
-}
-
-export const largestFile = 10_000_000;
-
-// Checks a whole file before anything is written. Returns its entries or a message.
-export function readProgress(content: string): Record<string, unknown> | string {
-  let file;
-  try {
-    file = JSON.parse(content);
-  } catch {
-    return 'This file is damaged or not from Gradient Game. Nothing was changed.';
-  }
-  if (file?.app !== app) return 'This file is not from Gradient Game. Nothing was changed.';
-  if (file.version !== fileVersion)
-    return 'This file comes from another version of the game. Nothing was changed.';
-  const { entries } = file;
-  if (
-    !entries ||
-    typeof entries !== 'object' ||
-    !Object.entries(entries).every(([key, value]) => isPortable(key, value))
-  )
-    return 'This file is damaged. Nothing was changed.';
-  return entries;
-}
-
-// The profile in a file, if it would replace a different one.
-export function otherProfile(entries: Record<string, unknown>) {
-  const theirs = parseProfile(entries[profileKey]);
-  const mine = savedProfile();
-  const same = JSON.stringify(mine) === JSON.stringify(theirs);
-  return !entries[profileKey] || text(profileKey) === null || same ? null : theirs;
-}
-
-// Adds what is missing here, so games and settings on this device stay. Returns the number of
-// new solves, or null after undoing everything because the browser refused.
-export function addProgress(entries: Record<string, unknown>, theirProfile: boolean) {
-  const before = text(profileKey);
-  const added: string[] = [];
-  for (const [key, value] of Object.entries(entries)) {
-    const replaces = key === profileKey && theirProfile;
-    if (text(key) !== null && !replaces) continue;
-    if (!write(key, key === profileKey ? parseProfile(value) : value)) {
-      for (const name of added) write(name, null);
-      if (before !== null) write(profileKey, JSON.parse(before));
-      return null;
-    }
-    added.push(key);
-  }
-  keepGradients(parseSeen(entries[seenKey]).gradients);
-  // The solves of a file bring their badges without a note.
-  announceBadges();
-  return added.filter((key) => key.startsWith(solvePrefix)).length;
 }
 
 // Anyone with a game or a solve knows how it works. Where nothing can be stored, it would
@@ -605,28 +268,6 @@ export const needsIntro = () =>
   !solves().length &&
   !Object.keys(loadAttempts()).length &&
   write(introKey, false);
-export const saveIntro = () => write(introKey, true);
-
-// The player put the install tip away.
-const tipKey = 'gradient-game.tip.v1';
-export const showsInstallTip = () => !read(tipKey);
-export const hideInstallTip = () => write(tipKey, true);
-
-// When progress was last saved to a file. Stays on this device.
-const savedKey = 'gradient-game.saved.v1';
-export const noteSaved = () => write(savedKey, Date.now());
-export function lastSaved() {
-  const at = read(savedKey);
-  return typeof at === 'number' && at > 0 && at < 8.64e15 ? at : null;
-}
-
-// Asks the browser not to clear the game when space runs low. Firefox would interrupt the
-// player with a question, the others decide on their own.
-export function keepStorage() {
-  if (!navigator.storage?.persist || /firefox/i.test(navigator.userAgent)) return;
-  void navigator.storage.persist().catch(() => {});
-}
-
 // Without solves there is nothing left to favor or name. Unfinished games, the profile and the
 // settings stay.
 export function resetSolves() {

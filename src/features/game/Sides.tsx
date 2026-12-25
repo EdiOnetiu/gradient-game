@@ -1,6 +1,6 @@
 import { useId } from 'react';
 import { factsOf } from './engine/fingerprint';
-import type { Artwork } from './progress';
+import type { Artwork } from './attempts';
 import styles from './Game.module.css';
 
 // Turns one picture, or all of them, between the gradient and its fingerprint.

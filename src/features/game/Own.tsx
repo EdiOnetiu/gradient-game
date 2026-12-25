@@ -7,7 +7,7 @@ import { cornersFrom, ownPuzzle } from './engine/own';
 import styles from './Game.module.css';
 import { Group } from './Group';
 import Icon from './Icon';
-import { cornersOf } from './progress';
+import { cornersOf } from './storage';
 import { Sheet } from './Sheet';
 import { Framed } from './Thumb';
 
