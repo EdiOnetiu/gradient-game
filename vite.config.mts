@@ -16,7 +16,7 @@ export default defineConfig({
     coverage: {
       provider: 'v8',
       include: ['src/**/*.{ts,tsx}'],
-      exclude: ['**/*.test.ts', '**/fixtures/**'],
+      exclude: ['**/*.test.ts', 'src/tests/**', '**/fixtures/**'],
     },
     dir: 'src',
     // Tests that need another time zone set it themselves.
