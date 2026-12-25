@@ -78,7 +78,7 @@ Starting another game asks first only if that mode has moves to lose.
 Solving clears the game of that mode. **Remove** gives up a shared puzzle. Daily is always 6×6.
 
 The button in the Classic card starts or continues the next level. The rest of the card opens the
-page with all levels: solved ones show their gradient, a star marks a perfect score, and the next
+page with all levels: solved ones show their gradient, three dots say solved, without hints and perfect, and the next
 one is outlined. Any solved level can be played again. After a win, **Next level** goes on.
 A shared link to a level opens as a shared puzzle and opens no level. After a Daily solve,
 the Daily card shows the finished artwork, **Completed today**, the days you have played, your streak and best score.

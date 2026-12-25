@@ -644,6 +644,19 @@ test('a file whose only note is an ended streak still opens', () => {
   expect(readProgress(file({ ended: 'x' }))).toBeTypeOf('string');
 });
 
+test('the marks of a gradient come from all its scored solves and never go away', () => {
+  const puzzle = parsePuzzle(easy)!;
+  const mark = () => records('2026-12-25').marks.get(puzzle.id);
+  finish(beginAttempt('Zen', puzzle), '2026-12-20T10:00');
+  expect(mark()).toBeUndefined();
+  finish(gameReducer(beginAttempt('Classic', puzzle), { type: 'hint' }), '2026-12-20T11:00');
+  expect(mark()).toBe(1);
+  finish(beginAttempt('Classic', puzzle), '2026-12-20T12:00');
+  expect(mark()).toBe(3);
+  finish(gameReducer(beginAttempt('Classic', puzzle), { type: 'hint' }), '2026-12-20T13:00');
+  expect(mark()).toBe(3);
+});
+
 test('days played count each of the player’s dates once, in every mode', () => {
   finish(classic, '2026-12-20');
   finish(beginAttempt('Zen', parsePuzzle(easy)!), '2026-12-20');

@@ -226,6 +226,8 @@ export function records(today: string) {
   // Each solved day with the gradient it had then, because the list may change.
   const solved = new Map<string, Puzzle>();
   const pieces = new Map<string, Piece>();
+  // 1 is solved, 2 without hints and 3 perfect. Zen keeps no score.
+  const marks = new Map<string, number>();
   let since = Infinity;
   const known: Piece[] = [];
   const profile = savedProfile();
@@ -243,6 +245,10 @@ export function records(today: string) {
       if (saved === firstOwn) firstOwn = null;
       since = Math.min(since, at);
       played.add(on ?? localDay(at));
+      if (mode !== 'Zen') {
+        const mark = score === 1000 ? 3 : solve.hints === 0 ? 2 : 1;
+        marks.set(puzzle.id, Math.max(mark, marks.get(puzzle.id) ?? 0));
+      }
       const hung = pieces.get(puzzle.id);
       const keep = hung && (value(hung) - value(solve) || hung.at - at) >= 0;
       const best = keep ? hung : solve;
@@ -268,7 +274,19 @@ export function records(today: string) {
     keysWith(namePrefix).map((key) => [key.slice(namePrefix.length), String(read(key) ?? '')]),
   );
   const streaks = { streak, longest, ...rest, reached, earned, played: played.size };
-  return { best, solved, last, ...streaks, solves: known, gallery, favorites, names, since, today };
+  return {
+    best,
+    marks,
+    solved,
+    last,
+    ...streaks,
+    solves: known,
+    gallery,
+    favorites,
+    names,
+    since,
+    today,
+  };
 }
 
 export function syncProgress(game: Game, patterns: boolean, report: (failed: boolean) => void) {

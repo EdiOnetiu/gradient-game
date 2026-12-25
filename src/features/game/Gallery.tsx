@@ -15,6 +15,7 @@ import { PosterButton } from './Poster';
 import { cornersOf } from './storage';
 import { type Piece } from './progress';
 import type { Puzzle } from './engine/puzzleId';
+import { Marks } from './Dots';
 import { Framed, Lines, Thumb } from './Thumb';
 import Select from './Select';
 import { Sheet } from './Sheet';
@@ -92,6 +93,7 @@ export function Opened({
   const [wide, setWide] = useState(false);
   const [mixing, setMixing] = useState(false);
   const name = nameOf(piece, play.after.names);
+  const marks = play.after.marks.get(puzzle.id);
   useLayoutEffect(() => {
     const node = dialog.current!;
     const fallback = heading.current;
@@ -137,6 +139,7 @@ export function Opened({
             <Points points={score} about={counted} />
           </>
         )}
+        {marks !== undefined && <Marks count={marks} />}
       </div>
       <Share
         game={{ puzzle: dated, mode, phase: 'won', history, hints, undos }}

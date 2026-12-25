@@ -1181,7 +1181,7 @@ test('the first chapter can be played from the first level into the next chapter
   await expect(page.getByRole('heading', { name: chapters[1]!.levels[0]!.name })).toBeVisible();
 });
 
-test('the star of a narrow level sits on its picture', async ({ page }) => {
+test('the three marks of a narrow level stand below its name', async ({ page }) => {
   await page.goto('./');
   const levels = chapters[0]!.levels.slice(0, 12);
   await store(
@@ -1193,11 +1193,13 @@ test('the star of a narrow level sits on its picture', async ({ page }) => {
   const narrow = levels.find(({ id }) => id.includes('-4x6-'))!;
   const level = page.getByRole('button', { name: narrow.name });
   const picture = (await level.locator('canvas').boundingBox())!;
-  const star = (await level.locator('svg').boundingBox())!;
   expect(picture.width / picture.height).toBeCloseTo(4 / 6, 1);
-  expect(star.x + star.width).toBeLessThan(picture.x + picture.width);
-  expect(star.x).toBeGreaterThan(picture.x);
-  expect(star.y).toBeGreaterThan(picture.y);
+  const dots = level.locator('[data-reached=true]');
+  await expect(dots).toHaveCount(3);
+  const dot = (await dots.nth(1).boundingBox())!;
+  expect(dot.y).toBeGreaterThan(picture.y + picture.height);
+  // In the middle.
+  expect(dot.x + dot.width / 2).toBeCloseTo(picture.x + picture.width / 2, 0);
 });
 
 test('the gradients of a streak fill their place on Me', async ({ page }) => {

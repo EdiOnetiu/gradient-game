@@ -3,6 +3,7 @@ import { chapters, isDone, openLevel, type Level } from './levels';
 import { Back } from './Me';
 import { openingOf } from './engine/puzzleId';
 import styles from './Game.module.css';
+import { Dots } from './Dots';
 import Icon from './Icon';
 import { Framed } from './Thumb';
 import type { Play } from './useGame';
@@ -33,17 +34,22 @@ function Tile({
         <span className={styles.spoken}>, locked. {needs} to open it.</span>
       </p>
     );
-  const state = score === undefined ? 'next' : score === 1000 ? 'perfect' : 'solved, best ' + score;
+  const marks = play.after.marks.get(puzzle.id) ?? 0;
+  const state =
+    score === undefined
+      ? 'next'
+      : marks === 3
+        ? 'perfect'
+        : `solved, best ${score}${marks === 2 ? ', without hints' : ''}`;
   return (
     <button
       aria-label={`${name}, level ${number}, ${state}`}
       data-next={open || undefined}
       onClick={(e) => play.playLevel(puzzle, e.currentTarget)}
     >
-      <Framed puzzle={puzzle} board={open ? openingOf(puzzle) : undefined}>
-        {score === 1000 && <Icon name="star" filled />}
-      </Framed>
+      <Framed puzzle={puzzle} board={open ? openingOf(puzzle) : undefined} />
       {name}
+      {score !== undefined && <Dots count={marks} />}
     </button>
   );
 }
