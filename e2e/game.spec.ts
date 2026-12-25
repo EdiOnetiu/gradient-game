@@ -1707,3 +1707,27 @@ test('a photo and four colors become a gradient to play', async ({ page }) => {
   await play.click();
   await expect(page.getByRole('button', { name: /^Play shared puzzle/ })).toBeVisible();
 });
+
+test('no setting makes the open sheet slide in again', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('./');
+  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  const sheet = page.getByRole('dialog', { name: 'Settings' });
+  await sheet.evaluate((node) => Promise.all(node.getAnimations().map((one) => one.finished)));
+  // Watches every frame until the settings have long been changed.
+  const moved = sheet.evaluate(async (node) => {
+    const places = new Set<number>();
+    const end = performance.now() + 1500;
+    while (performance.now() < end) {
+      await new Promise(requestAnimationFrame);
+      places.add(Math.round(node.getBoundingClientRect().bottom));
+    }
+    return places.size;
+  });
+  const motion = page.getByLabel('Reduce motion');
+  await motion.check();
+  await motion.uncheck();
+  await page.getByLabel('Tile patterns').check();
+  await page.getByLabel('Theme').selectOption('dark');
+  expect(await moved).toBe(1);
+});
