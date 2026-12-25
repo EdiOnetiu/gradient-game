@@ -1811,7 +1811,9 @@ test('after five solves Stats says something about the player', async ({ page })
   await expect(tiles.filter({ hasText: 'in your best round' })).toBeVisible();
   await expect(tiles.filter({ hasText: 'where you often start' })).toBeVisible();
   await expect(tiles.filter({ hasText: 'your favorite time to play' })).toBeVisible();
-  await expect(tiles.filter({ hasText: /far, your boldest swap$/ })).toBeVisible();
+  const boldest = tiles.filter({ hasText: /far, your boldest swap$/ });
+  // A 4×6 board is narrower than the 52px of a square one.
+  expect((await boldest.locator('canvas').boundingBox())!.width).toBeGreaterThan(30);
   await expect(tiles.filter({ hasText: 'your tiles have traveled' })).toBeVisible();
   // These need more solves.
   await expect(tiles.filter({ hasText: /lucky day|see best|last ten|twelve months/ })).toHaveCount(

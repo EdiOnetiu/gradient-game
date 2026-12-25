@@ -114,6 +114,12 @@ test('the color mood mixes a month and needs three gradients', () => {
       now,
     ),
   ).toBeNull();
+  // A gray month does not hide the colorful one before it.
+  const later = new Date(2026, 6, 20);
+  const dull = gray.map((corners, i) =>
+    solve({ puzzle: puzzle(i, '4x4', corners), at: later.getTime() }),
+  );
+  expect(moodOf([...month, ...dull], later)!.month.getMonth()).toBe(5);
 });
 
 test('the year has one color for each day played', () => {

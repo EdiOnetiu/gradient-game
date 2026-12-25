@@ -1519,6 +1519,7 @@ body {
   stroke: currentcolor;
 }
 .round {
+  display: block;
   width: 52px;
 }
 .round .framed {
