@@ -42,7 +42,7 @@ export default function Streak({ summary }: { summary: Summary }) {
         <p>
           {streak
             ? streakText(summary) + (longest > streak ? `, your longest is ${longest}` : '')
-            : `${longest}-day streak, your longest`}
+            : `Your longest: ${longest}-day streak`}
         </p>
       )}
       {chain.length > 0 && (

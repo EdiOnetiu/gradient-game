@@ -162,7 +162,7 @@ export default function Stats({
           <Tile picture={<Chain days={streak || longest} />} number={(streak || longest) + '-day'}>
             {streak
               ? 'streak' + (longest > streak ? ', your longest is ' + longest : '')
-              : 'streak, your longest'}
+              : 'streak, your longest so far'}
           </Tile>
         )}
       </ul>

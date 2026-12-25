@@ -1,0 +1,54 @@
+{
+  "name": "City Lights",
+  "title": "Lamplighter",
+  "levels": [
+    {
+      "name": "Blue Hour",
+      "id": "v3-4x4-48289bb675fd0375dbe5e7c7-c-801"
+    },
+    {
+      "name": "Taxi Rank",
+      "id": "v3-4x4-dad951f15543254497d27fdb-c-802"
+    },
+    {
+      "name": "Crosswalk",
+      "id": "v3-4x6-c5e9ff3797f6e05bb9592788-c-803"
+    },
+    {
+      "name": "Neon Sign",
+      "id": "v3-5x5-e173ea63bdfe0040a190e54e-c-804"
+    },
+    {
+      "name": "Last Tram",
+      "id": "v3-5x5-b50e07ffd26a203b83b671f3-e-805"
+    },
+    {
+      "name": "Wet Asphalt",
+      "id": "v3-4x6-303d9005a2c2b84fc685ffff-c-806"
+    },
+    {
+      "name": "Rooftop Party",
+      "id": "v3-5x5-fe7a149f017393febf014ac3-c-807"
+    },
+    {
+      "name": "Karaoke Night",
+      "id": "v3-6x6-d372f0029afafcab34682a6b-e-808"
+    },
+    {
+      "name": "Subway Map",
+      "id": "v3-5x5-de3b3dfef86a2f3c9e04b246-c-809"
+    },
+    {
+      "name": "River Reflections",
+      "id": "v3-6x6-503e6eff743b14a0fce381fc-c-810"
+    },
+    {
+      "name": "Arcade",
+      "id": "v3-6x6-662cb2f8567d02b8e9fbe338-c-811"
+    },
+    {
+      "name": "Never Asleep",
+      "id": "v3-7x7-6b0291db491c0f91fffed2f1-c-812"
+    }
+  ]
+}

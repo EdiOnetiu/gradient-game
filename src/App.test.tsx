@@ -985,7 +985,7 @@ test('seven days in a row open a gradient, and an ended streak says nothing on t
     expect(screen.getByRole('link', offer)).toBeVisible();
     leave();
     show('#me');
-    expect(screen.getByText('7-day streak, your longest')).toBeVisible();
+    expect(screen.getByText('Your longest: 7-day streak')).toBeVisible();
     expect(screen.getByRole('link', { name: 'Seven Days, not solved' })).toBeVisible();
   } finally {
     history.replaceState(null, '', '/');

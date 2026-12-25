@@ -6,13 +6,25 @@ import chapter4 from '../src/features/game/chapter-4.json' with { type: 'json' }
 import chapter5 from '../src/features/game/chapter-5.json' with { type: 'json' };
 import chapter6 from '../src/features/game/chapter-6.json' with { type: 'json' };
 import chapter7 from '../src/features/game/chapter-7.json' with { type: 'json' };
+import chapter8 from '../src/features/game/chapter-8.json' with { type: 'json' };
+import chapter9 from '../src/features/game/chapter-9.json' with { type: 'json' };
 import dailyList from '../src/features/game/daily.json' with { type: 'json' };
 import { hintFor } from '../src/features/game/engine/classic';
 import { dailyFor } from '../src/features/game/engine/daily';
 import { beginAttempt, gameReducer } from '../src/features/game/engine/game';
 import { parsePuzzle } from '../src/features/game/engine/puzzleId';
 
-const chapters = [chapter1, chapter2, chapter3, chapter4, chapter5, chapter6, chapter7];
+const chapters = [
+  chapter1,
+  chapter2,
+  chapter3,
+  chapter4,
+  chapter5,
+  chapter6,
+  chapter7,
+  chapter8,
+  chapter9,
+];
 
 // Every test but one is past the first gradient.
 test.beforeEach(({ context }, { title }) =>
@@ -1371,10 +1383,10 @@ test('the last level ends without a dead button', async ({ page }) => {
     levels.slice(0, -1).map(({ id }, i) => perfectSolve(id, i)),
   );
   await page.reload();
-  await expect(page.getByText('Quiet Garden · 12 of 12')).toBeVisible();
+  await expect(page.getByText('Sweet Shop · 12 of 12')).toBeVisible();
   await page.getByRole('button', { name: 'Start Classic' }).click();
   await solveLevel(page);
-  await expect(page.getByText('You finished Quiet Garden, the last chapter.')).toBeVisible();
+  await expect(page.getByText('You finished Sweet Shop, the last chapter.')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Next level' })).toHaveCount(0);
   await page.getByRole('link', { name: 'See all levels' }).click();
   await expect(page.getByText('12 of 12')).toHaveCount(chapters.length);

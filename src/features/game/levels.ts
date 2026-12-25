@@ -5,22 +5,32 @@ import chapter4 from './chapter-4.json';
 import chapter5 from './chapter-5.json';
 import chapter6 from './chapter-6.json';
 import chapter7 from './chapter-7.json';
+import chapter8 from './chapter-8.json';
+import chapter9 from './chapter-9.json';
 import { parsePuzzle } from './engine/puzzleId';
 
 // A new chapter always goes to the end. The released ones never change.
-export const chapters = [chapter1, chapter2, chapter3, chapter4, chapter5, chapter6, chapter7].map(
-  (chapter, i) => ({
-    // Finishing all levels opens the title for the profile.
-    id: 'chapter-' + (i + 1),
-    title: chapter.title,
-    name: chapter.name,
-    levels: chapter.levels.map(({ name, id }, i) => ({
-      name,
-      number: i + 1,
-      puzzle: parsePuzzle(id)!,
-    })),
-  }),
-);
+export const chapters = [
+  chapter1,
+  chapter2,
+  chapter3,
+  chapter4,
+  chapter5,
+  chapter6,
+  chapter7,
+  chapter8,
+  chapter9,
+].map((chapter, i) => ({
+  // Finishing all levels opens the title for the profile.
+  id: 'chapter-' + (i + 1),
+  title: chapter.title,
+  name: chapter.name,
+  levels: chapter.levels.map(({ name, id }, i) => ({
+    name,
+    number: i + 1,
+    puzzle: parsePuzzle(id)!,
+  })),
+}));
 
 const levels = chapters.flatMap((chapter) => chapter.levels);
 

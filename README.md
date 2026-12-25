@@ -45,7 +45,7 @@ See the [game glossary](GLOSSARY.md) and [puzzle state decision](docs/adr/0001-p
 The start screen shows the Daily in a large card, with a card each for Classic and Zen below.
 **Back to start** under **More** keeps your game there.
 
-- **Classic** has seven chapters of twelve levels. Solving a level opens the next, and a level cannot
+- **Classic** has nine chapters of twelve levels. Solving a level opens the next, and a level cannot
   be failed. Your solution is scored against the fewest possible swaps.
   A finished chapter gives you a poster of its gradients and a title for your profile.
 - **Zen** hides scores and counters. Hint, Undo and Shuffle remain available.
@@ -131,7 +131,7 @@ the full gallery, where you can choose a mode, a color and a month. A gradient w
 goes by its colors until you give it one. The switch above the gallery shows
 all fingerprints at once. Open a gradient to see
 its date, swaps, hints and score, to turn it between gradient and fingerprint,
-and to share or download it. Zen pieces show no numbers. **Add to favorites**, there
+and to share or download it. Zen gradients show no numbers. **Add to favorites**, there
 or after a win, also hangs it under **Favorites**. Clearing site data
 empties both, so save your progress to a file to keep a copy.
 
