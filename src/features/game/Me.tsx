@@ -19,7 +19,7 @@ function watchHash(report: () => void) {
 // The address decides what is shown, so the Back button works. #me is this screen, #me/gallery,
 // #me/favorites, #me/calendar, #me/facts, #me/stats and #me/badges show one part in full, and a
 // puzzle ID at the end opens that gradient.
-// #classic shows the chapters.
+// #me/profile opens the profile, and #classic shows the chapters.
 // Anything else is the game.
 const useHash = () => useSyncExternalStore(watchHash, () => location.hash);
 export const useScreen = () => /^#(me|classic)(?:\/|$)/.exec(useHash())?.[1] ?? 'game';
@@ -84,7 +84,13 @@ export default function Me({
       }}
     >
       {part && <Back href="#me">Me</Back>}
-      {part ? title : <Profile play={play}>{title}</Profile>}
+      {part ? (
+        title
+      ) : (
+        <Profile play={play} edit={id === 'profile'}>
+          {title}
+        </Profile>
+      )}
       {(!part || part === 'gallery') && (
         <Gallery name="Gallery" pieces={gallery} names={names} full={!!part} />
       )}

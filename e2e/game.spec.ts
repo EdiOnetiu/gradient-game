@@ -1263,11 +1263,14 @@ test('the own birthday is asked for once, stays on Me and is always perfect', as
   await page.getByRole('dialog').getByLabel('Day').selectOption('28');
   await expect(page.getByRole('dialog').getByLabel('Day')).toHaveValue('28');
   await page.getByRole('dialog').getByRole('button', { name: 'Remove birthday' }).click();
-  await expect(page.getByRole('button', { name: 'Close Your profile' })).toBeFocused();
+  const profile = page.getByRole('dialog', { name: 'Your profile' });
+  await expect(profile.getByLabel('Day')).toBeFocused();
+  // It can also be chosen here.
+  await profile.getByLabel('Month').selectOption('February');
+  await profile.getByLabel('Day').selectOption('28');
+  await profile.getByRole('button', { name: '28 February is my birthday' }).click();
+  await expect(profile.getByLabel('Day')).toBeFocused();
   await page.keyboard.press('Escape');
-  await birthday.getByLabel('Month').selectOption('February');
-  await birthday.getByLabel('Day').selectOption('28');
-  await birthday.getByRole('button', { name: '28 February is my birthday' }).click();
   await expect(birthday.getByText('28 February', { exact: true })).toBeVisible();
   await expect(birthday.getByRole('link', { name: 'Play your gradient' })).toBeVisible();
 });
@@ -1524,7 +1527,13 @@ test('progress moves through a file, and a reset asks first', async ({ page }) =
   await expect(page.getByText(/Nothing was changed/)).toBeVisible();
   await input.setInputFiles(file);
   await expect(page.getByText('Done. This file has no new solves.')).toBeVisible();
+  // Straight to the profile, and Back leaves it.
   await page.getByRole('link', { name: 'Name, picture and birthday' }).click();
+  const profile = page.getByRole('dialog', { name: 'Your profile' });
+  await expect(profile.getByLabel('Nickname')).toHaveValue('<i>Mia</i>');
+  await page.keyboard.press('Escape');
+  await expect(profile).toBeHidden();
+  await expect(page).toHaveURL(/#me$/);
   await expect(page.getByRole('heading', { name: '<i>Mia</i>' })).toBeVisible();
 });
 
@@ -1776,4 +1785,27 @@ test('the title and X of a sheet stay in place while it scrolls', async ({ page 
   // The content does not cover it.
   await close.click();
   await expect(sheet).toBeHidden();
+});
+
+test('drawings in Stats stay inside their tiles on a narrow phone', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto('./');
+  // Enough solves to fill every drawing.
+  const levels = chapters.flatMap((chapter) => chapter.levels).slice(0, 24);
+  await store(
+    page,
+    levels.map(({ id }, i) => perfectSolve(id, i)),
+  );
+  await page.goto('./#me/stats');
+  await page.reload();
+  const tiles = page.getByRole('region', { name: 'Stats' }).locator('li:has(> [aria-hidden])');
+  await expect(tiles.first()).toBeVisible();
+  const out = await tiles.evaluateAll(
+    (all) =>
+      all.filter((tile) => {
+        const edge = tile.getBoundingClientRect().right;
+        return [...tile.querySelectorAll('*')].some((x) => x.getBoundingClientRect().right > edge);
+      }).length,
+  );
+  expect(out).toBe(0);
 });

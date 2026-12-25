@@ -845,7 +845,7 @@ test('Me shows the main numbers and the stats page all of them', () => {
       '2 gradients solved2 days in a row now2 perfect100% solved without hints',
     );
     expect(stats()).not.toHaveTextContent('favorite size');
-    expect(within(stats()).getByRole('link', { name: /^More ?stats$/ })).toHaveAttribute(
+    expect(within(stats()).getByRole('link', { name: /^See all ?stats$/ })).toHaveAttribute(
       'href',
       '#me/stats',
     );
