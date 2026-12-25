@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { Preview } from './Artwork';
-import type { Artwork } from './attempts';
-import { friendOf } from './friend';
+import type { Artwork } from './saved/attempts';
+import { friendOf } from './saved/friend';
 import styles from './Game.module.css';
 
 // Both fingerprints side by side, if a friend's came with the link. Nobody wins.

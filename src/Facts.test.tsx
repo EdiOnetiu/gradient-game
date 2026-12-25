@@ -1,8 +1,8 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { expect, test, vi } from 'vitest';
-import Facts from './features/game/Facts';
+import Facts from './features/game/me/Facts';
 import { parsePuzzle } from './features/game/engine/puzzleId';
-import type { Piece } from './features/game/progress';
+import type { Piece } from './features/game/saved/progress';
 
 const puzzle = parsePuzzle('v3-4x4-35236fda346627c1c9ffd572-c-1')!;
 const other = parsePuzzle('v3-4x4-35236fda346627c1c9ffd572-c-2')!;

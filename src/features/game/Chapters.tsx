@@ -1,6 +1,6 @@
 import type { RefObject } from 'react';
-import { chapters, isDone, openLevel, type Level } from './levels';
-import { Back } from './Me';
+import { chapters, isDone, openLevel, type Level } from './levels/levels';
+import { Back } from './me/Me';
 import { openingOf } from './engine/puzzleId';
 import styles from './Game.module.css';
 import { Dots } from './Dots';

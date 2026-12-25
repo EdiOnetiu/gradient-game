@@ -1,9 +1,9 @@
 import { useRef, type ReactNode } from 'react';
-import { Earned } from './Badges';
-import { Discovered } from './Colors';
-import { nameOfPuzzle } from './Gallery';
-import { chapterOf, chapters, isFinished, levelAfter, levelOf, openLevel } from './levels';
-import { savedGame } from './attempts';
+import { Earned } from './me/Badges';
+import { Discovered } from './me/Colors';
+import { nameOfPuzzle } from './me/Gallery';
+import { chapterOf, chapters, isFinished, levelAfter, levelOf, openLevel } from './levels/levels';
+import { savedGame } from './saved/attempts';
 import Poster from './Poster';
 import Favorite from './Favorite';
 import styles from './Game.module.css';

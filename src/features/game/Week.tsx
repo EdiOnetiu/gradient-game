@@ -1,7 +1,7 @@
 import { Snapshot } from './Artwork';
 import { weekOf } from './engine/daily';
 import { solutionOf } from './engine/puzzleId';
-import type { records } from './progress';
+import type { records } from './saved/progress';
 import styles from './Game.module.css';
 import { daysPlayed, streakText } from './Streak';
 

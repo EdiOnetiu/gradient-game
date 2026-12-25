@@ -1,7 +1,7 @@
 import '@testing-library/jest-dom/vitest';
 import { cleanup } from '@testing-library/react';
 import { afterEach, vi } from 'vitest';
-import { watchClock } from './features/game/clock';
+import { watchClock } from './features/game/saved/clock';
 import fixture from './features/game/engine/fixtures/daily.json';
 
 // A made-up list, so that no test shows a real day. It starts on a Monday.

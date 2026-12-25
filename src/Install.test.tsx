@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import Crash from './Crash';
 import Install from './features/game/Install';
-import { lastSaved } from './features/game/saveFile';
+import { lastSaved } from './features/game/saved/saveFile';
 
 beforeEach(() => localStorage.clear());
 afterEach(() => {

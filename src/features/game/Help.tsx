@@ -1,7 +1,7 @@
 import { useMemo, type ReactNode, type RefObject } from 'react';
-import { places as pageSize } from './album';
+import { places as pageSize } from './saved/album';
 import { Marks as TileMarks } from './Board';
-import { ColorMap } from './Colors';
+import { ColorMap } from './me/Colors';
 import { Marks } from './Dots';
 import { cornersIn, placeOf } from './engine/atlas';
 import { hintFor } from './engine/classic';
@@ -9,11 +9,11 @@ import { beginAttempt, gameReducer } from './engine/game';
 import { mosaicOf } from './engine/mosaic';
 import styles from './Game.module.css';
 import { Fold, Group } from './Group';
-import { chapters } from './levels';
-import { Canvas } from './Mosaic';
+import { chapters } from './levels/levels';
+import { Canvas } from './me/Mosaic';
 import { news } from './news';
 import Points from './Points';
-import { Page } from './Seasons';
+import { Page } from './me/Seasons';
 import { Sheet } from './Sheet';
 import { Framed, Lines } from './Thumb';
 

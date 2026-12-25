@@ -1,6 +1,6 @@
 import { useId } from 'react';
 import { duetSwaps, factsOf } from './engine/fingerprint';
-import type { Artwork } from './attempts';
+import type { Artwork } from './saved/attempts';
 import styles from './Game.module.css';
 
 // Turns one picture, or all of them, between the gradient and its fingerprint.
