@@ -13,6 +13,7 @@ import Playing, { Counts } from './Playing';
 import Sides, { Print } from './Sides';
 import Start, { Challenge } from './Start';
 import Tools from './Tools';
+import { useNewVersion } from './newVersion';
 import { dimensions, useGame } from './useGame';
 import Victory, { Result } from './Victory';
 
@@ -31,6 +32,7 @@ export default function Game({ offline }: { offline: string }) {
   const { options, challenge, current, phase, mode, daily, dailyDay, zen, entry, name } = play;
   const { completedDaily, pending, firstMovable, saveFailed, settingsFailed, coordinates } = play;
   const { puzzle, hint } = current;
+  useNewVersion(phase === 'preview' && !challenge);
   const birthday = birthdayOf(puzzle.id);
   const title =
     mode !== 'Shared' ? mode : birthday ? 'Birthday · ' + birthday.name : 'Shared puzzle';

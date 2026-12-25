@@ -1450,6 +1450,53 @@ test('cached game reopens saved progress, Daily and challenge links offline', as
   ).toBe(true);
 });
 
+test.describe('without the offline worker', () => {
+  // Its requests do not reach the test in every browser.
+  test.use({ serviceWorkers: 'block' });
+  test('a new version loads when the player comes back, but never during a game', async ({
+    page,
+  }) => {
+    let newer = false;
+    await page.route(/\/gradient-game\/$/, async (route) => {
+      const response = await route.fetch();
+      // The page itself stays, so that a second reload would show.
+      const isPage = route.request().isNavigationRequest();
+      const body = await response.text();
+      await route.fulfill({
+        response,
+        body: newer && !isPage ? body.replace(/index-[\w-]+\.js/, 'index-newer.js') : body,
+      });
+    });
+    let loads = 0;
+    page.on('load', () => loads++);
+    const comeBack = async () => {
+      const asked = page.waitForResponse((one) => one.url().endsWith('/gradient-game/'));
+      await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+      await (await asked).finished();
+      await page.waitForTimeout(300);
+    };
+    await page.goto('./');
+    await comeBack();
+    expect(loads).toBe(1);
+    newer = true;
+    await page.getByRole('button', { name: 'Start Classic' }).click();
+    await comeBack();
+    expect(loads).toBe(1);
+    await expect(page.getByRole('grid')).toBeVisible();
+    await page.getByRole('link', { name: 'Gradient Game' }).click();
+    await page.getByRole('button', { name: 'Settings', exact: true }).click();
+    await comeBack();
+    expect(loads).toBe(1);
+    await page.getByRole('button', { name: 'Close Settings' }).click();
+    await comeBack();
+    await expect.poll(() => loads).toBe(2);
+    // The game that had begun is still there, and it does not load again and again.
+    await expect(page.getByRole('button', { name: /^Continue Classic/ })).toBeVisible();
+    await comeBack();
+    expect(loads).toBe(2);
+  });
+});
+
 test('failed offline registration leaves play available', async ({ page }) => {
   await page.addInitScript(() =>
     Object.defineProperty(navigator, 'serviceWorker', {
