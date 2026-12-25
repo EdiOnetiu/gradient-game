@@ -12,12 +12,15 @@ export default function Share({
   fingerprint = false,
   favorite,
   children,
+  more,
 }: {
   game: Pick<typeof initialState, 'puzzle' | 'mode' | 'phase' | 'history' | 'hints' | 'undos'>;
   score: number | null;
   fingerprint?: boolean;
   favorite?: ReactNode;
   children?: ReactNode;
+  // Icons after the usual ones.
+  more?: ReactNode;
 }) {
   const [notice, setNotice] = useState('');
   const [manual, setManual] = useState('');
@@ -143,6 +146,7 @@ export default function Share({
           Save
         </button>
         {favorite}
+        {more}
       </div>
       <p aria-live="polite">{saved}</p>
       <Sheet

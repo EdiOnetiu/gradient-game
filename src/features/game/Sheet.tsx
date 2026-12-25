@@ -1,6 +1,25 @@
-import { useRef, type MouseEvent, type PointerEvent, type ReactNode, type RefObject } from 'react';
+import {
+  useEffect,
+  useRef,
+  type MouseEvent,
+  type PointerEvent,
+  type ReactNode,
+  type RefObject,
+} from 'react';
 import Icon from './Icon';
 import styles from './Game.module.css';
+
+// The way back inside a sheet. It has the focus when its view opens.
+export function Return({ onClick, children }: { onClick: () => void; children: string }) {
+  const button = useRef<HTMLButtonElement>(null);
+  useEffect(() => button.current?.focus(), []);
+  return (
+    <button ref={button} className={styles.back} onClick={onClick}>
+      <Icon name="back" />
+      <span>{children}</span>
+    </button>
+  );
+}
 
 // Slides up from below. Closes with X, Escape, a tap outside or by pulling its top down.
 export function Sheet({

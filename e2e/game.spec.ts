@@ -1974,3 +1974,56 @@ test('a solved gradient becomes a card, a sticker and color codes', async ({ pag
   await page.getByRole('button', { name: 'Share', exact: true }).click();
   await expect(sheet.getByRole('button', { name: 'Share result' })).toBeVisible();
 });
+
+test('two solved gradients mix into a new one', async ({ page }) => {
+  await page.goto('./');
+  async function solve() {
+    for (let i = 0; i < 20 && (await page.getByText('Hint', { exact: true }).isVisible()); i++) {
+      await page.getByText('Hint', { exact: true }).click();
+      await page
+        .getByRole('button', { name: /hinted/ })
+        .first()
+        .click();
+      await page
+        .getByRole('button', { name: /hinted/ })
+        .last()
+        .click();
+    }
+  }
+  const pieces = page.getByRole('region', { name: 'Gallery' }).getByRole('link', { name: /4×4/ });
+  const mix = page.getByRole('button', { name: 'Mix with another gradient' });
+  await page.getByRole('button', { name: 'Start Classic' }).click();
+  await solve();
+  await page.goto('./#me');
+  await pieces.first().click();
+  await expect(page.getByRole('button', { name: 'Full screen' })).toBeVisible();
+  // There is nothing to mix it with yet.
+  await expect(mix).toHaveCount(0);
+  await page.goto('./#');
+  await page
+    .getByRole('button', { name: /^(Start|Next).*(Classic|level|Level)/ })
+    .first()
+    .click();
+  await solve();
+  await page.goto('./#me');
+  await pieces.first().click();
+  const first = page.url().split('/').pop()!.split('-')[2]!;
+  await mix.click();
+  const sheet = page.getByRole('dialog', { name: 'Mix with' });
+  await expect(sheet.getByRole('listitem')).toHaveCount(1);
+  await sheet.getByRole('listitem').getByRole('button').click();
+  const back = sheet.getByRole('button', { name: 'Choose another' });
+  await expect(back).toBeFocused();
+  await back.click();
+  await expect(sheet.getByRole('listitem').getByRole('button')).toBeFocused();
+  await page.keyboard.press('Enter');
+  const link = sheet.getByRole('link', { name: 'Play it' });
+  const mixed = new URL((await link.getAttribute('href'))!, page.url()).searchParams.get('puzzle')!;
+  if (!(await sheet.getByText('Some colors were changed').isVisible())) {
+    const [a, b] = [first, mixed.split('-')[2]!].map((corners) => corners.match(/.{6}/g)!);
+    expect(b!.filter((corner, i) => corner === a![i])).toHaveLength(2);
+  }
+  await link.click();
+  await expect(page.getByRole('grid')).toBeVisible();
+  expect(page.url()).toContain(mixed);
+});
