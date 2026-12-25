@@ -170,7 +170,7 @@ function Year({ solves }: Props) {
   );
 }
 
-// To drop a tile, take it out here.
+// To drop a tile, take it out here and delete its function.
 const tiles = [Type, Doubles, BestRound, Starts, Mood, Year];
 
 export default function About({ solves }: Props) {

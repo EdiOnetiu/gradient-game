@@ -114,9 +114,8 @@ export function moodOf(solves: Solves, now: Date) {
         .filter(({ at }) => at >= month.getTime() && at < end.getTime())
         .map(({ puzzle }) => [puzzle.id, puzzle]),
     );
-    if (puzzles.size < 3) continue;
-    const colors = mix([...puzzles.values()].flatMap(({ colors }) => colors));
-    return colors && { month, colors, name: colorName(colors, 5) };
+    const colors = puzzles.size >= 3 && mix([...puzzles.values()].flatMap(({ colors }) => colors));
+    if (colors) return { month, colors, name: colorName(colors, 5) };
   }
   return null;
 }
