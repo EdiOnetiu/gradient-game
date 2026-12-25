@@ -367,7 +367,7 @@ for (const [mode, level, size] of [
     }
     expect(moves).toBeGreaterThan(0);
     await expect(page.getByRole('status')).toContainText(
-      mode === 'Zen' ? 'Solved!' : `Solved in ${moves} moves! Score: 1000/1000`,
+      mode === 'Zen' ? 'Solved!' : `Restored in ${moves} moves`,
     );
     await expect(page.getByRole('status')).toBeInViewport({ ratio: 1 });
     if (mode === 'Daily') await expect(page.getByText('21 December 2026 UTC')).toBeVisible();
@@ -419,8 +419,11 @@ for (const [mode, level, size] of [
       await expect(page.getByRole('region', { name: 'Your week' })).toContainText(
         'Monday 21 December, solved',
       );
+      // The week and the fact take the place of the Zen card.
       await page.setViewportSize({ width: 360, height: 672 });
-      await expect(page.getByRole('button', { name: 'Start Zen' })).toBeInViewport({ ratio: 1 });
+      await expect(page.getByRole('button', { name: 'Start Classic' })).toBeInViewport({
+        ratio: 1,
+      });
       await page.setViewportSize({ width: 320, height: 640 });
       await page.addStyleTag({ content: 'html {font-size: 200%}' });
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
@@ -658,7 +661,7 @@ test('a 4×6 link shows its own colors and can be solved by keyboard and downloa
     await expect(tiles.nth(to!)).toBeFocused();
     await press('Space');
   }
-  await expect(page.getByRole('status')).toContainText('Score: 333/1000');
+  await expect(page.getByRole('status')).toContainText('Score: 333 of 1000');
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   const file = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Save as PNG' }).press('Enter');
@@ -1054,7 +1057,7 @@ test('solve with patterns alone and respect the motion preference', async ({ pag
     await tiles.nth(i)[press]();
     await match[press]();
   }
-  await expect(page.getByRole('status')).toContainText('Score: 1000/1000');
+  await expect(page.getByRole('status')).toContainText('Score: 1000 of 1000');
   for (const element of [grid, page.getByRole('status')]) {
     const animation = await element.evaluate((node) => getComputedStyle(node).animationName);
     expect(animation === 'none').toBe(hasTouch);
@@ -1111,7 +1114,7 @@ for (const [size, id] of [
       const from = (await seen()).findIndex(home);
       if (from !== i) await tiles.nth(from).dragTo(tiles.nth(i));
     }
-    await expect(page.getByRole('status')).toContainText('Score: 1000/1000');
+    await expect(page.getByRole('status')).toContainText('Score: 1000 of 1000');
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   });
 
@@ -1137,7 +1140,7 @@ test('the first chapter can be played from the first level into the next chapter
   }
   await expect(page.getByText('You finished Soft Light.')).toBeVisible();
   await page.getByRole('button', { name: 'Next level' }).click();
-  await expect(page.getByText('Level 1 · ' + chapters[1]!.levels[0]!.name)).toBeVisible();
+  await expect(page.getByRole('heading', { name: chapters[1]!.levels[0]!.name })).toBeVisible();
 });
 
 test('the star of a narrow level sits on its picture', async ({ page }) => {
@@ -1204,7 +1207,7 @@ test('a birthday opens its own gradient, which keeps the date as its name', asyn
   await expect(birthday.getByLabel('Day')).toHaveValue('29');
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   await birthday.getByRole('link', { name: 'Play 29 February' }).click();
-  await expect(page.getByText('Birthday · 29 February · 5×5')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Birthday · 29 February' })).toBeVisible();
   await page.getByRole('button', { name: /^Play shared puzzle/ }).click();
   await solveLevel(page, 'Shared');
   await page.goto('./#me');
@@ -1332,7 +1335,7 @@ test('theme, pattern and motion preferences survive reload and Help returns focu
   const button = (name: string) => page.getByRole('button', { name, exact: true });
   await button('Settings').click();
   await page.getByLabel('Theme').selectOption('dark');
-  await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(33, 30, 53)');
+  await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(27, 28, 31)');
   await page.getByLabel('Reduce motion').check();
   await page.getByText('How to read a tile').click();
   const lesson = page.locator('details[open]');
@@ -1343,7 +1346,7 @@ test('theme, pattern and motion preferences survive reload and Help returns focu
   await page.keyboard.press('Space');
   await expect(patterns).toBeChecked();
   await page.reload();
-  await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(33, 30, 53)');
+  await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(27, 28, 31)');
   await expect(page.getByRole('grid').getByRole('button').first()).toHaveAccessibleName(
     /1 dot, 1 bar/,
   );

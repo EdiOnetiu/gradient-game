@@ -15,11 +15,8 @@ import { dimensions, useGame } from './useGame';
 import Victory, { Result } from './Victory';
 
 const dailyDate = new Intl.DateTimeFormat('en-GB', { dateStyle: 'long', timeZone: 'UTC' });
-const shortDate = new Intl.DateTimeFormat('en-GB', {
-  day: 'numeric',
-  month: 'long',
-  timeZone: 'UTC',
-});
+const monthName = new Intl.DateTimeFormat('en-GB', { month: 'long', timeZone: 'UTC' });
+const weekday = new Intl.DateTimeFormat('en-GB', { weekday: 'long', timeZone: 'UTC' });
 
 export default function Game({ offline }: { offline: string }) {
   const devMode = import.meta.env.DEV && new URLSearchParams(location.search).get('dev') === '1';
@@ -47,20 +44,23 @@ export default function Game({ offline }: { offline: string }) {
     (screen === 'game' && phase === 'playing' ? firstMovable : heading).current?.focus();
   }, [screen, phase, firstMovable]);
 
-  const dailyLine = daily && (
-    <p className={styles.goal}>
-      {!play.setup && (challenge ? 'Shared Daily · ' : 'Daily · ')}
-      {entry && `No. ${entry.number} · `}
-      <time dateTime={dailyDay}>
-        {play.setup
-          ? shortDate.format(Date.parse(dailyDay))
-          : dailyDate.format(Date.parse(dailyDay)) + ' UTC'}
-      </time>{' '}
-      · {dimensions(current)}
-      {name && (play.setup ? <br /> : ' · ')}
-      {name}
-    </p>
-  );
+  const size = dimensions(current);
+  const day = Date.parse(dailyDay);
+  // One strong line and what belongs to it.
+  const [top, about] = daily
+    ? [
+        challenge ? 'Shared Daily' : 'Daily',
+        <>
+          {entry && `No. ${entry.number} · `}
+          <time dateTime={dailyDay}>{dailyDate.format(day)} UTC</time> · {size}
+          {name && ' · ' + name}
+        </>,
+      ]
+    : zen
+      ? ['Zen', 'Take your time · ' + size]
+      : level
+        ? [level.name, `Level ${level.number} · ${size}`]
+        : [title, size];
   const board = play.noDaily ? (
     <p className={styles.waiting}>
       {play.date ? 'No Daily for this date. Check the date on your device.' : 'Checking the date…'}
@@ -79,6 +79,27 @@ export default function Game({ offline }: { offline: string }) {
       firstMovable={firstMovable}
       onSelect={play.select}
     />
+  );
+
+  // Today's Daily as a page of a calendar.
+  const page = play.setup && (
+    <div className={styles.today}>
+      <div>
+        <h2 id="Daily">Daily</h2>
+        {dailyDay && (
+          <>
+            <time dateTime={dailyDay}>
+              <b>{new Date(day).getUTCDate()}</b> {monthName.format(day)}
+            </time>
+            <p>
+              {weekday.format(day)} · {size}
+            </p>
+          </>
+        )}
+        {name && <p className={styles.known}>{name}</p>}
+      </div>
+      {board}
+    </div>
   );
 
   const alert = (saveFailed || settingsFailed) && (
@@ -119,32 +140,17 @@ export default function Game({ offline }: { offline: string }) {
         <Intro play={play} />
       ) : (
         <>
-          {challenge && !daily && (
-            <p className={styles.goal}>
-              {title} · {dimensions(current)}
-            </p>
+          {!play.setup && phase !== 'won' && (
+            <div className={styles.head}>
+              <div className={styles.goal}>
+                <h2>{top}</h2>
+                <p>{about}</p>
+              </div>
+              {!zen && phase === 'playing' && <Counts play={play} />}
+            </div>
           )}
           {phase === 'preview' && <Challenge play={play} />}
-          {play.setup ? (
-            <Start play={play}>
-              {dailyLine}
-              {board}
-            </Start>
-          ) : (
-            dailyLine ||
-            (!challenge && (
-              <p className={styles.goal}>
-                {zen
-                  ? 'Zen · Take your time'
-                  : level
-                    ? `Level ${level.number} · ${level.name}`
-                    : title}{' '}
-                · {dimensions(current)}
-              </p>
-            ))
-          )}
-          {!zen && phase === 'playing' && <Counts play={play} />}
-
+          {play.setup ? <Start play={play}>{page}</Start> : null}
           {!play.setup && (
             <div inert={pending !== null} className={styles.layout}>
               {board}
@@ -167,7 +173,14 @@ export default function Game({ offline }: { offline: string }) {
               phase === 'won' ? styles.victory : hint ? styles.description : styles.spoken // The board shows it.
             }
           >
-            {phase === 'won' ? <Result play={play} /> : play.message}
+            {phase === 'won' ? (
+              <Result
+                play={play}
+                about={zen && !birthday ? size : level || daily ? about : top + ' · ' + size}
+              />
+            ) : (
+              play.message
+            )}
             {hint && ` Swap ${coordinates(hint[0])} with ${coordinates(hint[1])}. `}
             {hint && reasonFor(puzzle, current.board, hint)}
           </p>

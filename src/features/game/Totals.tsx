@@ -1,13 +1,59 @@
-import { useMemo } from 'react';
+import { useMemo, type CSSProperties, type ReactNode } from 'react';
 import styles from './Game.module.css';
+import Icon from './Icon';
 import type { records } from './progress';
 import { statsOf } from './stats';
+import { Mini } from './Thumb';
 
 const whole = new Intl.NumberFormat('en-GB', { maximumFractionDigits: 0 });
 const percent = new Intl.NumberFormat('en-GB', { style: 'percent' });
-const days = (count: number) => count + (count === 1 ? ' day' : ' days');
+const monthName = new Intl.DateTimeFormat('en-GB', { month: 'long' });
 
-// The main numbers and the score bars. In full also the rest.
+// A small picture, a large number and what it counts.
+function Tile({
+  picture,
+  number,
+  children,
+}: {
+  picture: ReactNode;
+  number: ReactNode;
+  children: ReactNode;
+}) {
+  return (
+    <li>
+      <span className={styles.drawing} aria-hidden="true">
+        {picture}
+      </span>
+      <b>{number}</b> {children}
+    </li>
+  );
+}
+
+const Chain = ({ days }: { days: number }) => (
+  <span className={styles.chain}>
+    {Array.from({ length: Math.min(days, 7) }, (_, i) => (
+      <i key={i} />
+    ))}
+  </span>
+);
+
+function Bars({ rows }: { rows: { label: string; count: number }[] }) {
+  const most = Math.max(1, ...rows.map(({ count }) => count));
+  return rows.map(({ label, count }) => (
+    <li key={label}>
+      <span>{label}</span>
+      <span className={styles.score} aria-hidden="true">
+        <span style={{ width: (100 * count) / most + '%' }} />
+      </span>
+      <span>
+        <span className={styles.spoken}>: </span>
+        {count}
+      </span>
+    </li>
+  ));
+}
+
+// A wall of tiles. On Me the first four, in full all of them.
 export default function Stats({
   summary,
   full,
@@ -15,8 +61,8 @@ export default function Stats({
   summary: ReturnType<typeof records>;
   full: boolean;
 }) {
-  const { solves, streak, longest } = summary;
-  const stats = useMemo(() => statsOf(solves), [solves]);
+  const { solves, streak, longest, today } = summary;
+  const stats = useMemo(() => statsOf(solves, new Date()), [solves]);
   const { solved, scored, scores, perfect, average, withoutHints, favorite, tiles } = stats;
   if (!solved)
     return (
@@ -29,63 +75,145 @@ export default function Stats({
         <p className={styles.empty}>Your numbers begin with your first solve</p>
       </section>
     );
-  const most = Math.max(...scores.map(({ count }) => count));
-  const rest = [
-    ['Current streak', days(streak)],
-    ['Longest streak', days(longest)],
-    ['Solved without hints', withoutHints === null ? null : percent.format(withoutHints)],
-    ['Favorite size', favorite],
-    ['Tiles brought home', whole.format(tiles)],
-  ].filter(([, value]) => value);
-  return (
-    <section aria-label="Stats" className={styles.stats}>
-      {!full && (
+  const board = (size: string, colors?: typeof stats.largest.colors) => {
+    const [width = 4, height = 4] = size.split('×').map(Number);
+    return <Mini width={width} height={height} colors={colors} />;
+  };
+  const gradients = (
+    <Tile
+      picture={
+        <span className={styles.dots}>
+          {stats.latest.map((color, i) => (
+            <i key={i} style={{ background: 'rgb(' + color.join(',') + ')' }} />
+          ))}
+        </span>
+      }
+      number={whole.format(solved)}
+    >
+      {solved === 1 ? 'gradient' : 'gradients'} solved
+    </Tile>
+  );
+  const current = (
+    <Tile picture={<Chain days={streak} />} number={streak}>
+      {streak === 1 ? 'day' : 'days'} in a row now
+    </Tile>
+  );
+  const flawless = (
+    <Tile
+      picture={
+        <span className={styles.columns}>
+          {stats.recent.map((score, i) => (
+            <i
+              key={i}
+              data-perfect={score === 1000}
+              style={{ height: Math.max(8, score / 10) + '%' }}
+            />
+          ))}
+        </span>
+      }
+      number={whole.format(perfect)}
+    >
+      perfect
+    </Tile>
+  );
+  const eyes = withoutHints !== null && (
+    <Tile
+      picture={<span className={styles.ring} style={{ '--far': withoutHints } as CSSProperties} />}
+      number={percent.format(withoutHints)}
+    >
+      solved without hints
+    </Tile>
+  );
+  if (!full)
+    return (
+      <section aria-label="Stats" className={styles.stats}>
         <div className={styles.part}>
           <h3>Stats</h3>
           <a href="#me/stats">
             More<span className={styles.spoken}> stats</span>
           </a>
         </div>
-      )}
-      <p className={styles.total}>
-        <b>{whole.format(solved)}</b> {solved === 1 ? 'gradient' : 'gradients'} solved
-      </p>
+        <ul className={styles.wall}>
+          {gradients}
+          {current}
+          {scored > 0 && flawless}
+          {eyes}
+        </ul>
+      </section>
+    );
+  const [now, before] = stats.months;
+  const at = new Date(today + 'T12:00');
+  return (
+    <section aria-label="Stats" className={styles.stats}>
+      <h3>What you have done</h3>
+      <ul className={styles.wall}>
+        {gradients}
+        <Tile picture={<Icon name="home" />} number={whole.format(tiles)}>
+          {tiles === 1 ? 'tile' : 'tiles'} brought home
+        </Tile>
+        <Tile picture={board(stats.largest.size, stats.largest.colors)} number={stats.largest.size}>
+          largest board
+        </Tile>
+        <Tile picture={board(favorite!)} number={favorite}>
+          favorite size
+        </Tile>
+        <Tile
+          picture={
+            <span className={styles.palette}>
+              {stats.families.map(({ family, count, color }) => (
+                <i
+                  key={family}
+                  style={{ flexGrow: count, background: 'rgb(' + color.join(',') + ')' }}
+                />
+              ))}
+            </span>
+          }
+          number={stats.families[0]?.family ?? 'Gray'}
+        >
+          most solved color
+        </Tile>
+        <Tile picture={<Icon name="calendar" />} number={whole.format(stats.days)}>
+          {stats.days === 1 ? 'day' : 'days'} played
+        </Tile>
+      </ul>
+      <h3>Days in a row</h3>
+      <ul className={styles.wall}>
+        {current}
+        <Tile picture={<Chain days={longest} />} number={longest}>
+          {longest === 1 ? 'day' : 'days'}, your longest
+        </Tile>
+      </ul>
       {average !== null && (
         <>
-          <div className={styles.pair}>
-            <p>
-              <b>{whole.format(perfect)}</b> perfect
-            </p>
+          <h3>Your scores</h3>
+          <ul className={styles.wall}>
+            {flawless}
+            {eyes}
+          </ul>
+          <div className={styles.wide}>
             <p>
               <b>{Math.round(average)}</b> average score
             </p>
+            <ul aria-label={'Scores of ' + scored + (scored === 1 ? ' solve' : ' solves')}>
+              <Bars rows={scores} />
+            </ul>
           </div>
-          <ul aria-label={'Scores of ' + scored + (scored === 1 ? ' solve' : ' solves')}>
-            {scores.map(({ label, count }) => (
-              <li key={label}>
-                <span>{label}</span>
-                <span className={styles.score} aria-hidden="true">
-                  <span style={{ width: (100 * count) / most + '%' }} />
-                </span>
-                <span>
-                  <span className={styles.spoken}>: </span>
-                  {count}
-                </span>
-              </li>
-            ))}
-          </ul>
         </>
       )}
-      {full && (
-        <dl>
-          {rest.map(([name, value]) => (
-            <div key={name}>
-              <dt>{name}</dt>
-              <dd>{value}</dd>
-            </div>
-          ))}
-        </dl>
-      )}
+      <h3>This month and the last</h3>
+      <div className={styles.wide}>
+        <ul aria-label="Gradients solved">
+          <Bars
+            rows={[
+              { label: monthName.format(at), count: now },
+              {
+                label: monthName.format(new Date(at.getFullYear(), at.getMonth() - 1, 1)),
+                count: before,
+              },
+            ]}
+          />
+        </ul>
+      </div>
     </section>
   );
 }

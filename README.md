@@ -149,8 +149,8 @@ the same opening. **New gradient** in Zen starts another one
 of the same size. **Shuffle** mixes a shared puzzle again. Every mode except Zen shows a score breakdown. Zen leaves the
 artwork unscored.
 
-**Settings** has five groups: You, Look, Help with colors, Your progress and On this
-device. The theme is System, Light or Dark. Your choices stay in this browser. Tiles glide for
+**Settings** has three lists: How it looks, The board and Your progress.
+The theme is System, Light or Dark. Your choices stay in this browser. Tiles glide for
 300 ms after a swap or Undo. You can make your next move immediately.
 Reduced motion in Settings or your operating system turns off the glide,
 panel and win animations.

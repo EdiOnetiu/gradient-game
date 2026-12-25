@@ -35,6 +35,29 @@ export function Thumb({
   );
 }
 
+// A small drawing of a board. Without colors only its shape.
+export function Mini({
+  width,
+  height,
+  colors,
+}: Pick<Puzzle, 'width' | 'height'> & { colors?: Puzzle['colors'] | undefined }) {
+  return (
+    <svg className={styles.mini} viewBox={`0 0 ${width} ${height}`} aria-hidden="true">
+      {Array.from({ length: width * height }, (_, i) => (
+        <rect
+          key={i}
+          x={(i % width) + 0.07}
+          y={Math.floor(i / width) + 0.07}
+          width="0.86"
+          height="0.86"
+          rx="0.16"
+          fill={colors ? 'rgb(' + colors[i]!.join(',') + ')' : 'currentColor'}
+        />
+      ))}
+    </svg>
+  );
+}
+
 // A Thumb in a square place. Its box is the drawn picture, so children sit on that.
 export function Framed({
   children,

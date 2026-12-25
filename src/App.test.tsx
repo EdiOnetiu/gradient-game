@@ -219,9 +219,9 @@ test('solving announces the final count, records each victory once and stays ins
   for (let attempt = 0; attempt < 2; attempt++) {
     const moves = solve(tiles, target);
     expect(screen.getByRole('status')).toBe(status);
-    expect(status).toHaveTextContent(`Solved in ${moves} moves!`);
-    expect(status).toHaveTextContent('Score: 1000/1000');
-    expect(screen.getAllByText(/Solved in/)).toHaveLength(1);
+    expect(status).toHaveTextContent(`Restored in ${moves} moves`);
+    expect(status).toHaveTextContent('Score: 1000 of 1000');
+    expect(screen.getAllByText(/Restored in/)).toHaveLength(1);
     fireEvent.click(screen.getByRole('switch', { name: 'Show tile patterns', hidden: true }));
     expect(solves()).toHaveLength(attempt + 1);
     expect(solves()[attempt].patterns).toBe(attempt === 1);
@@ -362,7 +362,7 @@ test('the Me screen keeps the game and moves the focus, with Back and the title'
   await user.click(screen.getByRole('link', { name: 'Me' }));
   await screen.findByRole('heading', { name: 'Me' });
   await user.click(screen.getByRole('link', { name: 'Gradient Game' }));
-  expect(await screen.findByText(/^Solved in/)).toBeInTheDocument();
+  expect(await screen.findByText(/^Restored in/)).toBeInTheDocument();
   expect(screen.getByRole('heading', { name: 'Gradient Game' })).toHaveFocus();
   expect(solves()).toHaveLength(1);
 });
@@ -489,7 +489,7 @@ test('Classic offers a suggested swap and charges two moves for it', () => {
     expect(screen.getByText('Hint')).toBeDisabled();
     const moves = solve(tiles, target);
     expect(screen.getByRole('status')).toHaveTextContent(
-      'Score: ' + Math.round((1000 * moves) / (moves + 2)) + '/1000',
+      'Score: ' + Math.round((1000 * moves) / (moves + 2)) + ' of 1000',
     );
   } finally {
     random.mockRestore();
@@ -514,10 +514,10 @@ test('Zen leaves counters out of actions and victory', () => {
   click('Undo');
   expect(screen.getByRole('status')).toHaveTextContent(/^Undone\.$/);
   solve(tiles, target);
-  expect(screen.getByRole('status')).toHaveTextContent(/^Solved!$/);
+  expect(screen.getByRole('status')).toHaveTextContent(/^Solved! .*4×4$/);
   click('New gradient');
   expect(tiles.map((t) => t.style.backgroundColor)).not.toEqual(opening);
-  expect(screen.getByText(/Zen · Take your time/)).toBeVisible();
+  expect(screen.getByText(/^Take your time/)).toBeVisible();
   expect(text()).not.toMatch(/\d+ moves?|total moves|score|minimum|points/i);
 });
 
@@ -530,13 +530,13 @@ test('Daily preview rolls over at midnight UTC without a reload', () => {
     solve(tiles, target);
     fireEvent.click(find('Back to start'));
     expect(screen.getByText('Completed today')).toBeVisible();
-    expect(screen.getByText('31 December')).toHaveAttribute('datetime', '2026-12-31');
+    expect(screen.getByText('December')).toHaveAttribute('datetime', '2026-12-31');
     act(() => {
       vi.advanceTimersByTime(1000);
     });
     expect(screen.queryByText('Completed today')).toBeNull();
     expect(find('Start Daily')).toBeVisible();
-    expect(screen.getByText('1 January')).toHaveAttribute('datetime', '2027-01-01');
+    expect(screen.getByText('January')).toHaveAttribute('datetime', '2027-01-01');
   } finally {
     vi.useRealTimers();
   }
@@ -557,7 +557,7 @@ test('Daily starts by UTC date and keeps its date through a midnight restart', (
     expect(colors()).toEqual(opening);
     expect(screen.getByText('31 December 2026 UTC')).toBeVisible();
     solve(tiles, target);
-    expect(screen.getByRole('status')).toHaveTextContent('Score: 1000/1000');
+    expect(screen.getByRole('status')).toHaveTextContent('Score: 1000 of 1000');
     click('Back to start');
     click('Start Daily');
     expect(colors()).not.toEqual(opening);
@@ -592,14 +592,15 @@ test('the name of a Daily appears only once it is solved', () => {
     const click = (label: string) => fireEvent.click(find(label));
     const everything = () => document.title + document.documentElement.outerHTML;
     const number = (Date.parse('2026-12-19') - Date.parse('2024-01-01')) / 86_400_000 + 1;
-    expect(screen.getByText(new RegExp(`^No. ${number} · `))).toBeVisible();
+    expect(screen.getByText('19')).toBeVisible();
     expect(everything()).not.toContain('Made-up');
     const { tiles, target } = begin('Daily');
+    expect(screen.getByText(new RegExp(`^No. ${number} · `))).toBeVisible();
     fireEvent.click(tiles[1]!);
     fireEvent.click(tiles[2]!);
     expect(everything()).not.toContain('Made-up');
     solve(tiles, target);
-    expect(screen.getByRole('status')).toHaveTextContent(/This gradient is called Made-up \d\./);
+    expect(screen.getByRole('status')).toHaveTextContent(/^Made-up \dNo\. /);
     expect(screen.getByText('Made-up fact.')).toBeVisible();
     const names: string[] = [];
     vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({
@@ -626,7 +627,7 @@ test('the name of a Daily appears only once it is solved', () => {
     gallery.unmount();
     history.replaceState(null, '', '/');
     render(<App />);
-    expect(screen.getByText(/^No\..*Made-up \d$/)).toBeVisible();
+    expect(screen.getByText(/^Made-up \d$/)).toBeVisible();
     expect(screen.getByText('Made-up fact.')).toBeVisible();
   } finally {
     vi.restoreAllMocks();
@@ -826,8 +827,10 @@ test('Me shows the main numbers and the stats page all of them', () => {
     recordDaily('2026-12-23');
     leave = show('#me');
     const stats = () => screen.getByRole('region', { name: 'Stats' });
-    expect(stats()).toHaveTextContent('2 gradients solved2 perfect1000 average score');
-    expect(stats()).not.toHaveTextContent('Favorite size');
+    expect(stats()).toHaveTextContent(
+      '2 gradients solved2 days in a row now2 perfect100% solved without hints',
+    );
+    expect(stats()).not.toHaveTextContent('favorite size');
     expect(within(stats()).getByRole('link', { name: /^More ?stats$/ })).toHaveAttribute(
       'href',
       '#me/stats',
@@ -836,8 +839,11 @@ test('Me shows the main numbers and the stats page all of them', () => {
     show('#me/stats');
     const bars = within(stats()).getByRole('list', { name: 'Scores of 2 solves' });
     expect(within(bars).getAllByRole('listitem')[0]).toHaveTextContent('1000: 2');
-    expect(stats()).toHaveTextContent('Current streak2 days');
-    expect(stats()).toHaveTextContent('Solved without hints100%');
+    expect(stats()).toHaveTextContent('2 days, your longest');
+    expect(stats()).toHaveTextContent('1000 average score');
+    expect(within(stats()).getByRole('list', { name: 'Gradients solved' })).toHaveTextContent(
+      /^December: 2November: 0$/,
+    );
   } finally {
     history.replaceState(null, '', '/');
     vi.useRealTimers();
@@ -1171,7 +1177,7 @@ test('Daily remains playable when browser storage is blocked', () => {
     expect(screen.getByText('Total moves: 1')).toBeVisible();
     fireEvent.click(screen.getByText('Undo'));
     solve(boardTiles(), target);
-    expect(screen.getByRole('status')).toHaveTextContent('Solved in');
+    expect(screen.getByRole('status')).toHaveTextContent('Restored in');
     expect(screen.queryByText('Daily best')).toBeNull();
     fireEvent.click(find('Play again'));
     expect(screen.queryByRole('dialog')).toBeNull();
@@ -1216,7 +1222,7 @@ test('the profile is optional, keeps a short name and takes its picture from a s
   fireEvent.click(find('Back to start'));
   const { at } = solves()[0]!;
   go('#me');
-  const month = new Date(at).toLocaleString('en-GB', { month: 'long' });
+  const month = new Date(at).toLocaleString('en-GB', { day: 'numeric', month: 'long' });
   expect(screen.getByText('Playing since ' + month)).toBeVisible();
   fireEvent.click(find('Edit profile'));
   const input = screen.getByLabelText('Nickname');
@@ -1378,7 +1384,7 @@ test('levels open one after another, and only when played in Classic', async () 
     expect(screen.getAllByText(/, locked\. Solve level \d+ to open it\./)).toHaveLength(11);
     fireEvent.click(tile(first!.name + ', level 1, next'));
     await waitFor(() => expect(boardTiles()[1]).toHaveFocus());
-    expect(screen.getByText(/Level 1 · /)).toHaveTextContent(first!.name);
+    expect(screen.getByText(/^Level 1 · /).previousSibling).toHaveTextContent(first!.name);
     fireEvent.click(boardTiles()[1]!);
     fireEvent.click(boardTiles()[2]!);
     // The game under way goes on.

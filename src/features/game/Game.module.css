@@ -1,12 +1,12 @@
 :root {
   color-scheme: light dark;
-  --paper: light-dark(#fff, #211e35);
-  --ink: light-dark(#222432, #faf9ff);
-  --muted: light-dark(#545c6c, #c6c3d6);
-  --panel: light-dark(#f1f3f6, #312e47);
-  --edge: light-dark(#767b87, #9894ad);
-  --accent: light-dark(#272636, #eeedf5);
-  --on-accent: light-dark(white, #272636);
+  --paper: light-dark(#fff, #1b1c1f);
+  --ink: light-dark(#222432, #f7f7f8);
+  --muted: light-dark(#545c6c, #c4c6cc);
+  --panel: light-dark(#f1f3f6, #292a2f);
+  --edge: light-dark(#767b87, #93959d);
+  --accent: light-dark(#272636, #eeeef1);
+  --on-accent: light-dark(white, #222327);
 }
 
 body {
@@ -18,8 +18,9 @@ body {
   container-type: inline-size;
   /* Six 44px targets plus five 4px gaps on Hard. */
   --board: clamp(284px, 100svh - 19.5rem, 36rem);
-  /* The room between the parts of a screen. A low window has less to give. */
-  --gap: clamp(12px, 2.4svh, 24px);
+  /* The room between groups and inside one. A low window has less to give. */
+  --gap: clamp(14px, 2.9svh, 26px);
+  --near: clamp(8px, 1.2svh, 11px);
   max-width: var(--board);
   margin: auto;
   padding: clamp(8px, 1.6svh, 24px) 12px max(16px, env(safe-area-inset-bottom));
@@ -69,19 +70,31 @@ body {
   inset: -12px 0;
 }
 
+/* The strong line of a game and what belongs to it, then the counters. */
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin-bottom: var(--gap);
+}
 .goal {
-  margin: 0 auto var(--gap);
-  color: var(--muted);
+  flex: 1 1 9rem;
+  text-align: start;
   text-wrap: balance;
 }
-.goal:has(+ .count) {
-  margin-bottom: 4px;
+.goal > * {
+  margin: 0;
 }
-
-.goal time {
-  color: var(--ink);
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
+.goal h2,
+:is(.page, .chapters, .profile) h2 {
+  font:
+    600 1.75rem / 1.2 'Space Grotesk',
+    sans-serif;
+}
+.goal p {
+  color: var(--muted);
 }
 
 .layout {
@@ -109,7 +122,7 @@ body {
 
 .cards {
   display: grid;
-  gap: clamp(8px, 1.5svh, 16px);
+  gap: clamp(10px, 2svh, 20px);
 }
 .cards section {
   min-width: 0;
@@ -123,12 +136,6 @@ body {
 .cards .difficulty {
   margin: 0;
 }
-.cards .goal {
-  margin: 0 auto 8px;
-}
-.cards .goal time {
-  white-space: nowrap;
-}
 .row .difficulty {
   grid-column: 1 / -1;
   grid-template-columns: repeat(6, minmax(0, 1fr));
@@ -141,9 +148,20 @@ body {
   flex-direction: column;
   align-items: center;
   justify-content: center;
+  gap: 4px;
   min-height: 48px;
   font-size: 0.9375rem;
   white-space: pre;
+}
+.row .difficulty label > span {
+  padding-block: 8px 4px;
+}
+.row .difficulty span span {
+  min-height: 0;
+  gap: 0;
+}
+.row .difficulty svg {
+  height: 26px;
 }
 /* On a phone six sizes need two lines. */
 @container (max-width: 26rem) {
@@ -154,20 +172,51 @@ body {
 .daily {
   background: var(--panel);
   border-radius: 16px;
-  padding: clamp(12px, 1.8svh, 16px);
+  padding: clamp(14px, 2.2svh, 20px);
+}
+/* A page of a calendar beside the board. */
+.today {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+  align-items: center;
+  gap: 16px;
+  text-align: start;
+}
+.today p {
+  margin: 0;
+  color: var(--muted);
+}
+.today time {
+  display: block;
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+.today b {
+  display: block;
+  font:
+    600 clamp(3.5rem, 22cqi, 6.5rem) / 0.95 'Space Grotesk',
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+.today .known {
+  margin-top: 4px;
+  color: var(--ink);
+  font-weight: 600;
 }
 /* On a low window the board makes room, so that the other cards stay in view. */
-.daily > :is(.waiting, [role='grid']) {
+.today > :is(.waiting, [role='grid']) {
   width: 100%;
-  max-width: clamp(11rem, 100svh - 34rem, 68%);
-  margin-inline: auto;
+  max-width: clamp(8.5rem, 100svh - 34rem, 100%);
+  margin-inline: auto 0;
 }
-/* Sundays and a solved Daily say more, so the board makes room for Classic and Zen. */
-.daily:has([data-hidden]) > [role='grid'] {
-  max-width: 56%;
+.today .lock {
+  width: 14px;
+  height: 14px;
 }
-.daily > [data-solved='true'] {
-  max-width: clamp(5rem, 100svh - 37rem, 38%);
+@container (max-width: 17rem) {
+  .today {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 .daily > .controls {
   grid-auto-rows: auto;
@@ -192,7 +241,7 @@ body {
   gap: 12px;
   background: var(--panel);
   border-radius: 16px;
-  padding: clamp(8px, 1.5svh, 12px) clamp(12px, 1.8svh, 16px);
+  padding: clamp(10px, 1.8svh, 18px) clamp(14px, 2.2svh, 20px);
   text-align: left;
 }
 .row {
@@ -245,8 +294,72 @@ body {
 .cards .start:has(.snapshot) {
   min-height: 48px;
 }
-.daily > .waiting {
+.today > .waiting {
   background: var(--paper);
+}
+.journey {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: var(--near);
+}
+.squares {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: clamp(3px, 1.3cqi, 8px);
+  forced-color-adjust: none;
+}
+.squares span {
+  aspect-ratio: 1;
+  border-radius: 22%;
+  background: color-mix(in srgb, var(--edge) 36%, transparent);
+}
+/* The level to play. */
+.squares [data-next] {
+  background: none;
+  outline: 2px solid var(--ink);
+  outline-offset: -2px;
+}
+.journey > p {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 12px;
+}
+.journey b {
+  color: var(--ink);
+}
+.more {
+  display: inline-flex;
+  align-items: center;
+  color: var(--ink);
+  font-weight: 600;
+}
+.path {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+.path > :first-child {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 4px;
+  margin-bottom: 4px;
+}
+.path .score {
+  height: 6px;
+}
+/* A low window keeps the squares and the level. */
+@media (max-height: 720px) {
+  .path,
+  .cards .completion br {
+    display: none;
+  }
+}
+.mini {
+  display: block;
+  height: 26px;
+  max-width: 100%;
+  color: color-mix(in srgb, var(--edge) 70%, transparent);
 }
 .waiting {
   display: grid;
@@ -319,7 +432,7 @@ body {
   /* As wide as the board, but never too narrow to read on a low window. */
   width: min(100%, max(28rem, var(--board)));
   margin: auto auto 0;
-  box-shadow: 0 -4px 18px #100e2224;
+  box-shadow: 0 -4px 18px #0002;
   border-radius: 24px 24px 0 0;
   padding-bottom: max(24px, env(safe-area-inset-bottom));
 }
@@ -333,7 +446,7 @@ body {
 }
 .sheet::backdrop,
 .confirm::backdrop {
-  background: #100e226b;
+  background: #0008;
 }
 .sheet h2 {
   font:
@@ -354,18 +467,78 @@ body {
   border-radius: 14px;
   padding: 4px 16px;
 }
-.group > div > a {
+.group > div > a,
+.rows button {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  min-height: 48px;
+  gap: 12px;
+  width: 100%;
+  min-height: 52px;
   color: inherit;
+  text-align: start;
   text-decoration: none;
+}
+.rows button {
+  padding: 8px 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  cursor: pointer;
+}
+.rows button:hover {
+  text-decoration: underline;
+}
+.rows button:focus-visible {
+  outline: 3px solid var(--accent);
+}
+/* The icon and the name on the left, what belongs to them on the right. */
+.group svg {
+  flex: none;
+}
+.group > div > a > :last-child,
+.group label > :last-child {
+  margin-inline-start: auto;
+}
+.sheet .group summary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  box-sizing: border-box;
+  min-height: 52px;
+  font-weight: 400;
+  list-style: none;
+}
+.group summary::-webkit-details-marker {
+  display: none;
+}
+.group summary::after {
+  content: '';
+  flex: none;
+  width: 8px;
+  height: 8px;
+  margin-inline: auto 5px;
+  border: solid currentcolor;
+  border-width: 0 2px 2px 0;
+  rotate: 45deg;
+  translate: 0 -2px;
+}
+.group [open] > summary::after {
+  rotate: 225deg;
+  translate: 0 2px;
+}
+.group details > div {
+  padding-bottom: 12px;
+}
+/* A thin line between rows. */
+.group :is(a, label, details, .rows button) + :is(label, details, button),
+.group * + details,
+.group label + p + details {
+  border-top: 1px solid color-mix(in srgb, var(--edge) 32%, transparent);
 }
 .group > div > a:hover {
   text-decoration: underline;
 }
-.sheet .group :is(select, [role='switch']:not(:checked)) {
+.sheet .group [role='switch']:not(:checked) {
   background: var(--paper);
 }
 .group .controls {
@@ -386,15 +559,13 @@ body {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  min-height: 48px;
+  min-height: 52px;
   cursor: pointer;
 }
 /* With large text the menu moves below its name, so that no word breaks. */
 .sheet label:has(select) {
   flex-wrap: wrap;
-}
-.sheet label + label {
-  border-top: 1px solid color-mix(in srgb, var(--edge) 32%, transparent);
+  justify-content: start;
 }
 .lesson {
   display: flex;
@@ -413,7 +584,7 @@ body {
   place-items: center;
   aspect-ratio: 1;
   border-radius: 4px;
-  background: var(--panel);
+  background: var(--paper);
 }
 .lesson span:has(svg) {
   background: var(--accent);
@@ -510,14 +681,20 @@ body {
   }
 }
 .sheet :is(select, input[type='text']) {
+  box-sizing: border-box;
   min-width: 0;
-  font: inherit;
-  background: var(--panel);
-  color: var(--ink);
-  border: 0;
-  padding: 10px;
-  min-height: 44px;
+  height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--edge);
   border-radius: 10px;
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+}
+.sheet input[type='text'] {
+  /* The name keeps its room. */
+  flex: 1 100 8em;
+  max-width: 16em;
 }
 .sheet p,
 .finish p {
@@ -529,9 +706,6 @@ body {
   padding-block: 12px;
   cursor: pointer;
   font-weight: 600;
-}
-.sheet details {
-  border-top: 1px solid color-mix(in srgb, var(--edge) 32%, transparent);
 }
 .sheet dl {
   display: grid;
@@ -593,8 +767,7 @@ body {
   outline: none;
 }
 
-.description,
-.count {
+.description {
   margin: var(--gap) auto;
   color: var(--muted);
   max-width: 56ch;
@@ -603,13 +776,24 @@ body {
 
 .count {
   display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 0 16px;
-  font-size: 1.125rem;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--muted);
+  font-size: 0.875rem;
+  line-height: 1.2;
+}
+.count li {
+  min-width: 2.6em;
+}
+.count b {
+  display: block;
   color: var(--ink);
+  font:
+    600 1.75rem / 1.1 'Space Grotesk',
+    sans-serif;
+  font-variant-numeric: tabular-nums;
 }
 
 .container [role='status'] {
@@ -700,6 +884,22 @@ body {
   font:
     600 1.55rem 'Space Grotesk',
     sans-serif;
+}
+/* One smooth bar with its number beside it. */
+.meter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px 12px;
+  width: min(100%, 24rem);
+  margin-top: 8px;
+}
+.meter .score {
+  flex: 1 1 6rem;
+}
+.meter b {
+  font-size: 1.5rem;
 }
 .completion {
   margin: 0 auto 8px;
@@ -936,7 +1136,6 @@ body {
   .title {
     width: 100%;
   }
-  .count,
   .difficulty,
   [data-phase='playing'] .panel > .controls {
     grid-template-columns: minmax(0, 1fr);
@@ -1074,26 +1273,111 @@ body {
 }
 .stats b {
   display: block;
-  font-size: 1.75rem;
-  line-height: 1.2;
+  font:
+    600 1.75rem / 1.2 'Space Grotesk',
+    sans-serif;
+  color: var(--ink);
 }
-.stats .total b {
-  font-size: 3rem;
+.stats h3 {
+  margin: var(--gap) 0 8px;
+  text-align: start;
 }
-.stats > :not(:first-child) {
-  margin-top: 16px;
+.stats > h3:first-child,
+.stats .part h3 {
+  margin-top: 0;
 }
-.pair {
+.wall {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8em), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(max(8em, 50% - 6px), 1fr));
   gap: 12px;
 }
-.pair p {
-  padding: 12px 8px;
+.wall li,
+.wide {
+  box-sizing: border-box;
+  padding: 16px;
   border-radius: 16px;
   background: var(--panel);
+  color: var(--muted);
+  list-style: none;
+  text-align: start;
 }
-.stats li {
+.wall + .wide {
+  margin-top: 12px;
+}
+.wide p {
+  margin-bottom: 12px;
+}
+.drawing {
+  display: flex;
+  align-items: center;
+  height: 52px;
+  margin-bottom: 8px;
+  color: var(--ink);
+  forced-color-adjust: none;
+}
+.drawing > svg {
+  width: 40px;
+  height: 40px;
+  stroke-width: 1.5;
+}
+.drawing .mini {
+  width: auto;
+  height: 52px;
+}
+.dots {
+  display: grid;
+  grid-template: repeat(3, 14px) / repeat(8, 14px);
+  gap: 4px;
+}
+.dots i {
+  border-radius: 4px;
+}
+.chain {
+  display: flex;
+  min-height: 22px;
+}
+.chain i {
+  box-sizing: border-box;
+  width: 26px;
+  height: 18px;
+  border: 3px solid currentcolor;
+  border-radius: 9px;
+}
+.chain i + i {
+  margin-left: -8px;
+}
+.columns {
+  display: flex;
+  align-items: end;
+  gap: 4px;
+  height: 100%;
+}
+.columns i {
+  width: 9px;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--edge) 55%, transparent);
+}
+.columns [data-perfect='true'] {
+  background: var(--accent);
+}
+.ring {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: conic-gradient(
+    var(--accent) calc(100% * var(--far)),
+    color-mix(in srgb, var(--edge) 36%, transparent) 0
+  );
+  mask: radial-gradient(closest-side, #0000 66%, #000 68%);
+}
+.palette {
+  display: flex;
+  width: 100%;
+  height: 28px;
+  border-radius: 8px;
+  overflow: hidden;
+}
+.wide li {
   display: grid;
   grid-template-columns: 5em minmax(0, 1fr) minmax(2em, auto);
   align-items: center;
@@ -1102,13 +1386,15 @@ body {
   list-style: none;
   text-align: start;
 }
-.stats li > :last-child {
+.wide li > :last-child {
   text-align: end;
 }
 .score {
+  display: block;
   height: 12px;
   border-radius: 6px;
-  background: var(--panel);
+  background: color-mix(in srgb, var(--edge) 36%, transparent);
+  overflow: hidden;
 }
 .score span {
   display: block;
@@ -1116,20 +1402,6 @@ body {
   border-radius: 6px;
   background: var(--accent);
   forced-color-adjust: none;
-}
-.stats dl > div {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  padding-block: 10px;
-  border-top: 1px solid var(--edge);
-}
-.stats dt {
-  text-align: start;
-}
-.stats dd {
-  white-space: nowrap;
-  font-weight: 600;
 }
 .badges {
   display: grid;
@@ -1167,6 +1439,33 @@ body {
   max-width: 5.6em;
   aspect-ratio: 1;
   border-radius: 12px;
+}
+.medal {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+}
+/* White on the blend stays clear because the blend gets a little darker. */
+.medal .picture::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: #0004;
+}
+.medal .picture {
+  position: relative;
+}
+.medal svg {
+  position: absolute;
+  width: 46%;
+  max-width: 2.6em;
+  fill: none;
+  stroke: white;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  forced-color-adjust: none;
 }
 .unearned {
   display: grid;
@@ -1221,13 +1520,6 @@ body {
   width: 18px;
   height: 18px;
 }
-/* On Me the headings line up with the other parts. */
-.calendar:not(:has(.part > a)),
-.calendar table,
-.stats > :not(.part) {
-  max-width: 26rem;
-  margin-inline: auto;
-}
 .calendar button {
   width: 44px;
   height: 44px;
@@ -1248,9 +1540,11 @@ body {
   /* Seven columns leave little room for large text. */
   font-size: min(1rem, 6vw);
   white-space: nowrap;
-  width: 100%;
   table-layout: fixed;
-  border-spacing: 2px;
+  border-spacing: 6px;
+  /* The outer days stand on the edges of the page. */
+  width: calc(100% + 12px);
+  margin-inline: -6px;
   text-align: center;
 }
 .calendar th {
@@ -1259,9 +1553,15 @@ body {
   font-weight: 500;
 }
 .calendar td {
-  height: 44px;
+  /* Square, also in a week without playable days. */
+  height: max(44px, (100cqi + 12px) / 7 - 6px);
   padding: 0;
   color: var(--muted);
+}
+/* Days to come and days before the first Daily. */
+.calendar td:not(:empty, :has(a)) {
+  border-radius: 12px;
+  background: var(--panel);
 }
 .calendar a[tabindex] {
   position: relative;
@@ -1272,7 +1572,7 @@ body {
   max-width: 100%;
   box-sizing: border-box;
   border: 1px solid var(--edge);
-  border-radius: 8px;
+  border-radius: 12px;
   overflow: hidden;
   color: var(--ink);
   font-weight: 600;
@@ -1391,6 +1691,11 @@ body {
 }
 :is(.page, .chapters) > :is(h2, p) {
   margin: 0 0 12px;
+  text-align: start;
+}
+.page > section > p:first-child,
+.daily > .description {
+  margin-inline: 0;
   text-align: start;
 }
 .gallery:has(> p) {

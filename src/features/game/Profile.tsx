@@ -2,15 +2,16 @@ import { useRef, type ReactNode } from 'react';
 import { badgesOf } from './badgeRules';
 import { createAfterglow } from './engine/afterglow';
 import styles from './Game.module.css';
+import { Group } from './Group';
 import { cornersOf } from './progress';
 import Streak from './Streak';
 import { Sheet } from './Sheet';
 import type { Play } from './useGame';
 
-const month = new Intl.DateTimeFormat('en-GB', { month: 'long' });
-const monthAndYear = new Intl.DateTimeFormat('en-GB', { month: 'long', year: 'numeric' });
+const day = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long' });
+const withYear = new Intl.DateTimeFormat('en-GB', { dateStyle: 'long' });
 const startOf = (at: number) =>
-  (new Date(at).getFullYear() === new Date().getFullYear() ? month : monthAndYear).format(at);
+  (new Date(at).getFullYear() === new Date().getFullYear() ? day : withYear).format(at);
 const standard = cornersOf(createAfterglow(4, 0).id);
 
 // Four colors blended in a circle.
@@ -46,32 +47,36 @@ export default function Profile({ play, children }: { play: Play; children: Reac
       </div>
       <Streak summary={after} />
       <Sheet title="Your profile" dialog={dialog}>
-        <label>
-          Nickname
-          <input
-            type="text"
-            dir="auto"
-            autoComplete="nickname"
-            aria-describedby="about-name"
-            value={profile.name ?? ''}
-            onChange={({ target }) => changeProfile({ name: target.value })}
-          />
-        </label>
-        <p id="about-name">Optional, up to 20 characters. It stays on this device.</p>
-        <div className={styles.portrait}>
-          <Picture corners={profile.corners} />
-          <p>
-            For another picture, open a gradient in your gallery and choose <b>Use as my picture</b>
-            .
-          </p>
-        </div>
-        {profile.corners && (
-          <div className={styles.controls}>
-            <button onClick={() => changeProfile({ corners: undefined })}>
-              Use the first picture
-            </button>
+        <Group title="Your name">
+          <label>
+            Nickname
+            <input
+              type="text"
+              dir="auto"
+              autoComplete="nickname"
+              aria-describedby="about-name"
+              value={profile.name ?? ''}
+              onChange={({ target }) => changeProfile({ name: target.value })}
+            />
+          </label>
+          <p id="about-name">Optional, up to 20 characters. It stays on this device.</p>
+        </Group>
+        <Group title="Your picture">
+          <div className={styles.portrait}>
+            <Picture corners={profile.corners} />
+            <p>
+              For another picture, open a gradient in your gallery and choose{' '}
+              <b>Use as my picture</b>.
+            </p>
           </div>
-        )}
+          {profile.corners && (
+            <div className={styles.controls}>
+              <button onClick={() => changeProfile({ corners: undefined })}>
+                Use the first picture
+              </button>
+            </div>
+          )}
+        </Group>
       </Sheet>
     </>
   );

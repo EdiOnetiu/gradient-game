@@ -1,4 +1,6 @@
+import type { ReactNode } from 'react';
 import { Earned } from './Badges';
+import { nameOfPuzzle } from './Gallery';
 import { chapterOf, chapters, isDone, levelAfter, levelOf } from './levels';
 import Favorite from './Favorite';
 import styles from './Game.module.css';
@@ -9,17 +11,36 @@ import type { Play } from './useGame';
 import Week from './Week';
 
 // Spoken and shown in the live status line.
-export function Result({ play }: { play: Play }) {
-  const { mode, daily, zen, summary, game, moves, score, name, saveFailed } = play;
+export function Result({ play, about }: { play: Play; about: ReactNode }) {
+  const { mode, daily, zen, summary, game, moves, score, saveFailed } = play;
   const best = mode === 'Shared' ? undefined : summary.best[game.puzzle.id];
-  if (zen) return 'Solved!';
+  const title = <strong>{play.name ?? nameOfPuzzle(game.puzzle, play.after.names)}</strong>;
+  if (zen)
+    return (
+      <>
+        <span className={styles.spoken}>Solved! </span>
+        {title}
+        <span>{about}</span>
+      </>
+    );
   return (
     <>
-      <strong>{score === 1000 ? 'Perfect gradient!' : 'Gradient restored!'}</strong>
+      {title}
+      <span>{about}</span>
       <span>
-        Solved in {moves} {moves === 1 ? 'move' : 'moves'}! Score: {score}/1000
+        Restored in {moves} {moves === 1 ? 'move' : 'moves'}
       </span>
-      {name && <span>This gradient is called {name}.</span>}
+      <span className={styles.meter}>
+        <span className={styles.spoken}>Score: {score} of 1000.</span>
+        <span aria-hidden="true">Score</span>
+        <span className={styles.score} aria-hidden="true">
+          <span style={{ width: (score ?? 0) / 10 + '%' }} />
+        </span>
+        <span aria-hidden="true">
+          <b>{score}</b> / 1000
+        </span>
+      </span>
+      {score === 1000 && <small>Perfect gradient!</small>}
       {(daily || best !== undefined) && score !== null && score > (best ?? 0) && !saveFailed && (
         <small>{daily ? 'Daily best' : 'Personal best'}</small>
       )}
@@ -105,11 +126,7 @@ export default function Victory({ play }: { play: Play }) {
           <p>A new gradient arrives at midnight UTC.</p>
         </>
       )}
-      {zen ? (
-        <p>
-          {puzzle.width} × {puzzle.height}
-        </p>
-      ) : (
+      {!zen && (
         <details>
           <summary>Score breakdown</summary>
           <p>
