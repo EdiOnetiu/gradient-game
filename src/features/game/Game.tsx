@@ -145,6 +145,7 @@ export default function Game({ offline }: { offline: string }) {
         zen={zen}
         change={play.change}
         screen={screen}
+        home={screen === 'game' && play.setup ? undefined : play.goHome}
         corners={play.profile.corners}
         refresh={play.reload}
         heading={heading}

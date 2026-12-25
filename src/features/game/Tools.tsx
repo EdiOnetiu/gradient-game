@@ -17,6 +17,7 @@ export default function Tools({
   offline,
   zen,
   screen,
+  home,
   corners,
   refresh,
   heading,
@@ -26,6 +27,8 @@ export default function Tools({
   offline: string;
   zen: boolean;
   screen: string;
+  // Absent on the start screen itself.
+  home: ((link: HTMLElement) => void) | undefined;
   corners: string | undefined;
   refresh: () => void;
   heading: RefObject<HTMLHeadingElement | null>;
@@ -38,8 +41,17 @@ export default function Tools({
       <header className={styles.bar}>
         {/* Me has its own heading for the focus. */}
         <h1 ref={screen === 'game' ? heading : undefined} tabIndex={-1} className={styles.title}>
-          {screen !== 'game' ? (
-            <a href="#" title="Back to the game">
+          {home ? (
+            <a
+              href="#"
+              title="Back to start"
+              onClick={(event) => {
+                // A new tab opens on the start screen anyway.
+                if (event.ctrlKey || event.metaKey || event.shiftKey) return;
+                event.preventDefault();
+                home(event.currentTarget);
+              }}
+            >
               Gradient Game
             </a>
           ) : (
@@ -54,15 +66,15 @@ export default function Tools({
         >
           <Picture corners={corners} />
         </a>
+        <button aria-label="Help" title="Help" onClick={() => help.current?.showModal()}>
+          <Icon name="help" />
+        </button>
         <button
           aria-label="Settings"
           title="Settings"
           onClick={() => settings.current?.showModal()}
         >
           <Icon name="settings" />
-        </button>
-        <button aria-label="Help" title="Help" onClick={() => help.current?.showModal()}>
-          <Icon name="help" />
         </button>
       </header>
       <Sheet title="Settings" dialog={settings}>

@@ -118,7 +118,7 @@ arc from the first tile of each swap to the second, and tells how many swaps you
 longest one and the busiest tile. Undo removes a swap from the drawing. Share and Save use the
 picture you chose. A perfect score hangs in a frame made of its four corner colors.
 
-The round picture at the top opens **Me** with your name, your streak and your **Gallery**.
+The name of the game at the top always leads to the start screen and keeps your game. The round picture at the top opens **Me** with your name, your streak and your **Gallery**.
 Name and picture are optional and stay on your device. **Edit** changes the name, and
 **Use as my picture** in an open gradient changes the picture. Every gradient you restore
 hangs there once, newest first. A better replay takes its place. **See all** opens
