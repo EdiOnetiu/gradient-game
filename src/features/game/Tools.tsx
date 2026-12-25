@@ -1,3 +1,4 @@
+import { flushSync } from 'react-dom';
 import { useRef, type RefObject } from 'react';
 import Icon from './Icon';
 import Install from './Install';
@@ -11,6 +12,14 @@ import Transfer from './Transfer';
 import type { preferences } from './progress';
 
 type Options = ReturnType<typeof preferences>;
+// Animations allowed again would replay, such as the open sheet sliding in.
+function endAnimations() {
+  // Test pages have none.
+  if (!('getAnimations' in document)) return;
+  for (const animation of document.getAnimations())
+    if (animation instanceof CSSAnimation) animation.finish();
+}
+
 export default function Tools({
   options,
   change,
@@ -103,7 +112,11 @@ export default function Tools({
               type="checkbox"
               role="switch"
               checked={reduced}
-              onChange={(e) => change({ reduced: e.target.checked })}
+              onChange={(e) => {
+                const reduced = e.target.checked;
+                flushSync(() => change({ reduced }));
+                endAnimations();
+              }}
             />
           </label>
         </Group>
