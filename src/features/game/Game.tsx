@@ -99,7 +99,7 @@ export default function Game({ offline }: { offline: string }) {
     >
       {fingerprint && (
         <div className={styles.over}>
-          <Preview item={current} />
+          <Preview item={current} film />
         </div>
       )}
     </Board>

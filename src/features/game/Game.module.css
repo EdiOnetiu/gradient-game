@@ -949,6 +949,7 @@ body {
   text-align: center;
 }
 .opened > .turn {
+  position: relative;
   /* Leaves room for what is said about it. */
   width: min(100%, 40svh);
 }
@@ -2278,6 +2279,37 @@ body {
     linear-gradient(var(--paper) 0 0) padding-box,
     conic-gradient(from 45deg, var(--corners)) border-box;
   forced-color-adjust: none;
+}
+/* Without motion the finished fingerprint already says everything. */
+.watch {
+  display: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-reduced='false'] .watch {
+    position: absolute;
+    right: 10px;
+    bottom: 10px;
+    display: grid;
+    place-items: center;
+    box-sizing: border-box;
+    width: 44px;
+    height: 44px;
+    min-height: 0;
+    padding: 0 0 0 2px;
+    border: none;
+    border-radius: 50%;
+    background: white;
+    color: #171625;
+    cursor: pointer;
+  }
+  /* Above the margin of the picture. */
+  .opened .watch {
+    bottom: 22px;
+  }
+  .watch[aria-disabled='true'] {
+    opacity: 0;
+    pointer-events: none;
+  }
 }
 /* The fingerprint lies on the board. */
 .over {

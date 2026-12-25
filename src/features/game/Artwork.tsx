@@ -1,17 +1,22 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { dailyTitle } from './daily';
 import { arcsOf } from './engine/fingerprint';
 import { isLocked, type Puzzle } from './engine/puzzleId';
 import { type Artwork } from './attempts';
+import Icon from './Icon';
 import styles from './Game.module.css';
 
-// The longer side is `pixels` wide.
-export function artwork({ puzzle, history }: Artwork, pixels = 2400) {
+// The longer side is `pixels` wide. `drawn` lines are on it, the last one maybe in part.
+export function artwork(
+  { puzzle, history }: Artwork,
+  pixels = 2400,
+  drawn = history.length,
+  canvas = document.createElement('canvas'),
+) {
   const { width, height, colors } = puzzle;
   const side = pixels / Math.max(width, height);
   // Whole pixels keep seams out of boards that do not divide evenly.
   const edge = (cells: number) => Math.round(cells * side);
-  const canvas = document.createElement('canvas');
   canvas.width = edge(width);
   canvas.height = edge(height);
   const ctx = canvas.getContext('2d');
@@ -26,9 +31,14 @@ export function artwork({ puzzle, history }: Artwork, pixels = 2400) {
   ctx.scale(side, side);
   ctx.lineCap = 'round';
   arcsOf(history, width).forEach(({ x, y, u, v, midX, midY }, i) => {
+    const part = Math.min(1, drawn - i);
+    if (part <= 0) return;
+    // The beginning of a curve is a curve of its own.
+    const along = (from: number, to: number) => from + (to - from) * part;
+    const [cx, cy] = [along(x, midX), along(y, midY)];
     ctx.beginPath();
     ctx.moveTo(x, y);
-    ctx.quadraticCurveTo(midX, midY, u, v);
+    ctx.quadraticCurveTo(cx, cy, along(cx, along(midX, u)), along(cy, along(midY, v)));
     ctx.lineWidth = 0.043;
     ctx.strokeStyle = 'rgba(36,20,71,.27)';
     ctx.stroke();
@@ -39,6 +49,7 @@ export function artwork({ puzzle, history }: Artwork, pixels = 2400) {
     ctx.arc(x, y, 0.044, 0, Math.PI * 2);
     ctx.fillStyle = '#fffae5';
     ctx.fill();
+    if (part < 1) return;
     ctx.beginPath();
     ctx.arc(u, v, 0.082, 0, Math.PI * 2);
     ctx.lineWidth = 0.021;
@@ -88,24 +99,53 @@ export async function shareArtwork(item: Artwork, title: string) {
   return 'Image sharing unavailable. Use Download PNG instead.';
 }
 
-export function Preview({ item }: { item: Artwork }) {
+// With `film` a fingerprint can draw itself again.
+export function Preview({ item, film = false }: { item: Artwork; film?: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
   const { puzzle, history } = item;
+  const [running, setRunning] = useState(false);
   useEffect(() => {
     const node = ref.current!;
+    let frame = 0;
     try {
-      node.replaceChildren(artwork({ puzzle, history }, 720));
+      const canvas = artwork({ puzzle, history }, 720, running ? 0 : undefined);
+      node.replaceChildren(canvas);
+      if (!running) return;
+      const length = Math.min(3000, Math.max(1500, history.length * 500));
+      let start: number | undefined;
+      const draw = (now: number) => {
+        start ??= now;
+        const done = (now - start) / length;
+        if (done >= 1) return setRunning(false);
+        artwork({ puzzle, history }, 720, done * history.length, canvas);
+        frame = requestAnimationFrame(draw);
+      };
+      frame = requestAnimationFrame(draw);
     } catch {
       node.textContent = 'Preview unavailable.';
     }
-  }, [puzzle, history]);
+    return () => cancelAnimationFrame(frame);
+  }, [puzzle, history, running]);
   return (
-    <div
-      ref={ref}
-      className={styles.print}
-      role="img"
-      aria-label={history.length ? 'Move fingerprint' : 'Restored gradient'}
-    />
+    <>
+      <div
+        ref={ref}
+        className={styles.print}
+        role="img"
+        aria-label={history.length ? 'Move fingerprint' : 'Restored gradient'}
+      />
+      {film && history.length > 0 && (
+        // It stays in place while the film runs, so that the focus does too.
+        <button
+          className={styles.watch}
+          aria-label="Watch your moves"
+          aria-disabled={running}
+          onClick={() => setRunning(true)}
+        >
+          <Icon name="play" />
+        </button>
+      )}
+    </>
   );
 }
 

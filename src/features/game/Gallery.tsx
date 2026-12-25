@@ -118,7 +118,7 @@ export function Opened({
     >
       <div className={styles.opened}>
         <div key={String(fingerprint)} className={styles.turn}>
-          <Preview item={{ puzzle, history: fingerprint ? history : [] }} />
+          <Preview item={{ puzzle, history: fingerprint ? history : [] }} film />
         </div>
         <Sides fingerprint={fingerprint} turn={setFingerprint} />
         {fingerprint && <Print item={piece} />}

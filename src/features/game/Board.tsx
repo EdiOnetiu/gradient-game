@@ -232,6 +232,7 @@ export default function Board({
         data-solved={phase === 'won'}
         data-arriving={arriving || undefined}
         onPointerDownCapture={settle}
+        onKeyDownCapture={settle}
         data-wide={width > 6}
         data-locks={puzzle.locks}
         aria-label="Gradient puzzle"

@@ -1859,3 +1859,48 @@ test('the tiles of a new board arrive, and the first tap already counts', async 
   await expect(board).toBeVisible();
   await expect(board).not.toHaveAttribute('data-arriving');
 });
+
+test('a fingerprint draws itself again, but not with Reduce motion', async ({ page }) => {
+  await page.clock.install();
+  await page.goto('./');
+  await page.getByRole('button', { name: 'Start Classic' }).click();
+  for (let i = 0; i < 20 && (await page.getByText('Hint', { exact: true }).isVisible()); i++) {
+    await page.getByText('Hint', { exact: true }).click();
+    await page
+      .getByRole('button', { name: /hinted/ })
+      .first()
+      .click();
+    await page
+      .getByRole('button', { name: /hinted/ })
+      .last()
+      .click();
+  }
+  const watch = page.getByRole('button', { name: 'Watch your moves' });
+  await expect(watch).toHaveCount(0);
+  await page.getByRole('radio', { name: 'Fingerprint', exact: true }).check({ force: true });
+  const picture = () =>
+    page
+      .getByRole('img', { name: 'Move fingerprint' })
+      .locator('canvas')
+      .evaluate((canvas: HTMLCanvasElement) =>
+        canvas
+          .getContext('2d')!
+          .getImageData(0, 0, canvas.width, canvas.height)
+          .data.reduce((sum, value) => sum + value, 0),
+      );
+  const finished = await picture();
+  await page.clock.pauseAt(Date.now() + 600_000);
+  await watch.focus();
+  await page.keyboard.press('Enter');
+  await expect(watch).toHaveAttribute('aria-disabled', 'true');
+  await page.clock.runFor(1000);
+  const missing = Math.abs((await picture()) - finished);
+  expect(missing).toBeGreaterThan(0);
+  await page.clock.runFor(4000);
+  await expect(watch).toHaveAttribute('aria-disabled', 'false');
+  await expect(watch).toBeFocused();
+  // WebKit rounds a few pixels differently each time.
+  expect(Math.abs((await picture()) - finished)).toBeLessThan(missing / 10);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect(watch).toHaveCount(0);
+});
