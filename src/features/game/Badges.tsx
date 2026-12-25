@@ -1,7 +1,6 @@
 import { useMemo, useRef, useState, type CSSProperties } from 'react';
 import { badgesOf, type Badge } from './badgeRules';
 import styles from './Game.module.css';
-import Icon from './Icon';
 import { Picture } from './Profile';
 import { symbols } from './badgeSymbols';
 import { savedSeen } from './progress';
@@ -12,8 +11,17 @@ const nameOf = ({ secret, step, name }: Badge) => (secret && !step ? 'Secret' : 
 const stateOf = ({ step, steps }: Badge) =>
   !step ? 'not earned' : steps.length > 1 ? `step ${step} of ${steps.length}` : 'earned';
 
+const Medal = ({ badge: { id, corners } }: { badge: Badge }) => (
+  <span className={styles.medal}>
+    <Picture corners={corners} />
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d={symbols[id]} />
+    </svg>
+  </span>
+);
+
 function Tile({ badge, open }: { badge: Badge; open: (badge: Badge) => void }) {
-  const { step, steps, corners, count, secret } = badge;
+  const { step, steps, count, secret } = badge;
   const [first = 1] = steps;
   // Secrets give nothing away.
   const far = !step && !secret && `${count} of ${first}`;
@@ -24,12 +32,7 @@ function Tile({ badge, open }: { badge: Badge; open: (badge: Badge) => void }) {
       onClick={() => open(badge)}
     >
       {step ? (
-        <span className={styles.medal}>
-          <Picture corners={corners} />
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d={symbols[badge.id]} />
-          </svg>
-        </span>
+        <Medal badge={badge} />
       ) : (
         <span className={styles.unearned}>
           {far && (
@@ -143,20 +146,23 @@ export default function Badges({ play, full }: { play: Play; full: boolean }) {
   );
 }
 
-// One note for everything a victory brought.
+// Everything a victory brought, up to three with their pictures. Leads to all badges.
 export function Earned({ badges }: { badges: readonly Badge[] }) {
-  const [first] = badges;
-  if (!first) return null;
+  if (!badges.length) return null;
+  const more = badges.length - 3;
   return (
-    <p className={styles.earned}>
-      <Icon name="star" filled />
-      <a href="#me/badges">
-        {badges.length > 1
-          ? badges.length + ' new badge steps'
-          : first.step > 1
-            ? `${first.name}, step ${first.step} of ${first.steps.length}`
-            : 'New badge: ' + first.name}
-      </a>
-    </p>
+    <a href="#me/badges" className={styles.earned}>
+      <b>{badges.length > 1 ? 'New badges' : 'New badge'}</b>
+      <span>
+        {badges.slice(0, 3).map((badge) => (
+          <span key={badge.id}>
+            <Medal badge={badge} />
+            {badge.name}
+            {badge.step > 1 && <small>{stateOf(badge)}</small>}
+          </span>
+        ))}
+      </span>
+      {more > 0 && <span>and {more} more</span>}
+    </a>
   );
 }

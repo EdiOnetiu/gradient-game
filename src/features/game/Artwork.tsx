@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { dailyTitle } from './daily';
+import { arcsOf } from './engine/fingerprint';
 import { isLocked, type Puzzle } from './engine/puzzleId';
 import { type Artwork } from './progress';
 import styles from './Game.module.css';
@@ -24,17 +25,7 @@ export function artwork({ puzzle, history }: Artwork, pixels = 2400) {
   if (!history.length) return canvas;
   ctx.scale(side, side);
   ctx.lineCap = 'round';
-  history.forEach(([a, b], i) => {
-    const x = (a % width) + 0.5,
-      y = Math.floor(a / width) + 0.5;
-    const u = (b % width) + 0.5,
-      v = Math.floor(b / width) + 0.5;
-    const dx = u - x,
-      dy = v - y,
-      len = Math.hypot(dx, dy);
-    const bend = (0.34 + (0.32 * i) / history.length) / len;
-    const midX = (x + u) / 2 - dy * bend,
-      midY = (y + v) / 2 + dx * bend;
+  arcsOf(history, width).forEach(({ x, y, u, v, midX, midY }, i) => {
     ctx.beginPath();
     ctx.moveTo(x, y);
     ctx.quadraticCurveTo(midX, midY, u, v);

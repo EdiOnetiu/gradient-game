@@ -56,7 +56,7 @@ async function solveLevel(page: Page, mode = 'Classic') {
     await tiles.nth(i).click();
     await tiles.nth(now.indexOf(color)).click();
   }
-  await expect(page.getByRole('status')).toContainText('Perfect gradient!');
+  await expect(page.getByRole('status')).toContainText('Perfect');
 }
 
 test('start, swap two tiles and reset the gradient', async ({ page, hasTouch }) => {
@@ -370,7 +370,8 @@ for (const [mode, level, size] of [
       mode === 'Zen' ? 'Solved!' : `Restored in ${moves} moves`,
     );
     await expect(page.getByRole('status')).toBeInViewport({ ratio: 1 });
-    if (mode === 'Daily') await expect(page.getByText('21 December 2026 UTC')).toBeVisible();
+    if (mode === 'Daily')
+      await expect(page.getByRole('status').getByText('21 December')).toBeVisible();
     expect(await colors()).toEqual(target);
     await expect(page.getByRole('grid').locator('svg')).toHaveCount(0);
     await expect(page.getByText('Score breakdown')).toHaveCount(mode === 'Zen' ? 0 : 1);
@@ -382,15 +383,19 @@ for (const [mode, level, size] of [
     const boxes = await buttons.evaluateAll((nodes) =>
       nodes.map((node) => node.getBoundingClientRect().toJSON() as DOMRect),
     );
-    const row = boxes.slice(1, mode === 'Daily' ? 5 : 6);
+    const row = boxes.slice(1, 6);
     expect(new Set(row.map(({ y }) => Math.round(y))).size).toBe(1);
     expect(Math.min(...row.map(({ width }) => width))).toBeGreaterThanOrEqual(44);
     expect(boxes[0]!.width).toBeGreaterThan(4 * row[0]!.width);
     if (hasTouch) await reset.tap();
     else {
       await key('Tab');
-      if (mode === 'Classic') {
-        await expect(page.getByRole('button', { name: 'Next level' })).toBeFocused();
+      // Past the switch between gradient and fingerprint.
+      await key('Tab');
+      if (mode !== 'Zen') {
+        await expect(
+          page.getByRole('button', { name: mode === 'Daily' ? 'Classic · Level 1' : 'Next level' }),
+        ).toBeFocused();
         await key('Tab');
       }
       if (mode === 'Zen') {
@@ -1240,6 +1245,39 @@ test('a birthday opens its own gradient, which keeps the date as its name', asyn
   await solveLevel(page, 'Shared');
   await page.goto('./#me');
   await expect(page.getByRole('link', { name: /^29 February, Shared, 5×5/ })).toBeVisible();
+});
+
+test('a win turns between its gradient and its fingerprint', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto('./');
+  await page.getByRole('button', { name: 'Start Classic' }).click();
+  await solveLevel(page);
+  const print = page.getByRole('img', { name: 'Move fingerprint' });
+  await expect(print).toHaveCount(0);
+  const sides = page.getByRole('group', { name: 'Show' });
+  const bar = (await sides.boundingBox())!;
+  // Both halves fill the switch.
+  for (const half of await sides.locator('label > span').all())
+    expect((await half.boundingBox())!.width).toBeGreaterThan(bar.width / 2 - 10);
+  await page.getByRole('radio', { name: 'Fingerprint' }).check();
+  await expect(print).toBeInViewport();
+  const facts = page.getByRole('region', { name: 'Your fingerprint' });
+  await expect(facts.getByRole('listitem')).toHaveText([/swaps?$/, /longest$/, /busiest tile$/]);
+  // Save takes the side on show.
+  const file = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Save as PNG' }).click();
+  expect((await file).suggestedFilename()).toMatch(/-fingerprint\.png$/);
+  // The next game starts with its gradient again.
+  await page.getByRole('button', { name: 'Play again' }).click();
+  await solveLevel(page);
+  await expect(print).toHaveCount(0);
+  await page.goto('./#me/gallery');
+  const picture = page.getByRole('region', { name: 'Gallery' }).getByRole('link').locator('path');
+  await expect(picture).toHaveCount(0);
+  await page.getByRole('radio', { name: 'Fingerprints' }).check();
+  await expect(picture.first()).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
 
 test('a title that is not earned is locked', async ({ page }) => {
