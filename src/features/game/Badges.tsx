@@ -113,7 +113,8 @@ function Details({ badge, play }: { badge: Badge; play: Play }) {
       <span className={styles.score} aria-hidden="true">
         <span style={{ width: (next ? (100 * count) / next : 100) + '%' }} />
       </span>
-      <Parts title="Still missing" parts={parts.filter(({ done }) => !done)} />
+      {/* A finished badge may need only some of them. */}
+      {next && <Parts title="Still missing" parts={parts.filter(({ done }) => !done)} />}
       <Parts title="You have" parts={parts.filter(({ done }) => done)} />
       {steps.length > 1 ? (
         <Group title="Steps">
