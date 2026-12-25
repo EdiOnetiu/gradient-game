@@ -1292,7 +1292,12 @@ test('a win turns between its gradient and its fingerprint', async ({ page }) =>
   await page.getByRole('radio', { name: 'Fingerprint' }).check();
   await expect(print).toBeInViewport();
   const facts = page.getByRole('region', { name: 'Your fingerprint' });
-  await expect(facts.getByRole('listitem')).toHaveText([/swaps?$/, /longest$/, /busiest tile$/]);
+  await expect(facts.getByRole('listitem')).toHaveText([
+    /swaps?$/,
+    /longest$/,
+    /busiest tile$/,
+    /double fix(es)?$/,
+  ]);
   // Save takes the side on show.
   const file = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Save as PNG' }).click();
@@ -1786,6 +1791,27 @@ test('the title and X of a sheet stay in place while it scrolls', async ({ page 
   // The content does not cover it.
   await close.click();
   await expect(sheet).toBeHidden();
+});
+
+test('after five solves Stats says something about the player', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto('./#me/stats');
+  const solves = chapters[0]!.levels.slice(0, 5).map(({ id }, i) => perfectSolve(id, i));
+  await store(page, solves.slice(1));
+  await page.reload();
+  await expect(page.getByText('4 gradients solved')).toBeVisible();
+  const about = page.getByRole('heading', { name: 'About you' });
+  await expect(about).toBeHidden();
+  await store(page, solves);
+  await page.reload();
+  await expect(about).toBeVisible();
+  const tiles = about.locator('xpath=following-sibling::ul[1]').getByRole('listitem');
+  await expect(tiles.filter({ hasText: 'Careful Observer' })).toBeVisible();
+  await expect(tiles.filter({ hasText: /^\d+ double fixes: one swap/ })).toBeVisible();
+  await expect(tiles.filter({ hasText: 'in your best round' })).toBeVisible();
+  await expect(tiles.filter({ hasText: 'where you often start' })).toBeVisible();
+  await page.addStyleTag({ content: 'html {font-size: 200%}' });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
 
 test('drawings in Stats stay inside their tiles on a narrow phone', async ({ page }) => {
