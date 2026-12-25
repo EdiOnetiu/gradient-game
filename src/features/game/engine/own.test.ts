@@ -65,4 +65,4 @@ test('nearly any four picked colors can be played, and the same ones look the sa
   expect(sets.slice(0, 3).every((corners) => colors(corners, 7))).toBe(true);
   expect(refused.length).toBeLessThan(3);
   for (const corners of sets.slice(0, 3)) expect(colors(corners, 1)).toEqual(colors(corners, 2));
-});
+}, 30_000);

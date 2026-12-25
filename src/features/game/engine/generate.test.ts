@@ -4,6 +4,7 @@ import { randomDraws } from './puzzle';
 import { parsePuzzle } from './puzzleId';
 import prepared6 from './zen-6x6.json';
 import prepared7 from './zen-7x7.json';
+import moods from './zen-moods.json';
 
 test.each(sizes)(
   '200 new %s gradients are different, clean and kept by their ID',
@@ -25,11 +26,15 @@ test.each(sizes)(
 
 test.each([
   ['6x6', prepared6],
+  ['4x4', moods],
   ['7x7', prepared7],
 ])('every prepared %s gradient is clean', (size, list) => {
   for (const corners of list)
     expect(isClean(parsePuzzle(`v3-${size}-${corners}-c-1`)!), corners).toBe(true);
 });
+
+// The badges take their colors from this list, so another length would change them.
+test('the first list keeps its length', () => expect(prepared6).toHaveLength(115));
 
 test('a prepared gradient fits every size and also helps when no search succeeds', () => {
   for (const size of sizes)

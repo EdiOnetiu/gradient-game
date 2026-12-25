@@ -110,7 +110,11 @@ export default function Help({ dialog }: { dialog: RefObject<HTMLDialogElement |
           {link('#classic', 'See all levels')}
         </Fold>
         <Fold name="help" icon="shuffle" title="Zen">
-          <p>Play at your own pace without a score or swap counter. Any brings a surprise size.</p>
+          <p>
+            Play at your own pace without a score or swap counter. Any brings a surprise size, and a
+            mood chooses the colors: soft, warm, cool or night. The largest board needs so many
+            colors that a mood shows less there.
+          </p>
         </Fold>
         <Fold name="help" icon="hint" title="Hints, undo and restart">
           <p>

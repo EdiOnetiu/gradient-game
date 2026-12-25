@@ -1,5 +1,5 @@
-import { chroma, climb, hex, isReadable, type Size } from './generate';
-import { toOklab, toRgb, type Color, type Corners } from './gradient';
+import { climb, hex, isReadable, type Size } from './generate';
+import { chroma, toOklab, toRgb, type Color, type Corners } from './gradient';
 import { randomDraws } from './puzzle';
 import { parsePuzzle, type Puzzle } from './puzzleId';
 

@@ -7,7 +7,7 @@ export const news = [
       'Me shows your picture, the colors you found and an album of the seasons.',
       'Classic has three new chapters: Quiet Garden, City Lights and Sweet Shop.',
       'Masterpiece, a badge for finishing every badge.',
-      'Stats say something about you as a player.',
+      'Zen has moods: soft, warm, cool and night.',
     ],
   },
 ];
