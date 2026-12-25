@@ -78,8 +78,11 @@ export default function Week({ summary }: { summary: Summary }) {
             <br />
           </>
         )}
-        <small>{[daysPlayed(summary), streakText(summary)].filter(Boolean).join(' · ')}</small>{' '}
-        {done && <small>Best: {best[done.id]}</small>}
+        <small>
+          {[daysPlayed(summary), streakText(summary), done && `Best: ${best[done.id]}`]
+            .filter(Boolean)
+            .join(' · ')}
+        </small>
       </p>
       <Days summary={summary} />
       <Repair summary={summary} />

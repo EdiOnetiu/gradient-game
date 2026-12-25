@@ -1043,7 +1043,7 @@ body {
   font-size: 0.6875rem;
 }
 .repair {
-  margin: 4px 0;
+  margin: 0;
 }
 .repair a {
   display: inline-block;
@@ -1370,6 +1370,11 @@ body {
 }
 .days > * {
   margin: 0;
+}
+.days p {
+  color: var(--muted);
+  font-size: 0.8125rem;
+  font-weight: 600;
 }
 .controls .older {
   margin: 0;

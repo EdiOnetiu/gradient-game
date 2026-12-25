@@ -273,11 +273,6 @@ export default function Start({ play, children }: { play: Play; children: ReactN
       <section aria-labelledby="Daily" className={styles.daily}>
         {children}
         {!completedDaily && controls}
-        {!completedDaily && summary.played > 0 && (
-          <p className={styles.completion}>
-            <small>{[daysPlayed(summary), streakText(summary)].filter(Boolean).join(' · ')}</small>
-          </p>
-        )}
         {fact && <p className={styles.description}>{fact}</p>}
         {completedDaily && <Week summary={summary} />}
         {cornersOnly && (
@@ -285,7 +280,16 @@ export default function Start({ play, children }: { play: Play; children: ReactN
         )}
         {!solvedToday && <Repair summary={summary} />}
         <Offer summary={summary} started={saved.Shared?.puzzle.id} />
-        {completedDaily ? controls : <div className={styles.days}>{days}</div>}
+        {completedDaily ? (
+          controls
+        ) : (
+          <div className={styles.days}>
+            {summary.played > 0 && (
+              <p>{[daysPlayed(summary), streakText(summary)].filter(Boolean).join(' · ')}</p>
+            )}
+            {days}
+          </div>
+        )}
       </section>
 
       <Row play={play} mode="Classic" />

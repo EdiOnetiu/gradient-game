@@ -633,6 +633,17 @@ test('a solve counts from the date the player had, also after a journey', () => 
   }
 });
 
+test('a file whose only note is an ended streak still opens', () => {
+  const file = (seen: object) =>
+    JSON.stringify({
+      app: 'gradient-game',
+      version: 1,
+      entries: { 'gradient-game.seen.v1': seen },
+    });
+  expect(readProgress(file({ ended: '2026-12-20' }))).toBeTypeOf('object');
+  expect(readProgress(file({ ended: 'x' }))).toBeTypeOf('string');
+});
+
 test('days played count each of the player’s dates once, in every mode', () => {
   finish(classic, '2026-12-20');
   finish(beginAttempt('Zen', parsePuzzle(easy)!), '2026-12-20');

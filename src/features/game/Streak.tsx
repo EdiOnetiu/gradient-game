@@ -24,7 +24,7 @@ export function Offer({ summary, started }: { summary: Summary; started: string 
   return (
     <p className={styles.repair}>
       <a href={'?puzzle=' + next.puzzle.id}>
-        Play “{next.name}”, your gradient for {next.days} days in a row
+        Play “{next.name}”, your gradient for a {next.days}-day streak
       </a>
     </p>
   );
@@ -33,11 +33,11 @@ export function Offer({ summary, started }: { summary: Summary; started: string 
 // The days played, the streak with its latest days and the special gradients.
 export default function Streak({ summary }: { summary: Summary }) {
   const { streak, longest, run, solved, reached, gallery } = summary;
-  if (!summary.played) return null;
+  if (!summary.played && !reached.length) return null;
   const chain = streak ? run.slice(-7) : [];
   return (
     <section aria-label="Your days" className={styles.streak}>
-      <p className={styles.played}>{daysPlayed(summary)}</p>
+      {summary.played > 0 && <p className={styles.played}>{daysPlayed(summary)}</p>}
       {(streak > 0 || longest > 1) && (
         <p>
           {[streakText(summary), longest > streak && `longest ${streak ? '' : 'streak '}${longest}`]

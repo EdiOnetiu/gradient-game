@@ -1,4 +1,5 @@
 import { today } from './clock';
+import { validDay } from './engine/daily';
 import { modes } from './engine/game';
 import { parsePuzzle } from './engine/puzzleId';
 import { type Mode, restore } from './attempts';
@@ -35,7 +36,9 @@ const portable: Record<string, (value: any, rest: string) => boolean> = {
     [...modes, 'Shared'].includes(rest) && restore(rest as Mode, value) !== null,
   [waitingPrefix]: (value, rest) => restore('Daily', value)?.puzzle.day === rest,
   [profileKey]: (value, rest) => !rest && Object.values(parseProfile(value)).some(Boolean),
-  [seenKey]: (value, rest) => !rest && Object.values(parseSeen(value)).some(Boolean),
+  // An older version could save only the day a streak ended.
+  [seenKey]: (value, rest) =>
+    !rest && (Object.values(parseSeen(value)).some(Boolean) || validDay(value?.ended)),
   [settingsKey]: (value, rest) => !rest && value !== null && typeof value === 'object',
   [sizeKey]: (value, rest) => !rest && !!sizeFrom(value),
 };

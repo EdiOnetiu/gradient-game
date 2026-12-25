@@ -699,7 +699,7 @@ test('a solved Daily shows the week and offers the one day that saves the streak
     click('Back to start');
     expect(days()).toEqual(week);
     expect(screen.getAllByRole('listitem')[2]).toHaveAttribute('aria-current', 'date');
-    expect(screen.getByText('Best: 1000')).toBeVisible();
+    expect(screen.getByText(/Best: 1000$/)).toBeVisible();
     const link = screen.getByRole('link', { name: 'You can still solve 22 December' });
     expect(link).toHaveAttribute('href', '?daily=2026-12-22');
     unmount();
@@ -852,7 +852,7 @@ test('Me shows the main numbers and the stats page all of them', () => {
     show('#me/stats');
     const bars = within(stats()).getByRole('list', { name: 'Scores of 2 solves' });
     expect(within(bars).getAllByRole('listitem')[0]).toHaveTextContent('1000: 2');
-    expect(stats()).toHaveTextContent('2 day streak');
+    expect(stats()).toHaveTextContent('2-day streak');
     expect(stats()).toHaveTextContent('1000 average score');
     expect(within(stats()).getByRole('list', { name: 'Gradients solved' })).toHaveTextContent(
       /^December: 2November: 0$/,
@@ -943,7 +943,7 @@ test('seven days in a row open a gradient, and an ended streak says nothing on t
     vi.setSystemTime(new Date(nth(20) + 'T12:00Z'));
     leave = show();
     expect(screen.getByText('7 days played')).toBeVisible();
-    expect(screen.queryByText(/streak/)).toBeNull();
+    expect(screen.queryByText(/ played · |longest/)).toBeNull();
     leave();
     recordDaily(nth(21));
     vi.setSystemTime(new Date(nth(30) + 'T12:00Z'));

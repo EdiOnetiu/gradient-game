@@ -5,7 +5,9 @@ import chapter3 from '../src/features/game/chapter-3.json' with { type: 'json' }
 import chapter4 from '../src/features/game/chapter-4.json' with { type: 'json' };
 import chapter5 from '../src/features/game/chapter-5.json' with { type: 'json' };
 import chapter6 from '../src/features/game/chapter-6.json' with { type: 'json' };
+import dailyList from '../src/features/game/daily.json' with { type: 'json' };
 import { hintFor } from '../src/features/game/engine/classic';
+import { dailyFor } from '../src/features/game/engine/daily';
 import { beginAttempt, gameReducer } from '../src/features/game/engine/game';
 import { parsePuzzle } from '../src/features/game/engine/puzzleId';
 
@@ -420,7 +422,7 @@ for (const [mode, level, size] of [
       await page.reload();
       await expect(replay).toBeVisible();
       await expect(page.getByRole('grid')).toHaveCSS('gap', '0px');
-      await expect(page.getByText('Best: 1000')).toBeVisible();
+      await expect(page.getByText(/Best: 1000$/)).toBeVisible();
       await expect(page.getByRole('region', { name: 'Your week' })).toContainText(
         'Monday 21 December, solved',
       );
@@ -1827,6 +1829,24 @@ test('after five solves Stats says something about the player', async ({ page })
   );
   await page.addStyleTag({ content: 'html {font-size: 200%}' });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
+
+test('days, streak and a day to catch up leave every mode in view', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-12-25T12:00:00Z'));
+  await page.setViewportSize({ width: 360, height: 672 });
+  await page.goto('./');
+  const solves = ['2026-12-21', '2026-12-22', '2026-12-24'].map((day, i) => ({
+    ...perfectSolve(dailyFor(day, dailyList)!.id, i),
+    mode: 'Daily',
+    day,
+    on: day,
+    at: Date.parse(day + 'T12:00Z'),
+  }));
+  await store(page, solves);
+  await page.reload();
+  await expect(page.getByText('3 days played · 1-day streak')).toBeVisible();
+  await expect(page.getByRole('link', { name: 'You can still solve 23 December' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Start Zen' })).toBeInViewport({ ratio: 1 });
 });
 
 test('drawings in Stats stay inside their tiles on a narrow phone', async ({ page }) => {
