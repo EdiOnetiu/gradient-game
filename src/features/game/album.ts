@@ -3,7 +3,8 @@ import { seasonIn, type Season } from './engine/season';
 import type { Piece } from './progress';
 import { inOrder } from './stats';
 
-export const places = 24;
+// A third of a season.
+export const places = 30;
 
 // Each day played hangs one gradient in the page of its season: its Daily, or else the first one
 // solved. All years count together, and a full page keeps its first ones.

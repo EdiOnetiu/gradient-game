@@ -11,7 +11,7 @@ import type { Play } from './useGame';
 
 const titleOf = (season: Season) => season[0]!.toUpperCase() + season.slice(1);
 
-// Six by four places. With names each gradient is a link.
+// Six by five places. With names each gradient is a link.
 export function Page<T extends Pick<Piece, 'puzzle'>>({
   pieces,
   nameIt,

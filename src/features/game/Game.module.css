@@ -1467,7 +1467,7 @@ body {
 .wall + .wide {
   margin-top: 12px;
 }
-/* A season is a page of six by four. */
+/* A season is a page of six by five. */
 .album {
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
@@ -1551,6 +1551,10 @@ body {
   aspect-ratio: 3 / 2;
   border-radius: 6px;
   forced-color-adjust: none;
+}
+/* As high as the page of the season beside it. */
+.doors .map {
+  aspect-ratio: 6 / 5;
 }
 .map [data-found='false'] {
   opacity: 0.14;
