@@ -68,7 +68,7 @@ function Choices({ size, today }: { size: Choice; today: string }) {
   }
 
   return (
-    <>
+    <div className={styles.making}>
       <div className={styles.own}>
         <div>{puzzle && <Framed puzzle={puzzle} />}</div>
         <div className={styles.controls}>
@@ -78,14 +78,14 @@ function Choices({ size, today }: { size: Choice; today: string }) {
               Play {puzzle.width}×{puzzle.height}
             </a>
           )}
+          <p aria-live="polite">
+            {notice ||
+              (puzzle
+                ? moved && 'Some colors were changed, so every tile looks different.'
+                : 'These colors make tiles look alike. Change one of them.')}
+          </p>
         </div>
       </div>
-      <p aria-live="polite">
-        {notice ||
-          (puzzle
-            ? moved && 'Some colors were changed, so every tile looks different.'
-            : 'These colors make tiles look alike. Change one of them.')}
-      </p>
       <Group title="From a photo">
         <div className={styles.rows}>
           <button onClick={() => input.current?.click()}>
@@ -123,7 +123,7 @@ function Choices({ size, today }: { size: Choice; today: string }) {
           ))}
         </div>
       </Group>
-    </>
+    </div>
   );
 }
 

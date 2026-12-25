@@ -1708,6 +1708,35 @@ test('a crash keeps the progress within reach and leaves the broken page', async
   await expect(page.getByRole('button', { name: 'Start Daily' })).toBeVisible();
 });
 
+for (const viewport of [
+  { width: 390, height: 780 },
+  { width: 320, height: 568 },
+  { width: 740, height: 340 },
+])
+  test(`the own gradient stays in view at ${viewport.width}×${viewport.height}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(viewport);
+    await page.goto('./');
+    await page.getByRole('button', { name: 'Make your own' }).click();
+    const sheet = page.getByRole('dialog', { name: 'Make your own' });
+    const play = sheet.getByRole('link', { name: /^Play/ });
+    const color = sheet.getByLabel('Bottom right');
+    await color.scrollIntoViewIfNeeded();
+    const before = await play.boundingBox();
+    await color.fill('#ffd573');
+    await sheet.getByLabel('Top right').fill('#f7f000');
+    await expect(sheet.getByText('Some colors were changed', { exact: false })).toBeInViewport();
+    await expect(sheet.locator('canvas')).toBeInViewport({ ratio: 1 });
+    // The text beside it moves nothing.
+    expect(await play.boundingBox()).toEqual(before);
+    const title = (await sheet.getByRole('heading', { name: 'Make your own' }).boundingBox())!;
+    expect(before!.y).toBeGreaterThanOrEqual(title.y + title.height);
+    // The choices keep room below it.
+    const low = (await color.boundingBox())!;
+    expect(low.y).toBeGreaterThan(before!.y + before!.height);
+  });
+
 test('a photo and four colors become a gradient to play', async ({ page }) => {
   await page.goto('./');
   await page.getByRole('button', { name: 'Make your own' }).click();
