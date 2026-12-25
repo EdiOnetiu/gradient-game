@@ -4,7 +4,7 @@ import { artwork, download, Preview, shareCanvas, sharedName } from './Artwork';
 import type { initialState } from './engine/game';
 import Icon from './Icon';
 import styles from './Game.module.css';
-import { addFriend, canTravel } from './friend';
+import { addFriend, canTravel } from './saved/friend';
 import { Group } from './Group';
 import { Sheet } from './Sheet';
 

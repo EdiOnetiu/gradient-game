@@ -1,4 +1,4 @@
-import { today } from './clock';
+import { today } from './saved/clock';
 import list from './daily.json';
 import { dailyFor, validDay } from './engine/daily';
 import { parsePuzzle, type Puzzle } from './engine/puzzleId';

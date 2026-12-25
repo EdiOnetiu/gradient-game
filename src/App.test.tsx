@@ -7,11 +7,11 @@ import { dailyOn, firstDay } from './features/game/daily';
 import { hintFor } from './features/game/engine/classic';
 import { beginAttempt, gameReducer } from './features/game/engine/game';
 import { parsePuzzle } from './features/game/engine/puzzleId';
-import { loadAttempts } from './features/game/attempts';
-import { chapters } from './features/game/levels';
-import { clearAttempt } from './features/game/attempts';
-import { exportProgress, readProgress } from './features/game/saveFile';
-import { syncProgress } from './features/game/progress';
+import { loadAttempts } from './features/game/saved/attempts';
+import { chapters } from './features/game/levels/levels';
+import { clearAttempt } from './features/game/saved/attempts';
+import { exportProgress, readProgress } from './features/game/saved/saveFile';
+import { syncProgress } from './features/game/saved/progress';
 
 beforeEach(() => {
   localStorage.clear();

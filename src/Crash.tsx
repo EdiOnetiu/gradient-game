@@ -1,7 +1,7 @@
 import { Component, type ReactNode } from 'react';
 import styles from './features/game/Game.module.css';
-import { preferences } from './features/game/storage';
-import { saveFile } from './features/game/saveFile';
+import { preferences } from './features/game/saved/storage';
+import { saveFile } from './features/game/saved/saveFile';
 
 // Shown in place of the game when it cannot go on. Uses nothing the game holds in memory.
 export default class Crash extends Component<

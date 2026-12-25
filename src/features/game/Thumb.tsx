@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import styles from './Game.module.css';
 import { arcsOf } from './engine/fingerprint';
 import type { Puzzle } from './engine/puzzleId';
-import type { Artwork } from './attempts';
+import type { Artwork } from './saved/attempts';
 
 // One pixel per tile, scaled up by CSS.
 function paint(

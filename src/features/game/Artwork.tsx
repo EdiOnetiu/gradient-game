@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { dailyTitle } from './daily';
 import { arcsOf } from './engine/fingerprint';
 import { isLocked, type Puzzle } from './engine/puzzleId';
-import { type Artwork } from './attempts';
+import { type Artwork } from './saved/attempts';
 import Icon from './Icon';
 import styles from './Game.module.css';
 

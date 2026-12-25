@@ -1,5 +1,5 @@
 import { useEffect, useEffectEvent } from 'react';
-import { hasUnsaved } from './attempts';
+import { hasUnsaved } from './saved/attempts';
 
 const key = 'gradient-game.reloaded';
 // The code and the styles of a page. Their names change with what is in them.

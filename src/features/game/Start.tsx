@@ -1,6 +1,6 @@
 import type { MouseEvent, ReactNode } from 'react';
 import { Snapshot } from './Artwork';
-import { chapterOf, chapters, isDone, levelOf, openLevel, type Level } from './levels';
+import { chapterOf, chapters, isDone, levelOf, openLevel, type Level } from './levels/levels';
 import { createAfterglow } from './engine/afterglow';
 import { isSunday } from './engine/daily';
 import { sizes, type Choice } from './engine/generate';
@@ -8,7 +8,7 @@ import { openingOf, solutionOf } from './engine/puzzleId';
 import { moods, type Mood } from './engine/season';
 import styles from './Game.module.css';
 import Icon from './Icon';
-import { friendFromUrl } from './friend';
+import { friendFromUrl } from './saved/friend';
 import Install from './Install';
 import { Mini } from './Thumb';
 import Own from './Own';

@@ -3,7 +3,7 @@ import ReactDOM from 'react-dom/client';
 import './index.css';
 import App from './App';
 import Crash from './Crash';
-import { moveFavorites, rememberDays, removeOldProgress } from './features/game/progress';
+import { moveFavorites, rememberDays, removeOldProgress } from './features/game/saved/progress';
 
 removeOldProgress();
 moveFavorites();

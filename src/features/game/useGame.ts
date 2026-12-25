@@ -1,4 +1,4 @@
-import type { Badge } from './badgeRules';
+import type { Badge } from './saved/badgeRules';
 import { validDay } from './engine/daily';
 import { minimumMoves, classicScore } from './engine/classic';
 import {
@@ -12,16 +12,16 @@ import {
   useRef,
   useSyncExternalStore,
 } from 'react';
-import { checkedDay, today, watchClock } from './clock';
+import { checkedDay, today, watchClock } from './saved/clock';
 import { dailyOn } from './daily';
 import { useWakeLock } from './wakeLock';
 import { createGradient, sizes, type Choice, type Size } from './engine/generate';
 import type { Place } from './engine/atlas';
-import { newColors } from './found';
-import { keepFriend } from './friend';
+import { newColors } from './saved/found';
+import { keepFriend } from './saved/friend';
 import { seasonIn, type Mood } from './engine/season';
 import { beginAttempt, gameReducer, initialState } from './engine/game';
-import { levelOf, openLevel } from './levels';
+import { levelOf, openLevel } from './levels/levels';
 import { openingOf, solutionOf, type Puzzle } from './engine/puzzleId';
 import {
   challengeFromUrl,
@@ -31,7 +31,7 @@ import {
   movesAtRisk,
   waitingAttempt,
   saveAttempt,
-} from './attempts';
+} from './saved/attempts';
 import {
   isSouth,
   keepStorage,
@@ -45,7 +45,7 @@ import {
   saveSize,
   saveMood,
   preferredMood,
-} from './storage';
+} from './saved/storage';
 import {
   needsIntro,
   isOwnBirthday,
@@ -55,7 +55,7 @@ import {
   announceBadges,
   syncProgress,
   watchProgress,
-} from './progress';
+} from './saved/progress';
 
 type Attempt = typeof initialState;
 type Mode = Attempt['mode'];

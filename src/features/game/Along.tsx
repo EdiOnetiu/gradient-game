@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { artwork, filename, saveCanvas, shareCanvas, sharedName, writeLine } from './Artwork';
 import { hex } from './engine/generate';
-import type { Artwork } from './attempts';
+import type { Artwork } from './saved/attempts';
 import type { Puzzle } from './engine/puzzleId';
 import styles from './Game.module.css';
 import { Group } from './Group';

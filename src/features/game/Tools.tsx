@@ -5,11 +5,11 @@ import Install from './Install';
 import styles from './Game.module.css';
 import { Fold, Group } from './Group';
 import Help, { Lesson } from './Help';
-import { Picture } from './Profile';
+import { Picture } from './me/Profile';
 import Select from './Select';
 import { Sheet } from './Sheet';
 import Transfer from './Transfer';
-import type { preferences } from './storage';
+import type { preferences } from './saved/storage';
 
 type Options = ReturnType<typeof preferences>;
 // Animations allowed again would replay, such as the open sheet sliding in.

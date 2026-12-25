@@ -1,7 +1,7 @@
 import { Snapshot } from './Artwork';
 import { openingOf, solutionOf } from './engine/puzzleId';
 import styles from './Game.module.css';
-import { type records } from './progress';
+import { type records } from './saved/progress';
 import { Framed } from './Thumb';
 
 type Summary = ReturnType<typeof records>;

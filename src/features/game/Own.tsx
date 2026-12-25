@@ -1,13 +1,13 @@
 import { useRef, useState, type ChangeEvent } from 'react';
 import { birthdayName, birthdayPuzzle } from './birthdays';
-import { DayPicker, isDay, noDay } from './Birthday';
+import { DayPicker, isDay, noDay } from './me/Birthday';
 import type { Choice, Size } from './engine/generate';
 import type { Color } from './engine/gradient';
 import { cornersFrom, ownPuzzle } from './engine/own';
 import styles from './Game.module.css';
 import { Group } from './Group';
 import Icon from './Icon';
-import { cornersOf } from './storage';
+import { cornersOf } from './saved/storage';
 import { Sheet } from './Sheet';
 import { Framed } from './Thumb';
 

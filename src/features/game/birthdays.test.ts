@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import { birthdayName, birthdayOf, birthdayParts, birthdayPuzzle, daysIn } from './birthdays';
 import { isClean } from './engine/generate';
-import { chapters } from './levels';
+import { chapters } from './levels/levels';
 
 test('all 366 days have a readable gradient of their own', () => {
   const days = Array.from({ length: 12 }, (_, month) =>

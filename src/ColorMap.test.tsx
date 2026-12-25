@@ -1,6 +1,6 @@
 import { render } from '@testing-library/react';
 import { expect, test } from 'vitest';
-import { ColorMap } from './features/game/Colors';
+import { ColorMap } from './features/game/me/Colors';
 
 test('the map of colors has no empty places once every color is found', () => {
   const { container, rerender } = render(<ColorMap found={{ has: () => true }} />);
