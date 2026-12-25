@@ -5,7 +5,7 @@ import { hintFor, minimumMoves } from './engine/classic';
 import { addDays } from './engine/daily';
 import { beginAttempt, gameReducer } from './engine/game';
 import { parsePuzzle } from './engine/puzzleId';
-import { chapters } from './levels';
+import { chapters, isFinished } from './levels';
 import { rewards } from './rewards';
 
 // Tests use a made-up list of Dailies. The special dates are the published ones.
@@ -155,6 +155,27 @@ test('Classic counts perfect levels and the later chapters', () => {
     expect(stepOf('grand-tour', [], { best: best(needed - 1) })).toBe(i);
     expect(stepOf('grand-tour', [], { best: best(needed, 1) })).toBe(i + 1);
   });
+});
+
+test('a new chapter takes nothing away', () => {
+  const levels = chapters.flatMap((chapter) => chapter.levels);
+  const newest = chapters.pop()!;
+  // Every way through the older chapters: badges, Masterpiece and titles, without the new one.
+  const states = Array.from({ length: levels.length - newest.levels.length + 1 }, (_, count) => {
+    const done = levels.slice(0, count);
+    const all = {
+      ...summary(done.map(({ puzzle }) => solve({ puzzle }))),
+      best: Object.fromEntries(done.map(({ puzzle }) => [puzzle.id, 1000])),
+    };
+    return () => ({
+      badges: badgesOf(all),
+      titles: chapters.flatMap((one) => (isFinished(one, all.best) ? [one.id] : [])),
+    });
+  });
+  const before = states.map((state) => state());
+  chapters.push(newest);
+  expect(states.map((state) => state())).toEqual(before);
+  expect(before.at(-1)!.titles).toHaveLength(chapters.length - 1);
 });
 
 test('three secrets look at the hour, the extra swaps and the sizes of a day', () => {

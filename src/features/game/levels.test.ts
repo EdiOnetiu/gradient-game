@@ -10,6 +10,27 @@ test('every chapter has twelve different, readable levels', () => {
   expect(new Set(all.map(({ name }) => name)).size).toBe(all.length);
 });
 
+// Saved solves, titles and links know the levels by their IDs.
+test('the levels of released chapters never change', () => {
+  const sums = chapters.map(({ levels }) =>
+    [...levels.map(({ puzzle }) => puzzle.id).join()].reduce(
+      (sum, letter) => (31 * sum + letter.charCodeAt(0)) >>> 0,
+      0,
+    ),
+  );
+  expect(sums).toMatchInlineSnapshot(`
+    [
+      353101559,
+      1212587307,
+      3433189116,
+      3770574262,
+      3163535187,
+      486689928,
+      1189850255,
+    ]
+  `);
+});
+
 test('the first unsolved level is open, and a win leads on', () => {
   const [one, two, three] = chapters[0]!.levels;
   const best = { [one!.puzzle.id]: 1000, [three!.puzzle.id]: 500 };

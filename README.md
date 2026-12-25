@@ -45,7 +45,7 @@ See the [game glossary](GLOSSARY.md) and [puzzle state decision](docs/adr/0001-p
 The start screen shows the Daily in a large card, with a card each for Classic and Zen below.
 **Back to start** under **More** keeps your game there.
 
-- **Classic** has six chapters of twelve levels. Solving a level opens the next, and a level cannot
+- **Classic** has seven chapters of twelve levels. Solving a level opens the next, and a level cannot
   be failed. Your solution is scored against the fewest possible swaps.
   A finished chapter gives you a poster of its gradients and a title for your profile.
 - **Zen** hides scores and counters. Hint, Undo and Shuffle remain available.
