@@ -5,6 +5,23 @@ const name = prefix + version;
 const urls = files.map((file) => new URL(file, scope).href);
 const home = new URL('index.html', scope).href;
 
+// Copies an asset from an earlier version of the game. Other sites on this origin have caches too.
+async function reuse(cache, url) {
+  if (!url.startsWith(scope + 'assets/')) return false;
+  try {
+    for (const key of await caches.keys()) {
+      const kept = key.startsWith(prefix) && (await caches.match(url, { cacheName: key }));
+      if (kept && kept.ok) {
+        await cache.put(url, kept);
+        return true;
+      }
+    }
+  } catch {
+    // Loaded again instead.
+  }
+  return false;
+}
+
 self.addEventListener('install', (event) => {
   event.waitUntil(
     (async () => {
@@ -12,9 +29,7 @@ self.addEventListener('install', (event) => {
       const missing = [];
       for (const url of urls) {
         // The name of an asset changes with its content, so the last version's copy will do.
-        const kept = url.startsWith(scope + 'assets/') && (await caches.match(url));
-        if (kept) await cache.put(url, kept);
-        else missing.push(new Request(url, { cache: 'reload' }));
+        if (!(await reuse(cache, url))) missing.push(new Request(url, { cache: 'reload' }));
       }
       await cache.addAll(missing);
     })(),
