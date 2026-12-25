@@ -20,7 +20,14 @@ import {
   settingsKey,
   sizeFrom,
 } from './storage';
-import { longestName, announceBadges, parseSolve, keepGradients, rememberDays } from './progress';
+import {
+  longestName,
+  announceBadges,
+  parseSolve,
+  keepBadges,
+  keepGradients,
+  rememberDays,
+} from './progress';
 
 // What a file may hold, by the start of its key, and how each value is checked. Other keys are
 // left out of a file and refused in one.
@@ -106,7 +113,9 @@ export function addProgress(entries: Record<string, unknown>, theirProfile: bool
     added.push(key);
   }
   rememberDays();
-  keepGradients(parseSeen(entries[seenKey]).gradients);
+  const { gradients, badges } = parseSeen(entries[seenKey]);
+  keepGradients(gradients);
+  keepBadges(badges);
   // The solves of a file bring their badges without a note.
   announceBadges();
   return added.filter((key) => key.startsWith(solvePrefix)).length;

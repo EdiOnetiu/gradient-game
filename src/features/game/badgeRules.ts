@@ -8,7 +8,9 @@ import { chapters, isDone } from './levels';
 import type { records } from './progress';
 
 type Summary = ReturnType<typeof records>;
-export type BadgeSummary = Pick<Summary, 'solves' | 'best' | 'longest' | 'repaired'>;
+export type BadgeSummary = Pick<Summary, 'solves' | 'best' | 'longest' | 'repaired'> &
+  // Steps reached before stay, also in another time zone, where the hours are different.
+  Partial<Pick<Summary, 'earned'>>;
 type Solve = Summary['solves'][number];
 
 const distinct = <T>(values: readonly T[]) => new Set(values).size;
@@ -322,25 +324,75 @@ const rules: Rule[] = [
   ],
 ];
 
-export const isBadge = (id: unknown): id is string => rules.some(([known]) => known === id);
+// Masterpiece is made of these for good. A badge added later is an extra.
+const open =
+  'perfect-match big-picture own-eyes no-second-thoughts corner-reader clean-run day-by-day ' +
+  'collector regular full-month mended time-traveler every-shape storyteller quiet-mind ' +
+  'pattern-reader around-the-wheel special-day star-collector grand-tour whole-weekend way-home';
+const hidden = 'the-long-way old-friend same-time-next-year night-owl so-close full-palette';
+const partsOfMasterpiece = [open, hidden].map((ids) =>
+  ids.split(' ').map((id) => rules.find(([known]) => known === id)!),
+);
+const masterpiece = 'masterpiece';
+
+type Counts = ReturnType<typeof countsOf>;
+type Earned = Readonly<Record<string, number>>;
+const stepOf = ([id, , , , key, steps]: Rule, counts: Counts, earned: Earned) =>
+  Math.max(earned[id] ?? 0, steps.filter((needed) => counts[key] >= needed).length);
+
+// Which open badges are finished, and whether all hidden ones are.
+function finishedOf(counts: Counts, earned: Earned) {
+  const [tiles, secrets] = partsOfMasterpiece.map((some) =>
+    some.map((rule) => stepOf(rule, counts, earned) >= rule[5].length),
+  );
+  return { tiles: tiles!, star: secrets!.every(Boolean) };
+}
+const isComplete = ({ tiles, star }: ReturnType<typeof finishedOf>) => star && tiles.every(Boolean);
+
+export const isBadge = (id: unknown): id is string =>
+  id === masterpiece || rules.some(([known]) => known === id);
 
 // All badges with the count so far and the number of steps reached.
 export function badgesOf(summary: BadgeSummary) {
   const counts = countsOf(summary);
-  const badges = rules.map(([id, name, rule, unit, key, steps, secret = false], i) => ({
-    id,
-    name,
-    rule,
-    unit,
-    steps,
-    secret,
-    count: counts[key],
-    step: steps.filter((needed) => counts[key] >= needed).length,
-    // Any prepared gradient does, as long as it stays the same.
-    corners: prepared[(i * 5 + Math.floor((i * 5) / prepared.length)) % prepared.length]!,
-  }));
-  // Secrets hang at the end.
-  return badges.sort((a, b) => Number(a.secret) - Number(b.secret));
+  const { earned = {} } = summary;
+  const badges = rules.map((one, i) => {
+    const [id, name, rule, unit, key, steps, secret = false] = one;
+    const step = stepOf(one, counts, earned);
+    return {
+      id,
+      name,
+      rule,
+      unit,
+      steps,
+      secret,
+      count: Math.max(counts[key], steps[step - 1] ?? 0),
+      step,
+      // Any prepared gradient does, as long as it stays the same.
+      corners: prepared[(i * 5 + Math.floor((i * 5) / prepared.length)) % prepared.length]!,
+      parts: undefined,
+    };
+  });
+  const parts = finishedOf(counts, earned);
+  const complete = Math.max(earned[masterpiece] ?? 0, Number(isComplete(parts)));
+  // Masterpiece hangs first and secrets last.
+  return [
+    {
+      id: masterpiece,
+      name: 'Masterpiece',
+      rule: complete
+        ? 'You finished every step of every badge.'
+        : 'Finish every step of every badge. Some are still hidden.',
+      unit: 'badge',
+      steps: [1],
+      secret: false,
+      count: complete,
+      step: complete,
+      corners: '',
+      parts,
+    },
+    ...badges.sort((a, b) => Number(a.secret) - Number(b.secret)),
+  ];
 }
 
 export type Badge = ReturnType<typeof badgesOf>[number];
@@ -420,7 +472,7 @@ export function partsOf({ id }: Badge, { solves, best }: BadgeSummary): Part[] {
 // When each reached step was reached: the first solve after which the count was high enough.
 export function datesOf({ id, steps, step }: Badge, solves: readonly Solve[], today: string) {
   const ordered = [...solves].sort((a, b) => a.at - b.at);
-  const [, , , , key] = rules.find(([known]) => known === id)!;
+  const key = rules.find(([known]) => known === id)?.[4];
   const countAfter = (length: number) => {
     const until = ordered.slice(0, length);
     const best: Record<string, number> = {};
@@ -431,10 +483,13 @@ export function datesOf({ id, steps, step }: Badge, solves: readonly Solve[], to
       mode === 'Daily' && day ? [{ day, at, late }] : [],
     );
     const { best: longest, repaired } = streakOf(daily, today);
-    return countsOf({ solves: until, best, longest, repaired })[key];
+    const counts = countsOf({ solves: until, best, longest, repaired });
+    return key ? counts[key] : Number(isComplete(finishedOf(counts, {})));
   };
-  // Counts only grow, so halving finds the solve.
+  // Counts only grow, so halving finds the solve. A step kept from before may have none.
+  const all = step ? countAfter(ordered.length) : 0;
   return steps.slice(0, step).map((needed) => {
+    if (all < needed) return undefined;
     let low = 0;
     let high = ordered.length;
     while (low < high) {

@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState, type CSSProperties } from 'react';
+import { parsePuzzle } from './engine/puzzleId';
 import { badgesOf, datesOf, partsOf, type Badge, type Part } from './badgeRules';
 import styles from './Game.module.css';
 import { Group } from './Group';
@@ -11,14 +12,38 @@ import type { Play } from './useGame';
 
 const number = new Intl.NumberFormat('en-GB');
 const date = new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium' });
+type Parts = NonNullable<Badge['parts']>;
 const plural = (count: number, unit: string) => (count === 1 ? unit : unit + 's');
 const amount = (count: number, unit: string) => number.format(count) + ' ' + plural(count, unit);
 
-const nameOf = ({ secret, step, name }: Badge) => (secret && !step ? 'Secret' : name);
 const stateOf = ({ step, steps }: Badge) =>
   !step ? 'not earned' : steps.length > 1 ? `step ${step} of ${steps.length}` : 'earned';
 
-const Medal = ({ badge: { id, corners } }: { badge: Badge }) => (
+const blend = parsePuzzle('v3-5x5-35236fda346627c1c9ffd572-c-0')!.colors.map(
+  (color) => `rgb(${color.join(', ')})`,
+);
+
+// A tile for each open badge, and a star in the middle for all hidden ones together.
+const Masterpiece = ({ parts: { tiles, star }, step }: Pick<Badge, 'step'> & { parts: Parts }) => (
+  <span className={styles.masterpiece} data-earned={step > 0} aria-hidden="true">
+    {tiles.map((done, i) => (
+      <span key={i} style={done ? { background: blend[i < 11 ? i : i + 3] } : undefined} />
+    ))}
+    <span
+      style={
+        star ? { background: `linear-gradient(to right, ${blend[11]}, ${blend[13]})` } : undefined
+      }
+    >
+      <Icon name="star" filled={star} />
+    </span>
+  </span>
+);
+const finishedIn = ({ tiles }: Parts) => tiles.filter(Boolean).length;
+
+const Medal = ({ badge }: { badge: Badge }) =>
+  badge.parts ? <Masterpiece {...badge} parts={badge.parts} /> : <Blend {...badge} />;
+
+const Blend = ({ id, corners }: Badge) => (
   <span className={styles.medal}>
     <Picture corners={corners} />
     <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -28,39 +53,40 @@ const Medal = ({ badge: { id, corners } }: { badge: Badge }) => (
 );
 
 function Tile({ badge, open }: { badge: Badge; open: (badge: Badge) => void }) {
-  const { step, steps, count, secret } = badge;
+  const { name, step, steps, count, parts } = badge;
   const [first = 1] = steps;
-  // Secrets give nothing away.
-  const far = !step && !secret && `${count} of ${first}`;
+  const far =
+    !step &&
+    (parts ? `${finishedIn(parts)} of ${parts.tiles.length} finished` : `${count} of ${first}`);
   return (
     <button
-      aria-label={[nameOf(badge), stateOf(badge), ...(far ? [far] : [])].join(', ')}
+      aria-label={[name, stateOf(badge), ...(far ? [far] : [])].join(', ')}
       data-earned={step > 0}
       onClick={() => open(badge)}
     >
-      {step ? (
+      {step || parts ? (
         <Medal badge={badge} />
       ) : (
         <span className={styles.unearned}>
-          {far && (
-            <>
-              {far}
-              <span style={{ '--far': count / first } as CSSProperties} />
-            </>
-          )}
+          {far}
+          <span style={{ '--far': count / first } as CSSProperties} />
         </span>
       )}
-      {nameOf(badge)}
-      <span className={styles.steps} aria-hidden="true">
-        {steps.map((needed, i) => (
-          <span key={needed} data-reached={i < step} />
-        ))}
-      </span>
+      {name}
+      {parts ? (
+        far && <small>{far}</small>
+      ) : (
+        <span className={styles.steps} aria-hidden="true">
+          {steps.map((needed, i) => (
+            <span key={needed} data-reached={i < step} />
+          ))}
+        </span>
+      )}
     </button>
   );
 }
 
-function Parts({ title, parts }: { title: string; parts: readonly Part[] }) {
+function Missing({ title, parts }: { title: string; parts: readonly Part[] }) {
   if (!parts.length) return null;
   return (
     <Group title={title}>
@@ -84,38 +110,50 @@ function Parts({ title, parts }: { title: string; parts: readonly Part[] }) {
 
 function Details({ badge, play }: { badge: Badge; play: Play }) {
   const { profile, changeProfile } = play;
-  const { id, step, steps, secret, rule, unit, count } = badge;
+  const { id, step, steps, rule, unit, count } = badge;
   const { solves, today } = play.after;
   const dates = useMemo(() => datesOf(badge, solves, today), [badge, solves, today]);
   const parts = partsOf(badge, play.after);
   const [notice, setNotice] = useState('');
   const shelf = profile.shelf ?? [];
   const next = steps[step];
-  if (secret && !step) return <p>This one shows itself once you have found it.</p>;
   return (
     <>
       <div className={styles.portrait}>
-        {step > 0 && <Medal badge={badge} />}
+        {(step > 0 || badge.parts) && <Medal badge={badge} />}
         <p>{rule}</p>
       </div>
-      <p className={styles.far}>
-        <span>
-          <b>{number.format(count)}</b> {next ? 'of ' + amount(next, unit) : plural(count, unit)}
-        </span>
-        <span>
-          {!next
-            ? 'All done'
-            : number.format(next - count) +
-              ' more' +
-              (steps.length > 1 ? ' to step ' + (step + 1) : '')}
-        </span>
-      </p>
-      <span className={styles.score} aria-hidden="true">
-        <span style={{ width: (next ? (100 * count) / next : 100) + '%' }} />
-      </span>
+      {badge.parts ? (
+        !step && (
+          <p>
+            {finishedIn(badge.parts) < badge.parts.tiles.length
+              ? `${finishedIn(badge.parts)} of ${badge.parts.tiles.length} finished`
+              : 'Something is still hidden.'}
+          </p>
+        )
+      ) : (
+        <>
+          <p className={styles.far}>
+            <span>
+              <b>{number.format(count)}</b>{' '}
+              {next ? 'of ' + amount(next, unit) : plural(count, unit)}
+            </span>
+            <span>
+              {!next
+                ? 'All done'
+                : number.format(next - count) +
+                  ' more' +
+                  (steps.length > 1 ? ' to step ' + (step + 1) : '')}
+            </span>
+          </p>
+          <span className={styles.score} aria-hidden="true">
+            <span style={{ width: (next ? (100 * count) / next : 100) + '%' }} />
+          </span>
+        </>
+      )}
       {/* A finished badge may need only some of them. */}
-      {next && <Parts title="Still missing" parts={parts.filter(({ done }) => !done)} />}
-      <Parts title="You have" parts={parts.filter(({ done }) => done)} />
+      {next && <Missing title="Still missing" parts={parts.filter(({ done }) => !done)} />}
+      <Missing title="You have" parts={parts.filter(({ done }) => done)} />
       {steps.length > 1 ? (
         <Group title="Steps">
           <ol className={styles.ladder}>
@@ -181,7 +219,8 @@ export default function Badges({ play, full }: { play: Play; full: boolean }) {
     ids.flatMap((id) => earned.find((badge) => badge.id === id) ?? []);
   const chosen = pick(profile.shelf ?? []);
   const shelf = chosen.length ? chosen : [...new Set([...pick(newest), ...earned])].slice(0, 3);
-  const count = `${earned.length} of ${badges.length}`;
+  // Says that there is more, never how much.
+  const wall = badges.filter(({ secret, step }) => !secret || step);
   const open = (badge: Badge) => {
     setOpened(badge);
     dialog.current?.showModal();
@@ -189,12 +228,14 @@ export default function Badges({ play, full }: { play: Play; full: boolean }) {
   return (
     <section aria-label="Badges">
       {full ? (
-        <p>{count}</p>
+        <p>
+          {earned.length ? amount(earned.length, 'badge') + ' earned' : 'They come with playing'}
+        </p>
       ) : (
         <div className={styles.part}>
           <h3>Badges</h3>
           <a href="#me/badges">
-            See all {badges.length}
+            See all
             <span className={styles.spoken}> badges</span>
           </a>
         </div>
@@ -202,15 +243,23 @@ export default function Badges({ play, full }: { play: Play; full: boolean }) {
       {!full && !shelf.length ? (
         <p className={styles.empty}>They come with playing</p>
       ) : (
-        <ul className={styles.badges}>
-          {(full ? badges : shelf).map((badge) => (
+        <ul className={styles.badges} data-full={full}>
+          {(full ? wall : shelf).map((badge) => (
             <li key={badge.id}>
               <Tile badge={badge} open={open} />
             </li>
           ))}
+          {full && wall.length < badges.length && (
+            <li className={styles.discover}>
+              <span className={styles.unearned} aria-hidden="true">
+                ?
+              </span>
+              More to discover
+            </li>
+          )}
         </ul>
       )}
-      <Sheet title={opened ? nameOf(opened) : 'Badge'} dialog={dialog}>
+      <Sheet title={opened?.name ?? 'Badge'} dialog={dialog}>
         {opened && <Details key={opened.id} badge={opened} play={play} />}
       </Sheet>
     </section>
@@ -220,12 +269,15 @@ export default function Badges({ play, full }: { play: Play; full: boolean }) {
 // Everything a victory brought, up to three with their pictures. Leads to all badges.
 export function Earned({ badges }: { badges: readonly Badge[] }) {
   if (!badges.length) return null;
-  const more = badges.length - 3;
+  // Masterpiece has this moment for itself.
+  const last = badges.filter(({ parts }) => parts);
+  const shown = last.length ? last : badges;
+  const more = shown.length - 3;
   return (
     <a href="#me/badges" className={styles.earned}>
-      <b>{badges.length > 1 ? 'New badges' : 'New badge'}</b>
+      <b>{shown.length > 1 ? 'New badges' : 'New badge'}</b>
       <span>
-        {badges.slice(0, 3).map((badge) => (
+        {shown.slice(0, 3).map((badge) => (
           <span key={badge.id}>
             <Medal badge={badge} />
             {badge.name}

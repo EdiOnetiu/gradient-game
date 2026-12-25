@@ -1,5 +1,5 @@
 import { expect, test, vi } from 'vitest';
-import { badgesOf, datesOf, partsOf, type BadgeSummary } from './badgeRules';
+import { badgesOf, datesOf, isBadge, partsOf, type BadgeSummary } from './badgeRules';
 import { dailyOn, firstDay, specialDays } from './daily';
 import { hintFor, minimumMoves } from './engine/classic';
 import { addDays } from './engine/daily';
@@ -208,8 +208,63 @@ test('hues count from the corners, and the game has all twelve', () => {
     expect(step).toBe([6, 9, 12].filter((needed) => count >= needed).length);
 });
 
-test('there are 28 badges, six of them secret and last, and Zen never counts as scored', () => {
-  const badges = badgesOf({ solves: [solve({ mode: 'Zen' })], best: {}, longest: 0, repaired: 0 });
+test('Masterpiece needs the last step of all 28 badges it was made for, and stays', () => {
+  const [first] = badgesOf(summary([]));
+  expect(first).toMatchObject({ id: 'masterpiece', step: 0, parts: { star: false } });
+  expect(first!.parts!.tiles).toEqual(Array(22).fill(false));
+  // One size a day, but all five on the first. Zen brings the tiles home.
+  const levels = chapters.slice(0, 6).flatMap(({ levels }) => levels);
+  const at = (day: string, hour = 12) =>
+    new Date(`${day}T${String(hour).padStart(2, '0')}:00`).getTime();
+  const days = Array.from({ length: 800 }, (_, i) => addDays('2026-09-21', i));
+  const every = [
+    ...days.map((day) => ({ ...daily(day), at: at(day), home: 30, patterns: true })),
+    ...days.slice(0, 100).map((day) => ({ ...daily(day, true), at: at(day, 13) })),
+    ...levels.map(({ puzzle }) => solve({ puzzle, at: at('2028-12-01') })),
+    ...['4x4', '4x6', '5x5', '6x6', '7x7'].map((size) =>
+      solve({ puzzle: shape(size), at: at('2028-12-02') }),
+    ),
+    ...many(100, () => solve({ mode: 'Zen', at: at('2028-12-03') })),
+    ...many(5, () => solve({ puzzle: levels[0]!.puzzle, at: at('2028-12-04') })),
+    solve({ at: at('2028-12-04', 1) }),
+    solve({
+      at: at('2028-12-05'),
+      minimum: 1,
+      history: [
+        [0, 1],
+        [0, 1],
+        [0, 1],
+      ],
+      score: 900,
+    }),
+  ];
+  const all = {
+    solves: every,
+    best: Object.fromEntries(levels.map(({ puzzle }) => [puzzle.id, 1000])),
+    longest: 800,
+    repaired: 30,
+  };
+  const [done, ...rest] = badgesOf(all);
+  expect(rest.filter(({ step, steps }) => step < steps.length).map(({ id }) => id)).toEqual([]);
+  expect(done).toMatchObject({ step: 1, parts: { star: true } });
+  expect(isBadge('masterpiece')).toBe(true);
+  // What was earned stays, also when the hours are different in another place.
+  const [kept] = badgesOf({ ...summary([]), earned: { masterpiece: 1 } });
+  expect(kept).toMatchObject({ step: 1 });
+  const owl = badge('night-owl', { ...summary([]), earned: { 'night-owl': 1 } });
+  expect(owl).toMatchObject({ step: 1, count: 1 });
+  expect(datesOf(owl, [], '2028-12-31')).toEqual([undefined]);
+  // Without one secret the star stays dark.
+  const [almost] = badgesOf({
+    ...all,
+    solves: every.filter(({ at }) => new Date(at).getHours() !== 1),
+  });
+  expect(almost).toMatchObject({ step: 0, parts: { star: false } });
+  expect(almost!.parts!.tiles.every(Boolean)).toBe(true);
+});
+
+test('there are 28 badges and Masterpiece, six secret and last, and Zen never counts as scored', () => {
+  const [, ...badges] = badgesOf(summary([solve({ mode: 'Zen' })]));
   expect(badges).toHaveLength(28);
   expect(badges.map(({ secret }) => secret).lastIndexOf(false)).toBe(21);
   expect(badges.filter(({ step }) => step)).toEqual([]);
