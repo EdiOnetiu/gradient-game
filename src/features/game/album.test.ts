@@ -28,18 +28,20 @@ test('each day played hangs once, its Daily before the first one solved', () => 
   const older = played('2026-12-21', { mode: 'Daily', day: '2026-12-01' });
   const before = played('2026-12-21', { at: older.at - 1000 });
   const { winter, spring } = albumOf([older, daily, before, first, played('2027-03-01')], false);
-  expect(winter).toEqual([daily, before]);
-  expect(spring).toHaveLength(1);
+  expect(winter).toEqual([[daily, before]]);
+  expect(spring.flat()).toHaveLength(1);
   // An older solve knows only its moment.
-  expect(albumOf([played(undefined)], false).winter).toHaveLength(1);
+  expect(albumOf([played(undefined)], false).winter.flat()).toHaveLength(1);
 });
 
-test('all years fill one page together, and a full page keeps its first 30', () => {
+test('all years fill the pages together, and after a full page the next day starts a new one', () => {
   const years = [2026, 2027].flatMap((year) =>
     Array.from({ length: 20 }, (_, i) => played(`${year}-07-${String(i + 1).padStart(2, '0')}`)),
   );
+  // The thirtieth day fills the page and starts none.
+  expect(albumOf(years.slice(0, 30), false).summer).toEqual([years.slice(0, 30)]);
   const { summer } = albumOf([...years].reverse(), false);
-  expect(summer).toEqual(years.slice(0, 30));
+  expect(summer).toEqual([years.slice(0, 30), years.slice(30)]);
 });
 
 test('the other hemisphere moves the days and loses none', () => {
@@ -50,5 +52,5 @@ test('the other hemisphere moves the days and loses none', () => {
   const south = albumOf(all, true);
   expect(south.summer).toEqual(north.winter);
   expect(south.autumn).toEqual(north.spring);
-  expect(Object.values(south).flat()).toHaveLength(12);
+  expect(Object.values(south).flat(2)).toHaveLength(12);
 });
