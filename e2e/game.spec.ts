@@ -1892,7 +1892,8 @@ test('the picture on Me opens over the whole screen and can be saved', async ({ 
   // Three by three with square tiles.
   const box = (await small.locator('canvas').boundingBox())!;
   expect(box.width / box.height).toBeCloseTo(1, 1);
-  await small.click();
+  // Safari gives a button no focus when it is tapped.
+  await small.press('Enter');
   const wide = page.getByRole('dialog', { name: 'Full screen' });
   const saved = page.waitForEvent('download');
   await wide.getByRole('button', { name: 'Save' }).click();
