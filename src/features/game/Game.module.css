@@ -2210,7 +2210,7 @@ body {
 }
 /* Only the colors, up to every edge. */
 .full,
-.full button {
+.full > button {
   box-sizing: border-box;
   width: 100%;
   height: 100%;
@@ -2226,10 +2226,10 @@ body {
   inset: 0;
   overflow: hidden;
 }
-.full button {
+.full > button {
   display: block;
 }
-.full button:focus-visible {
+.full > button:focus-visible {
   outline: 3px solid var(--accent);
   outline-offset: -3px;
 }
@@ -2238,6 +2238,82 @@ body {
   width: 100%;
   height: 100%;
   image-rendering: pixelated;
+  forced-color-adjust: none;
+}
+/* With an action it shows the whole picture and does not stretch it. */
+.full:has(.action) {
+  background: var(--paper);
+}
+.full:has(.action) canvas {
+  object-fit: contain;
+}
+.action {
+  position: absolute;
+  inset: auto 0 max(16px, env(safe-area-inset-bottom));
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  pointer-events: none;
+}
+.action button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 0 20px;
+  border: 1px solid var(--edge);
+  border-radius: 12px;
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  pointer-events: auto;
+}
+.action svg {
+  width: 20px;
+  height: 20px;
+}
+.action p {
+  margin: 0;
+  padding: 0 8px;
+  border-radius: 6px;
+  background: var(--paper);
+}
+.mosaic {
+  color: var(--muted);
+  text-align: center;
+}
+.mosaic p {
+  margin: 8px 0 0;
+}
+.mosaic button {
+  display: block;
+  box-sizing: border-box;
+  width: min(100%, 20rem);
+  margin: 0 auto;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: var(--panel);
+  overflow: hidden;
+  cursor: pointer;
+}
+.mosaic canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  image-rendering: pixelated;
+  forced-color-adjust: none;
+}
+/* Masterpiece gives it the frame of a perfect gradient. */
+.mosaic [data-complete='true'] {
+  padding: 9px;
+  border: 9px solid transparent;
+  border-radius: 24px;
+  background:
+    linear-gradient(var(--paper) 0 0) padding-box,
+    conic-gradient(from 45deg, #35236f, #da3466, #ffd572, #27c1c9, #35236f) border-box;
   forced-color-adjust: none;
 }
 .facts {

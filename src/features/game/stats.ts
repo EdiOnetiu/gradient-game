@@ -2,6 +2,12 @@ import { familiesOf, type Family } from './engine/colorNames';
 import type { Color } from './engine/gradient';
 import type { Piece } from './progress';
 
+// By time, and always the same when two have the same.
+export const inOrder = <T extends Pick<Piece, 'at' | 'puzzle' | 'score'>>(solves: readonly T[]) =>
+  [...solves].sort(
+    (a, b) => a.at - b.at || a.puzzle.id.localeCompare(b.puzzle.id) || a.score - b.score,
+  );
+
 export type StatSolve = Pick<Piece, 'mode' | 'puzzle' | 'score' | 'hints' | 'home' | 'at'>;
 
 const ranges = [
@@ -23,9 +29,7 @@ export function statsOf(solves: readonly StatSolve[], now: Date) {
   const sizes = new Map<string, number>();
   const colors = new Map<Family, { count: number; from: readonly Color[] }>();
   const months = [0, 0] as [number, number];
-  const ordered = [...solves].sort(
-    (a, b) => a.at - b.at || a.puzzle.id.localeCompare(b.puzzle.id) || a.score - b.score,
-  );
+  const ordered = inOrder(solves);
   let tiles = 0;
   let largest = { size: '', colors: [] as readonly Color[] };
   for (const { puzzle, home, at } of ordered) {

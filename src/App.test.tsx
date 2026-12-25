@@ -806,6 +806,19 @@ test('a win names new badges once, and a badge can be title and shelf', () => {
   }
 });
 
+test('every solve adds a tile to the picture on Me', () => {
+  history.replaceState(null, '', '/#me');
+  const { unmount } = render(<App />);
+  expect(screen.getByText('Your first gradient begins it')).toBeVisible();
+  unmount();
+  const { puzzle } = chapters[0]!.levels[0]!;
+  // Replays and Zen count too.
+  for (const mode of ['Classic', 'Classic', 'Zen'] as const) record(beginAttempt(mode, puzzle));
+  render(<App />);
+  expect(find('Your picture, 3 tiles')).toBeVisible();
+  history.replaceState(null, '', '/');
+});
+
 test('the color wheel in Stats names what is still pale', () => {
   const { unmount } = render(<App />);
   unmount();

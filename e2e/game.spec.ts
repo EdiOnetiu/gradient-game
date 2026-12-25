@@ -1880,6 +1880,30 @@ test('days, streak and a day to catch up leave every mode in view', async ({ pag
   await expect(page.getByRole('button', { name: 'Start Zen' })).toBeInViewport({ ratio: 1 });
 });
 
+test('the picture on Me opens over the whole screen and can be saved', async ({ page }) => {
+  await page.goto('./');
+  await store(
+    page,
+    chapters[0]!.levels.slice(0, 7).map(({ id }, i) => perfectSolve(id, i)),
+  );
+  await page.goto('./#me');
+  await page.reload();
+  const small = page.getByRole('button', { name: 'Your picture, 7 tiles' });
+  // Three by three with square tiles.
+  const box = (await small.locator('canvas').boundingBox())!;
+  expect(box.width / box.height).toBeCloseTo(1, 1);
+  // Safari gives a button no focus when it is tapped.
+  await small.press('Enter');
+  const wide = page.getByRole('dialog', { name: 'Full screen' });
+  const saved = page.waitForEvent('download');
+  await wide.getByRole('button', { name: 'Save' }).click();
+  expect((await saved).suggestedFilename()).toBe('gradient-game-your-picture.png');
+  await expect(wide).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(wide).toBeHidden();
+  await expect(small).toBeFocused();
+});
+
 test('drawings in Stats stay inside their tiles on a narrow phone', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 });
   await page.goto('./');
