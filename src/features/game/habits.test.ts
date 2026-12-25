@@ -1,7 +1,22 @@
 import { expect, test } from 'vitest';
 import { doubleFixes } from './engine/fingerprint';
 import { openingOf, parsePuzzle } from './engine/puzzleId';
-import { doublesOf, moodOf, startsOf, typeOf, yearOf, type AboutSolve } from './habits';
+import {
+  boldestOf,
+  comebackOf,
+  distanceOf,
+  doublesOf,
+  eyesOf,
+  luckyDayOf,
+  moodOf,
+  startsOf,
+  thenAndNow,
+  timeOf,
+  typeOf,
+  warmthOf,
+  yearOf,
+  type AboutSolve,
+} from './habits';
 
 const now = new Date(2026, 5, 20, 12);
 const vivid = '35236fda346627c1c9ffd572';
@@ -20,6 +35,8 @@ function solution(of = puzzle()) {
   return swaps;
 }
 const solve = (news: Partial<AboutSolve> = {}): AboutSolve => ({
+  mode: 'Classic',
+  score: 1000,
   puzzle: puzzle(),
   history: solution(news.puzzle),
   hints: 0,
@@ -105,4 +122,69 @@ test('the year has one color for each day played', () => {
   expect(yearOf(week.slice(1), now)).toBeNull();
   // Older than twelve months.
   expect(yearOf([...week.slice(1), solve({ at: days(365) })], now)).toBeNull();
+});
+
+test('the favorite time joins the hours of the night', () => {
+  const at = (hour: number) => solve({ at: new Date(2026, 5, 20, hour, 30).getTime() });
+  const { hours, part } = timeOf([at(23), at(2), at(4), at(8), at(8), at(19)]);
+  expect(part).toBe('Night');
+  expect(hours[8]).toBe(1);
+  expect(hours[2]).toBe(0.5);
+  expect(hours[12]).toBe(0);
+  expect(timeOf([at(12)]).part).toBe('Afternoon');
+});
+
+test('the lucky day has the best scores and needs two days to compare', () => {
+  // 20 June 2026 is a Saturday.
+  const saturday = [1, 2, 3].map(() => solve({ score: 700 }));
+  const friday = [1, 2, 3].map(() => solve({ score: 900, at: days(1) }));
+  expect(luckyDayOf(saturday)).toBeNull();
+  expect(luckyDayOf([...saturday, ...friday])!.day).toBe(4);
+  // Zen has no score, and one lucky round is no lucky day.
+  const zen = friday.map((one) => ({ ...one, mode: 'Zen' as const }));
+  expect(luckyDayOf([...saturday, ...zen])).toBeNull();
+  expect(luckyDayOf([...saturday, ...friday, solve({ at: days(2) })])!.day).toBe(4);
+});
+
+test('jumps, distance and the longest game, counted by hand', () => {
+  const short = solve({ history: [[1, 2]] });
+  const long = solve({
+    history: [
+      [1, 2],
+      [1, 14],
+    ],
+  });
+  expect(boldestOf([long, short])).toMatchObject({ most: 4, item: { history: [[1, 14]] } });
+  expect(distanceOf([short, long])).toBe(2 * (1 + 1 + 4));
+  expect(comebackOf([short, long, short])).toBe(long);
+});
+
+test('the best and the trickiest color need three scores each', () => {
+  const blue = puzzle(1, '4x4', '0a2a8c2a5ad01a3cb05a8cf0');
+  const green = puzzle(1, '4x4', '0a5c2a2a9c4a1a7c3a7ad08a');
+  const three = (of: typeof blue, score: number) =>
+    [1, 2, 3].map(() => solve({ puzzle: of, score }));
+  expect(eyesOf([...three(blue, 900), ...three(green, 600)])).toMatchObject({
+    best: { family: 'Blue' },
+    trickiest: { family: 'Green' },
+  });
+  expect(eyesOf([...three(blue, 900), ...three(green, 900)])).toBeNull();
+  expect(eyesOf([...three(blue, 900), ...three(green, 600).slice(1)])).toBeNull();
+});
+
+test('warm and cool colors', () => {
+  const of = (corners: string) => solve({ puzzle: puzzle(1, '4x4', corners) });
+  const [warm, cool] = [of('8c1a1ad05a2ae0a03af0d060'), of('203a80305ab0207a507ac090')];
+  expect(warmthOf([warm])).toBe(1);
+  expect(warmthOf([cool])).toBe(0);
+  expect(warmthOf([warm, cool])).toBe(0.5);
+  expect(warmthOf([of('404040505050606060707070')])).toBeNull();
+});
+
+test('then and now need twenty scores', () => {
+  const scores = Array.from({ length: 20 }, (_, i) =>
+    solve({ score: i < 10 ? 500 : 800, at: days(20 - i) }),
+  );
+  expect(thenAndNow([...scores].reverse())).toMatchObject({ averages: [500, 800] });
+  expect(thenAndNow(scores.slice(1))).toBeNull();
 });

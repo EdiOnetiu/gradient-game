@@ -1810,6 +1810,13 @@ test('after five solves Stats says something about the player', async ({ page })
   await expect(tiles.filter({ hasText: /^\d+ double fixes: one swap/ })).toBeVisible();
   await expect(tiles.filter({ hasText: 'in your best round' })).toBeVisible();
   await expect(tiles.filter({ hasText: 'where you often start' })).toBeVisible();
+  await expect(tiles.filter({ hasText: 'your favorite time to play' })).toBeVisible();
+  await expect(tiles.filter({ hasText: /far, your boldest swap$/ })).toBeVisible();
+  await expect(tiles.filter({ hasText: 'your tiles have traveled' })).toBeVisible();
+  // These need more solves.
+  await expect(tiles.filter({ hasText: /lucky day|see best|last ten|twelve months/ })).toHaveCount(
+    0,
+  );
   await page.addStyleTag({ content: 'html {font-size: 200%}' });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });

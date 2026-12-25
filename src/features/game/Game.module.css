@@ -1404,8 +1404,16 @@ body {
   list-style: none;
   text-align: start;
 }
-.wall .across {
-  grid-column: 1 / -1;
+/* A tile without a neighbor takes the whole row. */
+.about {
+  display: flex;
+  flex-wrap: wrap;
+}
+.about li {
+  flex: 1 1 max(8em, 50% - 6px);
+}
+.about .across {
+  flex-basis: 100%;
 }
 .wall + .wide {
   margin-top: 12px;
@@ -1516,6 +1524,13 @@ body {
 .round .framed {
   margin: 0;
 }
+/* One swap alone may be thick. */
+.leap path:last-child {
+  stroke-width: 0.35;
+}
+.leap path:first-child {
+  stroke-width: 0.6;
+}
 .drawing .glow {
   width: 112px;
   height: 112px;
@@ -1523,6 +1538,68 @@ body {
 }
 .drawing .mood .mini {
   height: 112px;
+}
+.drawing .dial {
+  width: 112px;
+  height: 112px;
+}
+.dial line {
+  stroke: oklch(0.74 0.17 60);
+  stroke-width: 6;
+  stroke-linecap: round;
+}
+.dial [data-none='true'] {
+  stroke: color-mix(in srgb, var(--edge) 36%, transparent);
+}
+.dial circle {
+  fill: oklch(0.74 0.17 60);
+}
+.dial path {
+  fill: currentcolor;
+}
+.week7 {
+  display: flex;
+  align-items: end;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 0.8125rem;
+  text-align: center;
+}
+.week7 i {
+  display: block;
+  width: 24px;
+  margin-bottom: 4px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--edge) 36%, transparent);
+}
+.week7 [data-perfect='true'] i {
+  background: oklch(0.74 0.17 60);
+}
+.drops {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.drops i {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+}
+.drops i + i {
+  width: 32px;
+  height: 32px;
+}
+.warm {
+  background: linear-gradient(90deg, #f2577a, #ffb04a);
+}
+.cool {
+  background: linear-gradient(90deg, #35b8a6, #5b6ee0);
+}
+.across .columns {
+  height: 72px;
+}
+.columns i:nth-child(11) {
+  margin-left: 12px;
 }
 .year {
   display: flex;
