@@ -1,0 +1,13 @@
+// What's new in Help, written by hand: the last three updates, the newest first, each with up to
+// four lines.
+export const news = [
+  {
+    month: 'December 2026',
+    lines: [
+      'Me shows your picture, the colors you found and an album of the seasons.',
+      'Classic has a seventh chapter, Quiet Garden.',
+      'Masterpiece, a badge for finishing every badge.',
+      'Stats say something about you as a player.',
+    ],
+  },
+];
