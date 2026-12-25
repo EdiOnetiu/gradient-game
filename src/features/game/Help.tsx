@@ -200,7 +200,8 @@ export default function Help({ dialog }: { dialog: RefObject<HTMLDialogElement |
       <Group title="Share and make">
         <Fold name="help" icon="share" title="Share, card and sticker">
           <p>
-            After a win, share the puzzle or save it as a picture, a greeting card or a sticker.
+            After a win, share the puzzle or save it as a picture, a greeting card or a sticker. A
+            Daily also makes a picture with its number, your score and your name.
           </p>
         </Fold>
         <Fold name="help" icon="person" title="Make your own">

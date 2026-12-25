@@ -2236,6 +2236,35 @@ test('a solved gradient becomes a card, a sticker and color codes', async ({ pag
   await expect(sheet.getByRole('button', { name: 'Share result' })).toBeVisible();
 });
 
+test('a solved Daily becomes a picture with its number, score and name', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-12-25T12:00:00Z'));
+  await page.addInitScript(() =>
+    localStorage.setItem('gradient-game.profile.v1', JSON.stringify({ name: 'Mika' })),
+  );
+  await page.goto('./');
+  await page.getByRole('button', { name: 'Start Daily' }).click();
+  for (let i = 0; i < 40 && (await page.getByText('Hint', { exact: true }).isVisible()); i++) {
+    await page.getByText('Hint', { exact: true }).click();
+    const hinted = page.getByRole('button', { name: /hinted/ });
+    await hinted.first().click();
+    await hinted.last().click();
+  }
+  await page.getByRole('button', { name: 'Share', exact: true }).click();
+  const sheet = page.locator('dialog[open]');
+  await sheet.getByRole('button', { name: 'Daily picture' }).click();
+  await expect(
+    sheet.getByRole('img', {
+      name: /^Daily picture: Daily No\. \d+, 25 December 2026, \d+ of 1000, Mika$/,
+    }),
+  ).toBeVisible();
+  await expect(sheet.getByText('It shows the finished colors', { exact: false })).toBeVisible();
+  const [picture] = await Promise.all([
+    page.waitForEvent('download'),
+    sheet.getByRole('button', { name: 'Save' }).click(),
+  ]);
+  expect(picture.suggestedFilename()).toMatch(/^gradient-game-daily-\d+\.png$/);
+});
+
 test('two solved gradients mix into a new one', async ({ page }) => {
   await page.goto('./');
   async function solve() {

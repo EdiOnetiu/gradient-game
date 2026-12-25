@@ -114,6 +114,10 @@ and then offers text to copy manually. **Download PNG** saves the solved
 gradient without controls or scores. Its longer side is 2400 pixels. On supported devices,
 **Share artwork** sends the same PNG through the system share sheet.
 
+A solved Daily also has a **Daily picture** under **Take it with you**: your fingerprint with the
+number of the Daily, its date, your score, a streak of two days or more and your name if you gave
+one. It never shows the name of the Daily.
+
 After a win, switch the picture between **Gradient** and **Fingerprint**. The fingerprint draws an
 arc from the first tile of each swap to the second, and tells how many swaps you made, your
 longest one and the busiest tile. Undo removes a swap from the drawing. Share and Save use the

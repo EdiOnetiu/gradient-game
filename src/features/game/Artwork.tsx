@@ -14,10 +14,11 @@ export function writeLine(
   [x, y, most]: readonly [number, number, number],
   size: number,
   font: string,
+  align: 'left' | 'center' | 'right' = 'center',
 ) {
   const letters = (size: number) => (ctx.font = `600 ${size}px ${font}, sans-serif`);
   ctx.direction = /^\P{L}*[\p{Script=Hebrew}\p{Script=Arabic}]/u.test(text) ? 'rtl' : 'ltr';
-  ctx.textAlign = 'center';
+  ctx.textAlign = align;
   letters(size);
   letters(Math.min(size, (size * most) / ctx.measureText(text).width));
   ctx.fillText(text, x, y, most);

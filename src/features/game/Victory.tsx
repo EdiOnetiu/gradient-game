@@ -53,7 +53,7 @@ export function Result({ play, about }: { play: Play; about: ReactNode }) {
 }
 
 export default function Victory({ play, fingerprint }: { play: Play; fingerprint: boolean }) {
-  const { game, daily, dailyDay, zen, after, moves, score, perform, request } = play;
+  const { game, daily, dailyDay, entry, zen, after, moves, score, perform, request } = play;
   const { puzzle, hints, undos } = game;
   const classic = play.mode === 'Classic';
   const earned = useRef<HTMLParagraphElement>(null);
@@ -145,6 +145,19 @@ export default function Victory({ play, fingerprint }: { play: Play; fingerprint
         game={game}
         score={score}
         fingerprint={fingerprint}
+        daily={
+          entry && score !== null
+            ? {
+                number: entry.number,
+                day: dailyDay,
+                history: game.history,
+                score,
+                // An older day says nothing about the streak of today.
+                streak: dailyDay === after.today ? after.streak : 0,
+                player: play.profile.name?.trim(),
+              }
+            : undefined
+        }
         favorite={<Favorite play={play} id={puzzle.id} short />}
       >
         {play.mode !== 'Shared' && (
