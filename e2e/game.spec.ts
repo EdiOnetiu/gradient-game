@@ -1596,7 +1596,11 @@ test('stats and badges fit a narrow screen and a badge opens by keyboard', async
   const badge = page.getByRole('button', { name: /^Perfect Match, step 1 of 3/ });
   await badge.focus();
   await page.keyboard.press('Enter');
-  await expect(page.getByRole('dialog', { name: 'Perfect Match' })).toBeVisible();
+  const opened = page.getByRole('dialog', { name: 'Perfect Match' });
+  await expect(opened).toBeVisible();
+  // The rule has the width beside the picture.
+  const rule = await opened.getByText(/^Solve a gradient with 1000 points/).boundingBox();
+  expect(rule!.width).toBeGreaterThan(150);
   await page.keyboard.press('Escape');
   await expect(badge).toBeFocused();
   await page.addStyleTag({ content: 'html {font-size: 200%}' });

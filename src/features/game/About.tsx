@@ -61,7 +61,7 @@ function Type({ solves }: Props) {
     <Tile
       wide
       picture={
-        <span className={styles.portrait}>
+        <span className={styles.guest}>
           <Thumb puzzle={puzzle} />
           <svg viewBox="0 0 64 64">
             <circle cx="32" cy="32" r="24" />
