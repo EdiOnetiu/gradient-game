@@ -1,5 +1,6 @@
 {
   "name": "Far North",
+  "title": "Northern Wanderer",
   "levels": [
     { "name": "Cold Harbor", "id": "v3-4x4-1b4b990ebde5bf47b9fee7fd-c-301" },
     { "name": "Moss Valley", "id": "v3-4x4-1a7a39a8dd102ca2d5f7ffe3-c-302" },

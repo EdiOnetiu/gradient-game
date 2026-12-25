@@ -1816,15 +1816,9 @@ body {
 .birthday p {
   margin: 0;
 }
-.birthday p + div {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 8px;
-}
 
 .filter select,
-.birthday select {
+.picker select {
   min-height: 44px;
   max-width: 100%;
   padding: 4px 8px;
@@ -1908,13 +1902,95 @@ body {
   width: 16px;
   height: 16px;
 }
-.closing {
-  display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: 8px;
+.poster canvas {
+  display: block;
+  width: 100%;
+  margin-block: var(--gap) 12px;
+  border-radius: 12px;
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--edge) 32%, transparent);
 }
-.closing .framed {
-  margin-bottom: 0;
+/* A plain link that is a button. */
+.quiet {
+  min-height: 44px;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.quiet:focus-visible {
+  outline: 3px solid var(--accent);
+}
+.row .make {
+  grid-column: 1 / -1;
+  text-align: center;
+}
+.own {
+  margin-top: 16px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+}
+.own > :first-child {
+  flex: 0 0 min(40%, 160px);
+}
+.own > :last-child {
+  flex: 1 1 9em;
+  margin: 0;
+}
+.own .framed {
+  margin: 0;
+}
+.sheet .own .controls a {
+  justify-content: center;
+}
+.colors {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9em, 1fr));
+  gap: 4px 16px;
+  padding-block: 8px;
+}
+.group .colors label,
+.group .colors label + label {
+  justify-content: start;
+  border: 0;
+}
+.colors input {
+  width: 52px;
+  height: 44px;
+  padding: 2px;
+  border: 1px solid var(--edge);
+  border-radius: 10px;
+  background: var(--paper);
+  cursor: pointer;
+}
+.group .colors label > :last-child {
+  margin: 0;
+}
+.picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-block: 8px;
+}
+.group [type='radio'] {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  accent-color: var(--accent);
+}
+.group label small {
+  display: block;
+  color: var(--muted);
+}
+.group label:has(:disabled) {
+  color: var(--muted);
+  cursor: default;
 }
 
 .grid {

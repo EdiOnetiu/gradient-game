@@ -1,5 +1,6 @@
 {
   "name": "Night Sky",
+  "title": "Stargazer",
   "levels": [
     { "name": "First Star", "id": "v3-4x6-feead9b93ea17e6cfd181569-c-601" },
     { "name": "Red Planet", "id": "v3-5x5-fee9bcbf4204f670d4630155-c-602" },

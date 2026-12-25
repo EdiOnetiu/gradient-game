@@ -1,5 +1,6 @@
 {
   "name": "Reef Life",
+  "title": "Reef Diver",
   "levels": [
     { "name": "Shallow Water", "id": "v3-4x4-fcfdda3299f908d594075e6f-c-501" },
     { "name": "Clownfish", "id": "v3-4x6-ef76e5fdfff7830337f1710b-c-502" },

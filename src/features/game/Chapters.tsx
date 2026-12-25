@@ -6,6 +6,8 @@ import styles from './Game.module.css';
 import Icon from './Icon';
 import { Framed } from './Thumb';
 import type { Play } from './useGame';
+import { PosterButton } from './Poster';
+import { posterOf } from './Victory';
 
 function Tile({
   level,
@@ -93,6 +95,11 @@ export default function Chapters({
                 </li>
               ))}
             </ol>
+            {done === levels.length && (
+              <p>
+                <PosterButton label="See the poster" {...posterOf(chapters[i]!)} />
+              </p>
+            )}
           </section>
         );
       })}

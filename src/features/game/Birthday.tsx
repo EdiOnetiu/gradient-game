@@ -8,12 +8,44 @@ import type { Play } from './useGame';
 const monthName = new Intl.DateTimeFormat('en-GB', { month: 'long', timeZone: 'UTC' });
 const months = Array.from({ length: 12 }, (_, month) => monthName.format(Date.UTC(2024, month)));
 
+type Day = { month: number; day: number };
+export function DayPicker({ month, day, change }: Day & { change: (next: Day) => void }) {
+  return (
+    <div className={styles.picker}>
+      <select
+        aria-label="Day"
+        value={day}
+        onChange={({ target }) => change({ month, day: Number(target.value) })}
+      >
+        {Array.from({ length: daysIn(month) }, (_, i) => (
+          <option key={i}>{i + 1}</option>
+        ))}
+      </select>
+      <select
+        aria-label="Month"
+        value={month}
+        onChange={({ target }) => {
+          const next = Number(target.value);
+          change({ month: next, day: Math.min(day, daysIn(next)) });
+        }}
+      >
+        {months.map((name, i) => (
+          <option key={name} value={i}>
+            {name}
+          </option>
+        ))}
+      </select>
+    </div>
+  );
+}
+
 // Any date has a gradient of its own. The choice is not kept.
 export default function Birthday({ play }: { play: Play }) {
   const { today, gallery } = play.after;
-  const [month, setMonth] = useState(Number(today.slice(5, 7)) - 1);
-  const [chosen, setDay] = useState(Number(today.slice(8)));
-  const day = Math.min(chosen, daysIn(month));
+  const [{ month, day }, setDate] = useState({
+    month: Number(today.slice(5, 7)) - 1,
+    day: Number(today.slice(8)),
+  });
   const puzzle = birthdayPuzzle(month, day);
   const done = gallery.some((piece) => birthdayOf(piece.puzzle.id) === birthdayOf(puzzle.id));
   return (
@@ -27,28 +59,7 @@ export default function Birthday({ play }: { play: Play }) {
         </div>
         <div>
           <p>Every day of the year has a gradient of its own. Whose birthday is it?</p>
-          <div>
-            <select
-              aria-label="Day"
-              value={day}
-              onChange={({ target }) => setDay(Number(target.value))}
-            >
-              {Array.from({ length: daysIn(month) }, (_, i) => (
-                <option key={i}>{i + 1}</option>
-              ))}
-            </select>
-            <select
-              aria-label="Month"
-              value={month}
-              onChange={({ target }) => setMonth(Number(target.value))}
-            >
-              {months.map((name, i) => (
-                <option key={name} value={i}>
-                  {name}
-                </option>
-              ))}
-            </select>
-          </div>
+          <DayPicker month={month} day={day} change={setDate} />
           <a href={'?puzzle=' + puzzle.id}>
             {done ? 'Play again' : 'Play'} {birthdayName(month, day)}
           </a>

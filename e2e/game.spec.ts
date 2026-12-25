@@ -1161,7 +1161,13 @@ test('the first chapter can be played from the first level into the next chapter
     } else if (number < 12) await page.getByRole('button', { name: 'Next level' }).click();
   }
   await expect(page.getByText('You finished Soft Light.')).toBeVisible();
-  await page.getByRole('button', { name: 'Next level' }).click();
+  await page.getByRole('button', { name: 'Use it' }).click();
+  await expect(page.getByText(' stands below your name now.')).toBeVisible();
+  await expect(page.getByRole('img', { name: /^Poster: Soft Light/ })).toBeVisible();
+  const poster = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Save the poster' }).click();
+  expect((await poster).suggestedFilename()).toBe('gradient-game-soft-light.png');
+  await page.getByRole('button', { name: 'Next chapter' }).click();
   await expect(page.getByRole('heading', { name: chapters[1]!.levels[0]!.name })).toBeVisible();
 });
 
@@ -1585,4 +1591,44 @@ test('a crash keeps the progress within reach and leaves the broken page', async
   expect((await downloading).suggestedFilename()).toMatch(/^gradient-game-.*\.json$/);
   await page.getByRole('button', { name: 'Reload' }).click();
   await expect(page.getByRole('button', { name: 'Start Daily' })).toBeVisible();
+});
+
+test('a photo and four colors become a gradient to play', async ({ page }) => {
+  await page.goto('./');
+  await page.getByRole('button', { name: 'Make your own' }).click();
+  const sheet = page.getByRole('dialog', { name: 'Make your own' });
+  const play = sheet.getByRole('link', { name: /^Play/ });
+  const corners = async () => (await play.getAttribute('href'))!.split('-')[2];
+  const usual = await corners();
+  // A picture of four plain quarters, or a file that is no picture.
+  const choose = (works: boolean) =>
+    sheet.getByLabel('Photo').evaluate(async (node, works) => {
+      const canvas = document.createElement('canvas');
+      canvas.width = canvas.height = 200;
+      const ctx = canvas.getContext('2d')!;
+      ['#1a4fd0', '#e0457a', '#20b080', '#ffe08a'].forEach((color, i) => {
+        ctx.fillStyle = color;
+        ctx.fillRect((i % 2) * 100, i > 1 ? 100 : 0, 100, 100);
+      });
+      const photo = await (await fetch(canvas.toDataURL('image/png'))).blob();
+      const files = new DataTransfer();
+      files.items.add(new File([works ? photo : 'no photo'], 'photo.png', { type: 'image/png' }));
+      (node as HTMLInputElement).files = files.files;
+      node.dispatchEvent(new Event('change', { bubbles: true }));
+    }, works);
+  await choose(true);
+  await expect.poll(corners).not.toBe(usual);
+  const [blue] = (await corners())!.match(/.{6}/g)!;
+  expect(parseInt(blue!.slice(4), 16)).toBeGreaterThan(150);
+  await sheet.getByRole('button', { name: /^Use / }).click();
+  await expect(play).toHaveText('Play 5×5');
+  await choose(false);
+  await expect(sheet.getByText('This file could not be opened as a photo.')).toBeVisible();
+  await sheet.getByLabel('Top left').fill('#103090');
+  await expect(sheet.getByText('Some colors were changed', { exact: false })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+    page.viewportSize()!.width,
+  );
+  await play.click();
+  await expect(page.getByRole('button', { name: /^Play shared puzzle/ })).toBeVisible();
 });

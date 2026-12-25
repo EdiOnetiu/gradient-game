@@ -639,7 +639,9 @@ test('the name of a Daily appears only once it is solved', () => {
 
 function recordDaily(day: string, today = day) {
   vi.setSystemTime(new Date(today + 'T12:00Z'));
-  let game = beginAttempt('Daily', dailyOn(day)!.puzzle, today);
+  record(beginAttempt('Daily', dailyOn(day)!.puzzle, today));
+}
+function record(game: ReturnType<typeof beginAttempt>) {
   while (game.phase === 'playing') {
     const [from, position] = hintFor(game.board)!;
     game = gameReducer(game, { type: 'drag', from, position });
@@ -808,7 +810,7 @@ test('a win names new badges once, and a badge can be title and shelf', () => {
     const shelf = within(screen.getByRole('region', { name: 'Badges' }));
     expect(shelf.getAllByRole('listitem')).toHaveLength(1);
     // The title and the shelf.
-    expect(screen.getAllByText('Big Picture')).toHaveLength(2);
+    expect(screen.getAllByText('Big Picture', { selector: 'p, button' })).toHaveLength(2);
   } finally {
     history.replaceState(null, '', '/');
     vi.useRealTimers();
@@ -866,6 +868,31 @@ test('the months in Stats have the names of the counted ones, also near midnight
   } finally {
     history.replaceState(null, '', '/');
     vi.useRealTimers();
+  }
+});
+
+test('a finished chapter opens its title, and a past month its poster', () => {
+  const [chapter, locked] = chapters;
+  vi.useFakeTimers({ now: new Date(2026, 10, 3) });
+  try {
+    for (const { puzzle } of chapter!.levels) record(beginAttempt('Classic', puzzle, '2026-11-03'));
+    vi.setSystemTime(new Date(2026, 11, 3));
+    history.replaceState(null, '', '#me');
+    render(<App />);
+    fireEvent.click(find('Edit profile'));
+    expect(screen.getByLabelText(new RegExp('^' + locked!.title))).toBeDisabled();
+    fireEvent.click(screen.getByLabelText(chapter!.title));
+    expect(screen.getByLabelText(chapter!.title)).toBeChecked();
+    expect(screen.getByText(chapter!.title, { selector: 'p' })).toBeVisible();
+    expect(JSON.parse(localStorage.getItem('gradient-game.profile.v1')!)).toMatchObject({
+      title: 'chapter-1',
+    });
+    const month = screen.getByRole('region', { name: 'Last month' });
+    expect(month).toHaveTextContent('Your November12 gradients restored');
+    expect(within(month).getByText('See the poster')).toBeVisible();
+  } finally {
+    vi.useRealTimers();
+    history.replaceState(null, '', '/');
   }
 });
 

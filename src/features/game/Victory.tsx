@@ -1,12 +1,12 @@
-import type { ReactNode } from 'react';
+import { useRef, type ReactNode } from 'react';
 import { Earned } from './Badges';
 import { nameOfPuzzle } from './Gallery';
-import { chapterOf, chapters, isDone, levelAfter, levelOf } from './levels';
+import { chapterOf, chapters, isFinished, levelAfter, levelOf } from './levels';
+import Poster from './Poster';
 import Favorite from './Favorite';
 import styles from './Game.module.css';
 import Icon from './Icon';
 import Share from './Share';
-import { Framed } from './Thumb';
 import type { Play } from './useGame';
 import Week from './Week';
 
@@ -26,6 +26,12 @@ function Meter({ label, score }: { label: string; score: number }) {
     </span>
   );
 }
+
+export const posterOf = ({ name, levels }: (typeof chapters)[number]) => ({
+  title: name,
+  line: `All ${levels.length} gradients restored`,
+  puzzles: levels.map(({ puzzle }) => puzzle),
+});
 
 // Spoken and shown in the live status line.
 export function Result({ play, about }: { play: Play; about: ReactNode }) {
@@ -62,11 +68,12 @@ export default function Victory({ play }: { play: Play }) {
   const { game, daily, dailyDay, zen, after, fact, moves, score, perform, request } = play;
   const { puzzle, hints, undos } = game;
   const classic = play.mode === 'Classic';
+  const earned = useRef<HTMLParagraphElement>(null);
   const level = classic ? levelOf(puzzle.id) : undefined;
   const next = classic ? levelAfter(puzzle.id, after.best) : undefined;
   const chapter = level && chapterOf(level);
   // The last level of a chapter closes it.
-  const closes = chapter?.levels.at(-1) === level && chapter?.levels.every(isDone(after.best));
+  const closes = chapter?.levels.at(-1) === level && !!chapter && isFinished(chapter, after.best);
   return (
     <section aria-label="Completed puzzle" className={styles.finish}>
       {fact && <p>{fact}</p>}
@@ -79,11 +86,25 @@ export default function Victory({ play }: { play: Play }) {
                 : `You finished ${chapter.name}.`}
             </strong>
           </p>
-          <div className={styles.closing} aria-hidden="true">
-            {chapter.levels.map(({ puzzle }) => (
-              <Framed key={puzzle.id} puzzle={puzzle} />
-            ))}
-          </div>
+          <p ref={earned} tabIndex={-1} aria-live="polite">
+            {play.profile.title === chapter.id ? (
+              `${chapter.title} stands below your name now.`
+            ) : (
+              <>
+                You earned the title <b>{chapter.title}</b>.{' '}
+                <button
+                  className={styles.quiet}
+                  onClick={() => {
+                    // The button goes away, and the focus must not go with it.
+                    earned.current?.focus();
+                    play.changeProfile({ title: chapter.id });
+                  }}
+                >
+                  Use it
+                </button>
+              </>
+            )}
+          </p>
         </>
       )}
       <div className={styles.controls}>
@@ -98,7 +119,7 @@ export default function Victory({ play }: { play: Play }) {
             onClick={(e) => request('start', e.currentTarget, 'Classic', next.puzzle)}
           >
             <Icon name="play" />
-            Next level
+            {closes ? 'Next chapter' : 'Next level'}
           </button>
         ) : classic ? (
           <a className={styles.start} href="#classic">
@@ -129,6 +150,7 @@ export default function Victory({ play }: { play: Play }) {
           Start
         </button>
       </Share>
+      {chapter && closes && <Poster {...posterOf(chapter)} />}
       <Earned badges={play.earned} />
       {daily && after.solved.has(dailyDay) && (
         <>
