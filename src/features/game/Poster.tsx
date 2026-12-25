@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { artwork, saveCanvas } from './Artwork';
+import { artwork, saveCanvas, writeLine } from './Artwork';
 import type { Puzzle } from './engine/puzzleId';
 import styles from './Game.module.css';
 import Icon from './Icon';
@@ -32,7 +32,6 @@ function draw({ title, line, puzzles, names }: Content, width: number) {
   ctx.scale(width / 100, width / 100);
   ctx.fillStyle = '#fff';
   ctx.fillRect(0, 0, 100, height);
-  ctx.textAlign = 'center';
   const write = (
     text: string,
     y: number,
@@ -43,8 +42,7 @@ function draw({ title, line, puzzles, names }: Content, width: number) {
     most = 100 - 2 * margin,
   ) => {
     ctx.fillStyle = color;
-    ctx.font = `600 ${size}px ${font}, sans-serif`;
-    ctx.fillText(text, x, y, most);
+    writeLine(ctx, text, [x, y, most], size, font);
   };
   write(title, 14, 8, '#222432', "'Space Grotesk'");
   write(line, 20.5, 3.6, '#545c6c', "'DM Sans'");

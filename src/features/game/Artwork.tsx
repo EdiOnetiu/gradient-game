@@ -6,6 +6,23 @@ import { type Artwork } from './attempts';
 import Icon from './Icon';
 import styles from './Game.module.css';
 
+// Keeps the signs at the end of a Hebrew or Arabic line in their place, and lets a line that is
+// too long have smaller letters.
+export function writeLine(
+  ctx: CanvasRenderingContext2D,
+  text: string,
+  [x, y, most]: readonly [number, number, number],
+  size: number,
+  font: string,
+) {
+  const letters = (size: number) => (ctx.font = `600 ${size}px ${font}, sans-serif`);
+  ctx.direction = /^\P{L}*[\p{Script=Hebrew}\p{Script=Arabic}]/u.test(text) ? 'rtl' : 'ltr';
+  ctx.textAlign = 'center';
+  letters(size);
+  letters(Math.min(size, (size * most) / ctx.measureText(text).width));
+  ctx.fillText(text, x, y, most);
+}
+
 // The longer side is `pixels` wide. `drawn` lines are on it, the last one maybe in part.
 export function artwork(
   { puzzle, history }: Artwork,
