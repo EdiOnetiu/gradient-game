@@ -10,6 +10,7 @@ import Icon from './Icon';
 import Mosaic from './Mosaic';
 import Profile from './Profile';
 import Recap from './Recap';
+import Seasons from './Seasons';
 import type { Play } from './useGame';
 
 function watchHash(report: () => void) {
@@ -18,7 +19,7 @@ function watchHash(report: () => void) {
 }
 
 // The address decides what is shown, so the Back button works. #me is this screen, #me/gallery,
-// #me/favorites, #me/calendar, #me/facts, #me/stats and #me/badges show one part in full, and a
+// #me/favorites, #me/calendar, #me/seasons, #me/facts, #me/stats and #me/badges show one part in full, and a
 // puzzle ID at the end opens that gradient.
 // #me/profile opens the profile, and #classic shows the chapters.
 // Anything else is the game.
@@ -53,7 +54,9 @@ export default function Me({
   play: Play;
 }) {
   const [, part, id] =
-    useHash().match(/^#me(?:\/(gallery|favorites|calendar|facts|stats|badges))?(?:\/(.*))?$/) ?? [];
+    useHash().match(
+      /^#me(?:\/(gallery|favorites|calendar|seasons|facts|stats|badges))?(?:\/(.*))?$/,
+    ) ?? [];
   const { gallery, favorites, names } = play.after;
   const marked = gallery.filter(({ puzzle }) => favorites.has(puzzle.id));
   const opened = gallery.find(({ puzzle }) => puzzle.id === id);
@@ -106,6 +109,7 @@ export default function Me({
         />
       )}
       {(!part || part === 'calendar') && <Calendar play={play} full={!!part} />}
+      {(!part || part === 'seasons') && <Seasons play={play} full={!!part} />}
       {!part && <Recap solves={play.after.solves} />}
       {(!part || part === 'facts') && <Facts pieces={gallery} full={!!part} />}
       {(!part || part === 'stats') && <Stats summary={play.after} full={!!part} />}

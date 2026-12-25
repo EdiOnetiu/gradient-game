@@ -19,6 +19,8 @@ import {
   type Profile,
   profileKey,
   savedProfile,
+  isSouth,
+  saveSouth,
   seenKey,
   savedSeen,
   saveSeen,
@@ -121,6 +123,7 @@ function recordSolve(game: Game, patterns: boolean) {
   };
   const saved = write(solvePrefix + at + '-' + Math.random().toString(36).slice(2), solve);
   moveFavorites();
+  saveSouth(isSouth());
   keepGradients();
   return saved;
 }

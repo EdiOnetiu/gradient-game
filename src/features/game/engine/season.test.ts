@@ -2,11 +2,11 @@ import { expect, test } from 'vitest';
 import { createGradient, isClean, prepared, sizes } from './generate';
 import { toOklab, type Color } from './gradient';
 import { randomDraws } from './puzzle';
-import { fitsSeason, seasonOf, type Season } from './season';
+import { fitsSeason, looksSouth, seasonIn, type Season } from './season';
 
 test('the seasons follow the months', () => {
   const found = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map((month) =>
-    seasonOf(new Date(2026, month, 15)),
+    seasonIn(month, looksSouth(2026)),
   );
   expect(found.slice(2, 5)).toEqual([found[2], found[2], found[2]]);
   expect(new Set(found).size).toBe(4);

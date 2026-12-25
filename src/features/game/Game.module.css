@@ -1431,6 +1431,84 @@ body {
 .wall + .wide {
   margin-top: 12px;
 }
+/* A season is a page of six by four. */
+.album {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.album li {
+  display: grid;
+  align-items: center;
+  aspect-ratio: 1;
+  border-radius: 6px;
+}
+.album li:empty {
+  background: var(--panel);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--edge) 32%, transparent);
+}
+.album .framed {
+  margin: auto;
+}
+.album a {
+  display: grid;
+  align-items: center;
+  height: 100%;
+}
+.hemisphere {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 12px;
+}
+/* Small pictures that lead to their page. */
+.doors {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(max(8em, 50% - 6px), 1fr));
+  gap: 12px;
+  margin-top: 28px;
+}
+.doors a {
+  display: grid;
+  align-content: start;
+  padding: var(--pad);
+  border-radius: 16px;
+  background: var(--panel);
+  color: var(--muted);
+  text-align: start;
+  text-decoration: none;
+}
+.doors a:hover b {
+  text-decoration: underline;
+}
+.doors a:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 1px;
+}
+.doors b {
+  margin-top: 10px;
+  color: var(--ink);
+  font:
+    600 1.5rem / 1.2 'Space Grotesk',
+    sans-serif;
+}
+.doors .album {
+  gap: 3px;
+}
+.doors .album li {
+  border-radius: 3px;
+}
+.doors .album canvas {
+  border-radius: 3px;
+}
+.doors .album li:empty {
+  background: color-mix(in srgb, var(--edge) 22%, transparent);
+  box-shadow: none;
+}
+
 .wheel {
   position: relative;
   display: grid;

@@ -16,7 +16,7 @@ import { checkedDay, today, watchClock } from './clock';
 import { dailyOn } from './daily';
 import { useWakeLock } from './wakeLock';
 import { createGradient, sizes, type Choice, type Size } from './engine/generate';
-import { seasonOf } from './engine/season';
+import { seasonIn } from './engine/season';
 import { beginAttempt, gameReducer, initialState } from './engine/game';
 import { levelOf, openLevel } from './levels';
 import { openingOf, solutionOf, type Puzzle } from './engine/puzzleId';
@@ -30,6 +30,7 @@ import {
   saveAttempt,
 } from './attempts';
 import {
+  isSouth,
   keepStorage,
   saveIntro,
   preferences,
@@ -285,7 +286,12 @@ export function useGame() {
             : phase === 'won' && zen
               ? (`${width}x${height}` as Size)
               : freeSize;
-        puzzle = createGradient(size, seed, Math.random, seasonOf(new Date()));
+        puzzle = createGradient(
+          size,
+          seed,
+          Math.random,
+          seasonIn(new Date().getMonth(), isSouth()),
+        );
       }
       const waiting = kept(puzzle.day);
       open(waiting ?? beginAttempt(target, puzzle));

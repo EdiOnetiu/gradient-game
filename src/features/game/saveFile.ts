@@ -19,6 +19,7 @@ import {
   parseSeen,
   settingsKey,
   sizeFrom,
+  southKey,
 } from './storage';
 import {
   longestName,
@@ -47,6 +48,7 @@ const portable: Record<string, (value: any, rest: string) => boolean> = {
   [seenKey]: (value, rest) =>
     !rest && (Object.values(parseSeen(value)).some(Boolean) || validDay(value?.ended)),
   [settingsKey]: (value, rest) => !rest && value !== null && typeof value === 'object',
+  [southKey]: (value, rest) => !rest && typeof value === 'boolean',
   [sizeKey]: (value, rest) => !rest && !!sizeFrom(value),
 };
 
