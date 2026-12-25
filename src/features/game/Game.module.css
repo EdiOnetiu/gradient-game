@@ -1469,7 +1469,7 @@ body {
 .badges button[data-earned='false'] {
   color: var(--muted);
 }
-:is(.badges, .earned) :is(.picture, .unearned) {
+:is(.badges, .earned, .portrait) :is(.medal .picture, .unearned) {
   box-sizing: border-box;
   width: 100%;
   max-width: 5.6em;
@@ -1539,6 +1539,83 @@ body {
 .steps [data-reached='true'] {
   background: currentcolor;
   forced-color-adjust: none;
+}
+/* An open badge: what it asks for, how far you are, and its steps. */
+.portrait .medal {
+  flex: 0 0 72px;
+}
+.far {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 12px;
+}
+.sheet .far {
+  margin: 20px 0 8px;
+}
+.far b {
+  color: var(--ink);
+  font:
+    600 1.75rem / 1.2 'Space Grotesk',
+    sans-serif;
+}
+.ladder {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ladder li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 12px;
+  min-height: 52px;
+  font-weight: 600;
+}
+.ladder li + li {
+  border-top: 1px solid color-mix(in srgb, var(--edge) 32%, transparent);
+}
+.ladder li > span {
+  margin-inline-start: auto;
+  color: var(--muted);
+  font-size: 0.9375rem;
+  font-weight: 400;
+}
+.ladder [data-reached='false'] {
+  color: var(--locked);
+}
+.ladder svg {
+  width: 20px;
+  height: 20px;
+}
+.parts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(7.5rem, 100%), 1fr));
+  gap: 4px 12px;
+  margin: 0;
+  padding: 12px 0;
+  list-style: none;
+}
+.parts li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 8px;
+  min-height: 32px;
+}
+.parts small {
+  color: var(--muted);
+}
+.hue {
+  box-sizing: border-box;
+  width: 20px;
+  height: 20px;
+  border: 3px solid var(--hue);
+  border-radius: 50%;
+}
+[data-reached='true'] > .hue {
+  background: var(--hue);
 }
 /* A card with the pictures of the new badges. */
 .earned {

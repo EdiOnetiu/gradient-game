@@ -796,9 +796,14 @@ test('a win names new badges once, and a badge can be title and shelf', () => {
     expect(screen.getByText('2 of 28')).toBeVisible();
     expect(screen.getAllByRole('button', { name: /^Secret, not earned/ })).toHaveLength(6);
     fireEvent.click(find(/^Collector, not earned/));
-    expect(screen.getByText('1 of 10 so far.', { exact: false })).toBeVisible();
+    expect(screen.getByText('9 more to step 1')).toBeVisible();
     expect(screen.queryByRole('button', { name: 'Use as title' })).toBeNull();
     fireEvent.click(find('Close Collector'));
+    fireEvent.click(screen.getAllByRole('button', { name: 'Secret, not earned' })[0]!);
+    expect(screen.getByRole('dialog', { name: 'Secret', hidden: true })).toHaveTextContent(
+      /^Secret\W*This one shows itself once you have found it\.$/,
+    );
+    fireEvent.click(find('Close Secret'));
     fireEvent.click(find(/^Big Picture, step 1 of 3/));
     fireEvent.click(find('Use as title'));
     fireEvent.click(find('Put on shelf'));
@@ -1732,4 +1737,29 @@ test('the first gradient does not come back when nothing can be stored', () => {
   } finally {
     full.mockRestore();
   }
+});
+
+test('a finished badge misses nothing, even when more of its set is left', () => {
+  const finish = (chapter: number) => {
+    for (const { puzzle } of chapters[chapter]!.levels) {
+      let game = beginAttempt('Classic', puzzle);
+      while (game.phase === 'playing') {
+        const [from, position] = hintFor(game.board)!;
+        game = gameReducer(game, { type: 'drag', from, position });
+      }
+      syncProgress(game, false, () => {});
+    }
+  };
+  location.hash = '#me/badges';
+  finish(0);
+  finish(1);
+  const view = render(<App />);
+  fireEvent.click(find(/^Storyteller, step 2 of 3/));
+  expect(screen.getByText('Still missing')).toBeVisible();
+  view.unmount();
+  finish(2);
+  render(<App />);
+  fireEvent.click(find(/^Storyteller, step 3 of 3/));
+  expect(screen.getByText('All done')).toBeVisible();
+  expect(screen.queryByText('Still missing')).toBeNull();
 });

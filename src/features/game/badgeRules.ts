@@ -1,6 +1,8 @@
 import { firstDay, specialDays } from './daily';
 import { addDays, isSunday, weekOf, weeksOf } from './engine/daily';
 import { toOklab } from './engine/gradient';
+import { streakOf } from './engine/streak';
+import { sizes } from './engine/generate';
 import prepared from './engine/zen-6x6.json';
 import { chapters, isDone } from './levels';
 import type { records } from './progress';
@@ -38,7 +40,7 @@ function hues(solves: readonly Solve[]) {
       if (Math.hypot(a, b) > 0.04) found.add(Math.floor((Math.atan2(b, a) / Math.PI + 1) * 6) % 12);
     }
   }
-  return found.size;
+  return found;
 }
 
 // The most board sizes solved on one local day.
@@ -85,7 +87,7 @@ function countsOf({ solves, best, longest, repaired }: BadgeSummary) {
     chapters: chapters.filter(({ levels }) => levels.every(isDone(best))).length,
     zen: solves.length - scored.length,
     patterns: solves.filter(({ patterns }) => patterns).length,
-    hues: hues(solves),
+    hues: hues(solves).size,
     special: distinct(dates.filter((date) => specialDays.has(date))),
     longWay: solves.filter(({ history, minimum }) => history.length >= 3 * minimum).length,
     friend: mostOften(solves.map(({ puzzle }) => puzzle.id)),
@@ -108,47 +110,216 @@ type Rule = [
   id: string,
   name: string,
   rule: string,
+  // What the steps count. One word more with an s.
+  unit: string,
   count: keyof ReturnType<typeof countsOf>,
   steps: number[],
   secret?: boolean,
 ];
 
 const rules: Rule[] = [
-  ['perfect-match', 'Perfect Match', 'Solve gradients perfectly', 'perfect', [1, 10, 50]],
-  ['big-picture', 'Big Picture', 'Solve 6×6 or larger perfectly', 'big', [1, 5, 25]],
-  ['own-eyes', 'Own Eyes', 'Solve without a hint', 'ownEyes', [5, 25, 100]],
-  ['no-second-thoughts', 'No Second Thoughts', 'Solve without Undo', 'noUndo', [5, 25, 100]],
-  ['corner-reader', 'Corner Reader', 'Solve the Daily on a Sunday', 'sundays', [1, 10, 30]],
-  ['clean-run', 'Clean Run', 'Solve perfectly several times in a row', 'cleanRun', [2, 5, 10]],
-  ['day-by-day', 'Day by Day', 'Reach a streak of days', 'streak', [7, 30, 100]],
-  ['collector', 'Collector', 'Solve different gradients', 'different', [10, 100, 365]],
-  ['regular', 'Regular', 'Solve a Daily on its day, in many weeks', 'weeks', [4, 12, 52]],
-  ['full-month', 'Full Month', 'Solve every Daily of a month', 'months', [1, 3, 12]],
-  ['mended', 'Mended', 'Repair a streak with a missed day', 'repaired', [1, 5, 15]],
-  ['every-shape', 'Every Shape', 'Solve different board sizes', 'sizes', [3, 4, 5]],
-  ['time-traveler', 'Time Traveler', 'Solve Dailies of older days', 'old', [1, 10, 50]],
-  ['storyteller', 'Storyteller', 'Finish Classic chapters', 'chapters', [1, 2, 3]],
-  ['quiet-mind', 'Quiet Mind', 'Solve gradients in Zen', 'zen', [5, 25, 100]],
-  ['pattern-reader', 'Pattern Reader', 'Solve with patterns on', 'patterns', [1, 10, 50]],
-  ['around-the-wheel', 'Around the Wheel', 'Collect hues in the corners', 'hues', [6, 9, 12]],
-  ['special-day', 'Special Day', 'Solve the Dailies of special dates', 'special', [1, 4, 8]],
-  ['the-long-way', 'The Long Way', 'Take three times the swaps needed', 'longWay', [1], true],
-  ['old-friend', 'Old Friend', 'Solve the same gradient five times', 'friend', [5], true],
-  ['same-time-next-year', 'Same Time Next Year', 'Solve one date in two years', 'years', [2], true],
+  [
+    'perfect-match',
+    'Perfect Match',
+    'Solve a gradient with 1000 points. That takes no extra swap and no hint.',
+    'perfect gradient',
+    'perfect',
+    [1, 10, 50],
+  ],
+  [
+    'big-picture',
+    'Big Picture',
+    'Solve a gradient of 6×6 or larger with 1000 points.',
+    'perfect gradient',
+    'big',
+    [1, 5, 25],
+  ],
+  [
+    'own-eyes',
+    'Own Eyes',
+    'Solve a gradient without a hint. Zen does not count.',
+    'gradient',
+    'ownEyes',
+    [5, 25, 100],
+  ],
+  [
+    'no-second-thoughts',
+    'No Second Thoughts',
+    'Solve a gradient without Undo. Zen does not count.',
+    'gradient',
+    'noUndo',
+    [5, 25, 100],
+  ],
+  [
+    'corner-reader',
+    'Corner Reader',
+    'Solve the Daily on a Sunday, when only the corners show at first.',
+    'Sunday',
+    'sundays',
+    [1, 10, 30],
+  ],
+  [
+    'clean-run',
+    'Clean Run',
+    'Solve gradients with 1000 points one after another. Your longest run counts, and Zen does not break it.',
+    'perfect gradient',
+    'cleanRun',
+    [2, 5, 10],
+  ],
+  [
+    'day-by-day',
+    'Day by Day',
+    'Solve the Daily day after day. Your longest streak counts.',
+    'day',
+    'streak',
+    [7, 30, 100],
+  ],
+  [
+    'collector',
+    'Collector',
+    'Solve many different gradients, in any mode. Each one counts once.',
+    'gradient',
+    'different',
+    [10, 100, 365],
+  ],
+  [
+    'regular',
+    'Regular',
+    'Solve a Daily on its own day. Each week counts once, from Monday to Sunday.',
+    'week',
+    'weeks',
+    [4, 12, 52],
+  ],
+  [
+    'full-month',
+    'Full Month',
+    'Solve every Daily of a month. You can catch up on older days.',
+    'month',
+    'months',
+    [1, 3, 12],
+  ],
+  [
+    'mended',
+    'Mended',
+    'Miss a day, then solve it later to keep your streak.',
+    'repair',
+    'repaired',
+    [1, 5, 15],
+  ],
+  ['every-shape', 'Every Shape', 'Solve gradients of different sizes.', 'size', 'sizes', [3, 4, 5]],
+  [
+    'time-traveler',
+    'Time Traveler',
+    'Solve Dailies of days gone by. You find them in the calendar.',
+    'older day',
+    'old',
+    [1, 10, 50],
+  ],
+  ['storyteller', 'Storyteller', 'Finish chapters in Classic.', 'chapter', 'chapters', [1, 2, 3]],
+  ['quiet-mind', 'Quiet Mind', 'Solve gradients in Zen.', 'gradient', 'zen', [5, 25, 100]],
+  [
+    'pattern-reader',
+    'Pattern Reader',
+    'Solve a gradient with tile patterns on. You find them in Settings.',
+    'gradient',
+    'patterns',
+    [1, 10, 50],
+  ],
+  [
+    'around-the-wheel',
+    'Around the Wheel',
+    'The corners of your gradients collect hues. The color wheel has twelve.',
+    'hue',
+    'hues',
+    [6, 9, 12],
+  ],
+  [
+    'special-day',
+    'Special Day',
+    'Solve the Dailies of special dates, such as holidays.',
+    'special date',
+    'special',
+    [1, 4, 8],
+  ],
+  [
+    'the-long-way',
+    'The Long Way',
+    'Solve a gradient with three times the swaps it needs.',
+    'gradient',
+    'longWay',
+    [1],
+    true,
+  ],
+  ['old-friend', 'Old Friend', 'Solve the same gradient five times.', 'time', 'friend', [5], true],
+  [
+    'same-time-next-year',
+    'Same Time Next Year',
+    'Solve the Daily of one date in two different years.',
+    'year',
+    'years',
+    [2],
+    true,
+  ],
   // New ones go last, because the place in this list decides the picture.
-  ['star-collector', 'Star Collector', 'Solve Classic levels perfectly', 'flawless', [12, 36, 72]],
-  ['grand-tour', 'Grand Tour', 'Finish even more Classic chapters', 'chapters', [4, 5, 6]],
+  [
+    'star-collector',
+    'Star Collector',
+    'Solve Classic levels with 1000 points. Each level counts once.',
+    'level',
+    'flawless',
+    [12, 36, 72],
+  ],
+  [
+    'grand-tour',
+    'Grand Tour',
+    'Finish even more chapters in Classic.',
+    'chapter',
+    'chapters',
+    [4, 5, 6],
+  ],
   [
     'whole-weekend',
     'Whole Weekend',
-    'Solve the Daily on Saturday and Sunday',
+    'Solve the Daily on a Saturday and on the Sunday after it.',
+    'weekend',
     'weekends',
     [1, 5, 20],
   ],
-  ['way-home', 'Way Home', 'Bring tiles home', 'home', [500, 2500, 10000]],
-  ['night-owl', 'Night Owl', 'Solve a gradient between midnight and four', 'night', [1], true],
-  ['so-close', 'So Close', 'Miss a perfect score by only two swaps', 'close', [1], true],
-  ['full-palette', 'Full Palette', 'Solve all five sizes in one day', 'sizesInADay', [5], true],
+  [
+    'way-home',
+    'Way Home',
+    'Every solved gradient brings its tiles home.',
+    'tile',
+    'home',
+    [500, 2500, 10000],
+  ],
+  [
+    'night-owl',
+    'Night Owl',
+    'Solve a gradient between midnight and four in the morning.',
+    'gradient',
+    'night',
+    [1],
+    true,
+  ],
+  [
+    'so-close',
+    'So Close',
+    'Miss a perfect score by only two swaps, without hints or Undo.',
+    'gradient',
+    'close',
+    [1],
+    true,
+  ],
+  [
+    'full-palette',
+    'Full Palette',
+    'Solve all five sizes in one day.',
+    'size',
+    'sizesInADay',
+    [5],
+    true,
+  ],
 ];
 
 export const isBadge = (id: unknown): id is string => rules.some(([known]) => known === id);
@@ -156,10 +327,11 @@ export const isBadge = (id: unknown): id is string => rules.some(([known]) => kn
 // All badges with the count so far and the number of steps reached.
 export function badgesOf(summary: BadgeSummary) {
   const counts = countsOf(summary);
-  const badges = rules.map(([id, name, rule, key, steps, secret = false], i) => ({
+  const badges = rules.map(([id, name, rule, unit, key, steps, secret = false], i) => ({
     id,
     name,
     rule,
+    unit,
     steps,
     secret,
     count: counts[key],
@@ -172,3 +344,100 @@ export function badgesOf(summary: BadgeSummary) {
 }
 
 export type Badge = ReturnType<typeof badgesOf>[number];
+
+// The hues in the order of the parts above, which begin at 180 degrees.
+const hueNames = [
+  'Cyan',
+  'Sky blue',
+  'Blue',
+  'Violet',
+  'Purple',
+  'Pink',
+  'Red',
+  'Orange',
+  'Amber',
+  'Yellow',
+  'Green',
+  'Mint',
+];
+const monthDay = new Intl.DateTimeFormat('en-GB', {
+  day: 'numeric',
+  month: 'long',
+  timeZone: 'UTC',
+});
+
+export type Part = { name: string; done: boolean; note?: string; hue?: number };
+
+// What a badge that collects a set is made of. The others only count.
+export function partsOf({ id }: Badge, { solves, best }: BadgeSummary): Part[] {
+  const perChapter = (reached: (score: number | undefined) => boolean) =>
+    chapters.map(({ name, levels }) => {
+      const count = levels.filter(({ puzzle }) => reached(best[puzzle.id])).length;
+      return { name, done: count === levels.length, note: `${count} of ${levels.length}` };
+    });
+  switch (id) {
+    case 'around-the-wheel': {
+      const found = hues(solves);
+      return hueNames.map((name, i) => ({ name, done: found.has(i), hue: (195 + 30 * i) % 360 }));
+    }
+    case 'every-shape': {
+      const solved = new Set(solves.map(({ puzzle }) => puzzle.width + 'x' + puzzle.height));
+      // An old link can bring a size that is not made any more.
+      return [...new Set([...sizes, ...solved])].map((size) => ({
+        name: size.replace('x', '×'),
+        done: solved.has(size),
+      }));
+    }
+    case 'storyteller':
+    case 'grand-tour':
+      return perChapter((score) => score !== undefined);
+    case 'star-collector':
+      return perChapter((score) => score === 1000);
+    case 'special-day': {
+      const found = new Set(
+        solves.flatMap(({ mode, day }) => (mode !== 'Zen' && day ? [day.slice(5)] : [])),
+      );
+      const dates = [...specialDays].filter((date) => found.has(date)).sort();
+      const left = specialDays.size - dates.length;
+      return [
+        ...dates.map((date) => ({
+          name: monthDay.format(new Date('2000-' + date)),
+          done: true,
+        })),
+        // The dates to come stay a surprise.
+        ...(left ? [{ name: `${left} more, a surprise`, done: false }] : []),
+      ];
+    }
+    default:
+      return [];
+  }
+}
+
+// When each reached step was reached: the first solve after which the count was high enough.
+export function datesOf({ id, steps, step }: Badge, solves: readonly Solve[], today: string) {
+  const ordered = [...solves].sort((a, b) => a.at - b.at);
+  const [, , , , key] = rules.find(([known]) => known === id)!;
+  const countAfter = (length: number) => {
+    const until = ordered.slice(0, length);
+    const best: Record<string, number> = {};
+    for (const { mode, puzzle, score } of until)
+      if (mode === 'Daily' || mode === 'Classic')
+        best[puzzle.id] = Math.max(best[puzzle.id] ?? 0, score);
+    const daily = until.flatMap(({ mode, day, at, late }) =>
+      mode === 'Daily' && day ? [{ day, at, late }] : [],
+    );
+    const { best: longest, repaired } = streakOf(daily, today);
+    return countsOf({ solves: until, best, longest, repaired })[key];
+  };
+  // Counts only grow, so halving finds the solve.
+  return steps.slice(0, step).map((needed) => {
+    let low = 0;
+    let high = ordered.length;
+    while (low < high) {
+      const middle = (low + high) >> 1;
+      if (countAfter(middle) >= needed) high = middle;
+      else low = middle + 1;
+    }
+    return ordered[low - 1]?.at;
+  });
+}
