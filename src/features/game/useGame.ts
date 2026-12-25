@@ -146,7 +146,7 @@ export function useGame() {
     setAfter(latest);
     setProfile(savedProfile());
     if (phase !== 'won') setSummary(latest);
-    if (phase === 'preview') setSaved(loadAttempts());
+    setSaved(loadAttempts());
   });
   useEffect(() => watchProgress(() => refresh()), []);
 
@@ -324,7 +324,7 @@ export function useGame() {
     setProfile(savedProfile());
     setOptions(preferences());
     setFreeSize(preferredSize());
-    if (phase === 'preview') setSaved(loadAttempts());
+    setSaved(loadAttempts());
   }
 
   function backToStart() {

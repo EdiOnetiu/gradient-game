@@ -222,6 +222,8 @@ export default function Board({
       <div
         ref={grid}
         role="grid"
+        // Nothing below the fingerprint can take the focus.
+        inert={!!children}
         data-solved={phase === 'won'}
         data-wide={width > 6}
         data-locks={puzzle.locks}

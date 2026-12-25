@@ -980,6 +980,32 @@ test('a victory left open past midnight keeps its week and repair offer current'
   }
 });
 
+test('after a Daily the main button follows a level that another tab finishes', () => {
+  vi.useFakeTimers({ now: new Date('2026-12-23T12:00Z') });
+  try {
+    render(<App />);
+    const [first, second] = chapters[0]!.levels;
+    let game = beginAttempt('Classic', first!.puzzle);
+    const swapOne = () => {
+      const [from, position] = hintFor(game.board)!;
+      game = gameReducer(game, { type: 'drag', from, position });
+    };
+    swapOne();
+    syncProgress(game, false, () => {});
+    const { tiles, target } = begin('Daily');
+    fireEvent(window, new PageTransitionEvent('pageshow', { persisted: true }));
+    solve(tiles, target);
+    expect(find(`Classic · Level ${first!.number}`)).toBeVisible();
+    while (game.phase === 'playing') swapOne();
+    syncProgress(game, false, () => {});
+    fireEvent(window, new PageTransitionEvent('pageshow', { persisted: true }));
+    fireEvent.click(find(`Classic · Level ${second!.number}`));
+    expect(screen.getByRole('heading', { name: second!.name })).toBeVisible();
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
 test.each(['victory', 'start'])('a repair in another tab updates the open %s screen', (view) => {
   vi.useFakeTimers();
   try {
