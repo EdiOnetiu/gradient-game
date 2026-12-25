@@ -1300,7 +1300,7 @@ test('a win turns between its gradient and its fingerprint', async ({ page }) =>
     /swaps?$/,
     /longest$/,
     /busiest tile$/,
-    /double fix(es)?$/,
+    /duet swaps?$/,
   ]);
   // Save takes the side on show.
   const file = page.waitForEvent('download');
@@ -1914,7 +1914,9 @@ test('after five solves Stats says something about the player', async ({ page })
   await expect(about).toBeVisible();
   const tiles = about.locator('xpath=following-sibling::ul[1]').getByRole('listitem');
   await expect(tiles.filter({ hasText: 'Careful Observer' })).toBeVisible();
-  await expect(tiles.filter({ hasText: /^\d+ double fixes: one swap/ })).toBeVisible();
+  await expect(
+    tiles.filter({ hasText: /^\d+ duet swaps: one swap, two tiles home/ }),
+  ).toBeVisible();
   await expect(tiles.filter({ hasText: 'in your best round' })).toBeVisible();
   await expect(tiles.filter({ hasText: 'where you often start' })).toBeVisible();
   await expect(tiles.filter({ hasText: 'your favorite time to play' })).toBeVisible();

@@ -34,7 +34,7 @@ export function factsOf(history: Swaps, width: number) {
 }
 
 // Swaps that bring both of their tiles home. The last one of a solved game always does.
-export function doubleFixes(puzzle: Puzzle, history: Swaps) {
+export function duetSwaps(puzzle: Puzzle, history: Swaps) {
   const board = [...openingOf(puzzle)];
   let count = 0;
   for (const [a, b] of history) {

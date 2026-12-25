@@ -1,4 +1,4 @@
-import { doubleFixes, lengthsOf } from './engine/fingerprint';
+import { duetSwaps, lengthsOf } from './engine/fingerprint';
 import { colorName, familiesOf, type Family } from './engine/colorNames';
 import { blend, toOklab, toRgb, type Color } from './engine/gradient';
 import type { Piece } from './progress';
@@ -21,12 +21,12 @@ const mean = (values: readonly number[]) =>
 // Zen keeps no score.
 const scored = (solves: Solves) => solves.filter(({ mode }) => mode !== 'Zen');
 
-export function doublesOf(solves: Solves) {
+export function duetsOf(solves: Solves) {
   let sum = 0;
   let most = 0;
   let round = solves[0]!;
   for (const solve of solves) {
-    const count = doubleFixes(solve.puzzle, solve.history);
+    const count = duetSwaps(solve.puzzle, solve.history);
     sum += count;
     if (count > most) [most, round] = [count, solve];
   }

@@ -3,7 +3,7 @@ import {
   boldestOf,
   comebackOf,
   distanceOf,
-  doublesOf,
+  duetsOf,
   eyesOf,
   luckyDayOf,
   thenAndNow,
@@ -84,12 +84,12 @@ const Print = ({ item }: { item: Artwork }) => (
   </span>
 );
 
-function Doubles({ solves }: Props) {
-  const { sum } = useMemo(() => doublesOf(solves), [solves]);
+function Duets({ solves }: Props) {
+  const { sum } = useMemo(() => duetsOf(solves), [solves]);
   return (
     <Tile
       picture={
-        <svg viewBox="0 0 64 40" className={styles.double}>
+        <svg viewBox="0 0 64 40" className={styles.duet}>
           <rect x="2" y="12" width="26" height="26" rx="6" />
           <rect x="36" y="12" width="26" height="26" rx="6" />
           <path d="M9 25l4 4 8-8M43 25l4 4 8-8" />
@@ -98,16 +98,16 @@ function Doubles({ solves }: Props) {
       }
       number={whole.format(sum)}
     >
-      double fixes: one swap, both tiles in place
+      {sum === 1 ? 'duet swap' : 'duet swaps'}: one swap, two tiles home
     </Tile>
   );
 }
 
 function BestRound({ solves }: Props) {
-  const { most, round } = useMemo(() => doublesOf(solves), [solves]);
+  const { most, round } = useMemo(() => duetsOf(solves), [solves]);
   return (
     <Tile picture={<Print item={round} />} number={most}>
-      double {most === 1 ? 'fix' : 'fixes'} in your best round
+      duet {most === 1 ? 'swap' : 'swaps'} in your best round
     </Tile>
   );
 }
@@ -302,7 +302,7 @@ function Distance({ solves }: Props) {
   return (
     <Tile
       picture={
-        <svg viewBox="0 0 64 40" className={styles.double}>
+        <svg viewBox="0 0 64 40" className={styles.duet}>
           <rect x="36" y="4" width="24" height="24" rx="6" />
           <path d="M4 35q8-14 14-7t10-8" strokeDasharray="0.1 6" />
         </svg>
@@ -341,7 +341,7 @@ function ThenAndNow({ solves }: Props) {
 // To drop a tile, take it out here and delete its function.
 const tiles = [
   Type,
-  Doubles,
+  Duets,
   BestRound,
   Starts,
   Mood,
