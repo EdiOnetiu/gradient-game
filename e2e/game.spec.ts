@@ -478,6 +478,15 @@ test('a gallery of 1000 solves opens a piece and returns to the same place', asy
     await page.getByRole('main').evaluate((node) => (node.dataset.reduced = 'true'));
     expect(await turn()).toBe('none');
     await page.getByRole('main').evaluate((node) => (node.dataset.reduced = 'false'));
+    // Only the colors, from edge to edge, and back to the piece.
+    await dialog.getByRole('button', { name: 'Full screen' }).click();
+    const wide = page.getByRole('dialog', { name: 'Full screen' });
+    const view = page.viewportSize()!;
+    expect(await wide.locator('canvas').boundingBox()).toMatchObject({ x: 0, y: 0, ...view });
+    if (leave === 'Back') await wide.getByRole('button').click();
+    else await page.keyboard.press('Escape');
+    await expect(wide).toBeHidden();
+    await expect(dialog.getByRole('button', { name: 'Full screen' })).toBeVisible();
     if (leave === 'Back') await page.goBack();
     else await page.keyboard.press('Escape');
     await expect(dialog).toHaveCount(0);

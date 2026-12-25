@@ -10,6 +10,23 @@ import { Framed } from './Thumb';
 import type { Play } from './useGame';
 import Week from './Week';
 
+function Meter({ label, score }: { label: string; score: number }) {
+  return (
+    <span className={styles.meter}>
+      <span className={styles.spoken}>
+        {label}: {score} of 1000.
+      </span>
+      <span aria-hidden="true">{label}</span>
+      <span className={styles.score} aria-hidden="true">
+        <span style={{ width: score / 10 + '%' }} />
+      </span>
+      <span aria-hidden="true">
+        <b>{score}</b> / 1000
+      </span>
+    </span>
+  );
+}
+
 // Spoken and shown in the live status line.
 export function Result({ play, about }: { play: Play; about: ReactNode }) {
   const { mode, daily, zen, summary, game, moves, score, saveFailed } = play;
@@ -30,16 +47,9 @@ export function Result({ play, about }: { play: Play; about: ReactNode }) {
       <span>
         Restored in {moves} {moves === 1 ? 'move' : 'moves'}
       </span>
-      <span className={styles.meter}>
-        <span className={styles.spoken}>Score: {score} of 1000.</span>
-        <span aria-hidden="true">Score</span>
-        <span className={styles.score} aria-hidden="true">
-          <span style={{ width: (score ?? 0) / 10 + '%' }} />
-        </span>
-        <span aria-hidden="true">
-          <b>{score}</b> / 1000
-        </span>
-      </span>
+      <Meter label="Score" score={score ?? 0} />
+      {/* A replay stands beside the best of before. */}
+      {best !== undefined && <Meter label="Best before" score={best} />}
       {score === 1000 && <small>Perfect gradient!</small>}
       {(daily || best !== undefined) && score !== null && score > (best ?? 0) && !saveFailed && (
         <small>{daily ? 'Daily best' : 'Personal best'}</small>
