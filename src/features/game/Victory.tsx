@@ -2,7 +2,7 @@ import { useRef, type ReactNode } from 'react';
 import { Earned } from './Badges';
 import { nameOfPuzzle } from './Gallery';
 import { chapterOf, chapters, isFinished, levelAfter, levelOf, openLevel } from './levels';
-import { savedGame } from './progress';
+import { savedGame } from './attempts';
 import Poster from './Poster';
 import Favorite from './Favorite';
 import styles from './Game.module.css';

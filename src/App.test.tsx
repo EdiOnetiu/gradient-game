@@ -8,7 +8,9 @@ import { hintFor } from './features/game/engine/classic';
 import { beginAttempt, gameReducer } from './features/game/engine/game';
 import { parsePuzzle } from './features/game/engine/puzzleId';
 import { chapters } from './features/game/levels';
-import { clearAttempt, exportProgress, readProgress, syncProgress } from './features/game/progress';
+import { clearAttempt } from './features/game/attempts';
+import { exportProgress, readProgress } from './features/game/saveFile';
+import { syncProgress } from './features/game/progress';
 
 beforeEach(() => {
   localStorage.clear();

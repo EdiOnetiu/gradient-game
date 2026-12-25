@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import { Snapshot } from './Artwork';
 import { openingOf, solutionOf } from './engine/puzzleId';
 import styles from './Game.module.css';
-import { saveSeen, savedSeen, type records } from './progress';
+import { saveSeen, savedSeen } from './storage';
+import { type records } from './progress';
 import { Framed } from './Thumb';
 
 type Summary = ReturnType<typeof records>;

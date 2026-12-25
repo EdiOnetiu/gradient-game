@@ -1,7 +1,7 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { checkedDay, watchClock } from './features/game/clock';
 import Game from './features/game/Game';
-import { loadAttempts } from './features/game/progress';
+import { loadAttempts } from './features/game/attempts';
 
 async function watchOfflineSetup(report: (message: string) => void) {
   const unavailable = 'Offline setup unavailable. Try reloading while online.';

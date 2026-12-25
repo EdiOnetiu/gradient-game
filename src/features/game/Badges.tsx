@@ -5,7 +5,7 @@ import { Group } from './Group';
 import Icon from './Icon';
 import { Picture } from './Profile';
 import { symbols } from './badgeSymbols';
-import { savedSeen } from './progress';
+import { savedSeen } from './storage';
 import { Sheet } from './Sheet';
 import type { Play } from './useGame';
 

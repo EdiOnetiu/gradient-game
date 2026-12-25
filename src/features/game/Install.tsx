@@ -2,7 +2,7 @@ import { useState, useSyncExternalStore } from 'react';
 import { Fold } from './Group';
 import Icon from './Icon';
 import styles from './Game.module.css';
-import { hideInstallTip, showsInstallTip } from './progress';
+import { hideInstallTip, showsInstallTip } from './storage';
 
 // Chromium offers its own dialog, but only through this event.
 interface InstallEvent extends Event {

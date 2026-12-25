@@ -7,27 +7,24 @@ import { beginAttempt, gameReducer, initialState, modes } from './engine/game';
 import { parsePuzzle } from './engine/puzzleId';
 import {
   announceBadges,
-  savedProfile,
-  challengeFromUrl,
-  addProgress,
-  clearAttempt,
-  exportProgress,
-  loadAttempts,
   moveFavorites,
-  movesAtRisk,
-  otherProfile,
-  readProgress,
   records,
   removeOldProgress,
   resetEverything,
   resetSolves,
-  saveAttempt,
   saveFavorite,
-  savePreferences,
-  saveProfile,
-  waitingAttempt,
   syncProgress,
 } from './progress';
+import { savedProfile, savePreferences, saveProfile } from './storage';
+import {
+  challengeFromUrl,
+  clearAttempt,
+  loadAttempts,
+  movesAtRisk,
+  saveAttempt,
+  waitingAttempt,
+} from './attempts';
+import { addProgress, exportProgress, otherProfile, readProgress } from './saveFile';
 
 beforeEach(() => localStorage.clear());
 

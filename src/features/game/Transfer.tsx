@@ -8,10 +8,9 @@ import {
   lastSaved,
   otherProfile,
   readProgress,
-  resetEverything,
-  resetSolves,
-} from './progress';
-import { saveFile } from './saveFile';
+  saveFile,
+} from './saveFile';
+import { resetEverything, resetSolves } from './progress';
 
 type Question = { text: string; answers: [string, () => void][] };
 

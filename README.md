@@ -286,7 +286,9 @@ not publish a release.
 
 React renders the board and controls. The [TypeScript engine](src/features/game/engine)
 owns deterministic puzzles, scoring and moves. [Local progress](src/features/game/progress.ts)
-validates saved attempts, solves and challenges. The production build bundles
+validates solves and calculates records from them, [attempts](src/features/game/attempts.ts)
+keeps unfinished games, [storage](src/features/game/storage.ts) holds the keys and settings,
+and [saveFile](src/features/game/saveFile.ts) moves everything to another device. The production build bundles
 [DM Sans and Space Grotesk](https://github.com/fontsource/fontsource) locally
 with their licenses in `dm-sans-license.txt` and `space-grotesk-license.txt`.
 The interface icons are from [Lucide](public/lucide-license.txt).
