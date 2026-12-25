@@ -825,7 +825,7 @@ test('the hemisphere is kept from the first solve on and can be changed', () => 
   history.replaceState(null, '', '/#me/seasons');
   try {
     const { unmount } = render(<App />);
-    const filled = () => screen.getByText('1 of 24').previousSibling!.textContent;
+    const filled = () => screen.getByText('1 of 30').previousSibling!.textContent;
     const before = filled();
     fireEvent.click(find(/^Change/));
     expect(filled()).not.toBe(before);

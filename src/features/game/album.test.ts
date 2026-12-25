@@ -34,12 +34,12 @@ test('each day played hangs once, its Daily before the first one solved', () => 
   expect(albumOf([played(undefined)], false).winter).toHaveLength(1);
 });
 
-test('all years fill one page together, and a full page keeps its first 24', () => {
+test('all years fill one page together, and a full page keeps its first 30', () => {
   const years = [2026, 2027].flatMap((year) =>
     Array.from({ length: 20 }, (_, i) => played(`${year}-07-${String(i + 1).padStart(2, '0')}`)),
   );
   const { summer } = albumOf([...years].reverse(), false);
-  expect(summer).toEqual(years.slice(0, 24));
+  expect(summer).toEqual(years.slice(0, 30));
 });
 
 test('the other hemisphere moves the days and loses none', () => {
