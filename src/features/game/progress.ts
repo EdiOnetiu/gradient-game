@@ -1,5 +1,6 @@
 import { today } from './clock';
 import { badgesOf, isBadge } from './badgeRules';
+import { birthdayOf, birthdayParts } from './birthdays';
 import { isChapterTitle } from './levels';
 import { dailyOn } from './daily';
 import { isDailyPuzzle, validDay } from './engine/daily';
@@ -77,23 +78,26 @@ export type Profile = {
   corners?: string | undefined;
   title?: string | undefined;
   shelf?: string[] | undefined;
+  // Day and month, such as 02-29.
+  birthday?: string | undefined;
 };
 const profileKey = 'gradient-game.profile.v1';
 export const savedProfile = () => parseProfile(read(profileKey));
 function parseProfile(saved: any): Profile {
-  const { name, corners, title, shelf } = saved ?? {};
+  const { name, corners, title, shelf, birthday } = saved ?? {};
   const chosen = Array.isArray(shelf) ? shelf.filter(isBadge).slice(0, 3) : [];
   return {
     name: typeof name === 'string' ? shortName(name) : undefined,
     corners: /^[0-9a-f]{24}$/.test(corners) ? corners : undefined,
     title: isBadge(title) || isChapterTitle(title) ? title : undefined,
     shelf: chosen.length ? chosen : undefined,
+    birthday: birthdayParts(birthday) ? birthday : undefined,
   };
 }
 // Counts an emoji of two code units as one.
 const shortName = (name: string) => [...name].slice(0, 20).join('');
-export function saveProfile({ name = '', corners, title, shelf }: Profile) {
-  const kept = parseProfile({ name: name.trim() && name, corners, title, shelf });
+export function saveProfile({ name = '', ...rest }: Profile) {
+  const kept = parseProfile({ name: name.trim() && name, ...rest });
   return write(profileKey, Object.values(kept).some(Boolean) ? kept : null);
 }
 
@@ -310,6 +314,10 @@ export type Piece = NonNullable<ReturnType<typeof parseSolve>>;
 // Zen keeps no score, so any scored solve of the same puzzle comes first.
 const value = ({ mode, score }: Piece) => (mode === 'Zen' ? -1 : score);
 
+// The player's own birthday gradient is always perfect, whatever it took.
+export const isOwnBirthday = (mode: string, id: string, { birthday }: Profile) =>
+  !!birthday && mode === 'Shared' && birthdayOf(id)?.date === birthday;
+
 // Calculated from the solves on every read. Best scores are kept per puzzle ID.
 // The gallery holds the best solve of every puzzle, or the newest of equal ones.
 export function records(today: string) {
@@ -320,10 +328,16 @@ export function records(today: string) {
   const pieces = new Map<string, Piece>();
   let since = Infinity;
   const known: Piece[] = [];
-  for (const solve of solves()) {
+  const profile = savedProfile();
+  const all = solves();
+  const own = all.filter(({ mode, puzzle }) => isOwnBirthday(mode, puzzle.id, profile));
+  const firstOwn = Math.min(...own.map(({ at }) => at));
+  for (const saved of all) {
+    const solve = own.includes(saved) ? { ...saved, score: 1000 } : saved;
     const { mode, puzzle, day, at, late, score } = solve;
     if (!day || day <= today) {
-      known.push(solve);
+      // Only the first one counts as perfect, so replays cannot collect badges.
+      known.push(at === firstOwn ? solve : saved);
       since = Math.min(since, at);
       const hung = pieces.get(puzzle.id);
       const keep = hung && (value(hung) - value(solve) || hung.at - at) >= 0;

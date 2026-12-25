@@ -32,6 +32,7 @@ import {
   preferences,
   savePreferences,
   saveProfile,
+  isOwnBirthday,
   savedProfile,
   type Profile,
   preferredSize,
@@ -129,7 +130,9 @@ export function useGame() {
   const zen = mode === 'Zen';
   const moves = history.length;
   const target = zen ? 0 : minimumMoves(openingOf(puzzle));
-  const score = phase === 'won' && !zen ? classicScore(target, moves, undos, hints) : null;
+  const ownBirthday = isOwnBirthday(mode, puzzle.id, profile);
+  const score =
+    phase !== 'won' || zen ? null : ownBirthday ? 1000 : classicScore(target, moves, undos, hints);
   // Only a change of the game saves, so changing a setting after a victory records nothing twice.
   const sync = useEffectEvent(() =>
     syncProgress(game, patterns, (failed) => {
@@ -309,6 +312,8 @@ export function useGame() {
     const stored = saveProfile(next);
     setSettingsFailed(!stored);
     setProfile(stored ? savedProfile() : next);
+    // Solves of the own birthday count differently.
+    if ('birthday' in patch) setAfter(records(today()));
   }
 
   // After an import or a reset.
@@ -415,6 +420,7 @@ export function useGame() {
     moves,
     target,
     score,
+    ownBirthday,
     message,
     coordinates,
     request,

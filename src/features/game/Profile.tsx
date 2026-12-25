@@ -4,6 +4,8 @@ import { chapters, isFinished } from './levels';
 import { createAfterglow } from './engine/afterglow';
 import styles from './Game.module.css';
 import { Group } from './Group';
+import { DayPicker } from './Birthday';
+import { birthdayDate, birthdayParts } from './birthdays';
 import Icon from './Icon';
 import { cornersOf } from './progress';
 import Streak from './Streak';
@@ -41,6 +43,7 @@ export default function Profile({ play, children }: { play: Play; children: Reac
   const open = (chapter: (typeof chapters)[number]) => isFinished(chapter, after.best);
   const chapter = chapters.find((one) => one.id === profile.title && open(one));
   const title = badge?.name ?? chapter?.title;
+  const birthday = birthdayParts(profile.birthday);
   const dialog = useRef<HTMLDialogElement>(null);
   return (
     <>
@@ -71,6 +74,19 @@ export default function Profile({ play, children }: { play: Play; children: Reac
           </label>
           <p id="about-name">Optional, up to 20 characters. It stays on this device.</p>
         </Group>
+        {birthday && (
+          <Group title="Your birthday">
+            <DayPicker
+              {...birthday}
+              change={({ month, day }) => changeProfile({ birthday: birthdayDate(month, day) })}
+            />
+            <div className={styles.controls}>
+              <button onClick={() => changeProfile({ birthday: undefined })}>
+                Remove birthday
+              </button>
+            </div>
+          </Group>
+        )}
         <Group title="Your title">
           {[
             { id: undefined, title: 'No title', name: '' },

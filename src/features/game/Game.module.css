@@ -2019,6 +2019,10 @@ body {
   margin: 0;
 }
 
+.birthday .quiet {
+  padding-inline: 0;
+  text-align: start;
+}
 .birthday a {
   display: inline-block;
   padding-block: 12px 8px;

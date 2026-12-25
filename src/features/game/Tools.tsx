@@ -90,7 +90,7 @@ export default function Tools({
         <Group title="How it looks">
           <a href="#me" onClick={() => settings.current?.close()}>
             <Icon name="person" />
-            Name and picture
+            Name, picture and birthday
             <Icon name="forward" />
           </a>
           <label>
