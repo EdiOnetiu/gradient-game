@@ -368,6 +368,12 @@ const monthDay = new Intl.DateTimeFormat('en-GB', {
 
 export type Part = { name: string; done: boolean; note?: string; hue?: number };
 
+// The twelve parts of the color wheel, each with the hue that stands for it.
+export function wheelOf(solves: readonly Solve[]) {
+  const found = hues(solves);
+  return hueNames.map((name, i) => ({ name, done: found.has(i), hue: (195 + 30 * i) % 360 }));
+}
+
 // What a badge that collects a set is made of. The others only count.
 export function partsOf({ id }: Badge, { solves, best }: BadgeSummary): Part[] {
   const perChapter = (reached: (score: number | undefined) => boolean) =>
@@ -376,10 +382,8 @@ export function partsOf({ id }: Badge, { solves, best }: BadgeSummary): Part[] {
       return { name, done: count === levels.length, note: `${count} of ${levels.length}` };
     });
   switch (id) {
-    case 'around-the-wheel': {
-      const found = hues(solves);
-      return hueNames.map((name, i) => ({ name, done: found.has(i), hue: (195 + 30 * i) % 360 }));
-    }
+    case 'around-the-wheel':
+      return wheelOf(solves);
     case 'every-shape': {
       const solved = new Set(solves.map(({ puzzle }) => puzzle.width + 'x' + puzzle.height));
       // An old link can bring a size that is not made any more.

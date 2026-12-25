@@ -27,6 +27,9 @@ interface BoardProps {
   firstMovable: Ref<HTMLButtonElement>;
   // A perfect one hangs in a frame that runs through the colors of its corners.
   perfect?: boolean;
+  // A new board: its tiles come from the top left to the bottom right until the first touch.
+  arriving?: boolean;
+  settle?: () => void;
   // What lies on top.
   children?: ReactNode;
 }
@@ -72,6 +75,8 @@ export default function Board({
   onSelect,
   firstMovable,
   perfect = false,
+  arriving = false,
+  settle,
   children,
 }: BoardProps) {
   const { width, height, colors } = puzzle;
@@ -225,6 +230,8 @@ export default function Board({
         // Nothing below the fingerprint can take the focus.
         inert={!!children}
         data-solved={phase === 'won'}
+        data-arriving={arriving || undefined}
+        onPointerDownCapture={settle}
         data-wide={width > 6}
         data-locks={puzzle.locks}
         aria-label="Gradient puzzle"
@@ -277,7 +284,10 @@ export default function Board({
                     aria-pressed={selected === position}
                     data-hidden={hidden || undefined}
                     style={
-                      hidden ? undefined : { backgroundColor: 'rgb(' + color.join(', ') + ')' }
+                      {
+                        backgroundColor: hidden ? undefined : 'rgb(' + color.join(', ') + ')',
+                        '--place': (row + col) / (width + height - 2),
+                      } as CSSProperties
                     }
                     onFocus={() => setActive(position)}
                     onPointerDown={(event) => {

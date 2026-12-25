@@ -163,6 +163,14 @@ export function useGame() {
 
   const firstMovable = useRef<HTMLButtonElement>(null);
   const [message, setMessage] = useState('');
+  // The tiles of a new board arrive one after another. Coming back later does not repeat it.
+  const [arriving, setArriving] = useState(false);
+  const settle = () => setArriving(false);
+  useEffect(() => {
+    if (!arriving) return;
+    const timer = window.setTimeout(settle, 500);
+    return () => window.clearTimeout(timer);
+  }, [arriving]);
   const trigger = useRef<HTMLElement | null>(null);
   const cancelButton = useRef<HTMLButtonElement>(null);
   const focusAfter = useRef<HTMLElement | Mode | 'board' | null>(null);
@@ -279,7 +287,9 @@ export function useGame() {
               : freeSize;
         puzzle = createGradient(size, seed, Math.random, seasonOf(new Date()));
       }
-      open(kept(puzzle.day) ?? beginAttempt(target, puzzle));
+      const waiting = kept(puzzle.day);
+      open(waiting ?? beginAttempt(target, puzzle));
+      setArriving(!waiting);
     } else if (action === 'shuffle') dispatch({ type: action, seed });
     else if (leaves) dispatch({ type: 'reset' });
     else dispatch({ type: action, today: today() });
@@ -453,6 +463,8 @@ export function useGame() {
     more,
     confirm,
     cancelButton,
+    arriving,
+    settle,
     firstMovable,
   };
 }

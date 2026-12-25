@@ -827,6 +827,25 @@ test('a win names new badges once, and a badge can be title and shelf', () => {
   }
 });
 
+test('the color wheel in Stats names what is still pale', () => {
+  const { unmount } = render(<App />);
+  unmount();
+  record(beginAttempt('Classic', chapters[0]!.levels[0]!.puzzle));
+  history.replaceState(null, '', '#me/stats');
+  try {
+    render(<App />);
+    const wheel = screen.getByRole('heading', { name: 'Your colors' }).nextElementSibling!;
+    const parts = [...wheel.querySelectorAll('circle')];
+    const done = parts.filter((part) => part.getAttribute('data-reached') === 'true');
+    expect(parts).toHaveLength(12);
+    expect(wheel).toHaveTextContent(new RegExp('^' + done.length + ' of 12 colors'));
+    const missing = wheel.lastElementChild!.textContent!.match(/^Still pale: (.*) and (.*)$/)!;
+    expect(missing[1]!.split(', ')).toHaveLength(12 - done.length - 1);
+  } finally {
+    history.replaceState(null, '', '/');
+  }
+});
+
 test('Me shows the main numbers and the stats page all of them', () => {
   vi.useFakeTimers();
   const show = (hash: string) => {

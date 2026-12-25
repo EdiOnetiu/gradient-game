@@ -563,6 +563,10 @@ body {
 .sheet .group [role='switch']:not(:checked) {
   background: var(--paper);
 }
+/* In line with the fields above it. */
+.group > div > .quiet {
+  padding-inline: 0;
+}
 .group .controls {
   margin-block: 14px;
 }
@@ -1402,6 +1406,33 @@ body {
 }
 .wall + .wide {
   margin-top: 12px;
+}
+.wheel {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: min(75%, 260px);
+  aspect-ratio: 1;
+  margin: 0 auto 12px;
+  text-align: center;
+}
+.wheel svg {
+  position: absolute;
+  inset: 0;
+  forced-color-adjust: none;
+}
+.wheel circle {
+  fill: none;
+  stroke: var(--hue);
+  stroke-width: 15;
+  opacity: 0.16;
+}
+.wheel [data-reached='true'] {
+  opacity: 1;
+}
+.wheel b {
+  font-size: 2.75rem;
+  line-height: 1;
 }
 .wide p {
   margin-bottom: 12px;
@@ -2573,6 +2604,12 @@ body {
     transition: scale 140ms ease-out;
   }
 
+  /* A mask, because a smaller button would miss a tap at its edge. */
+  .grid[data-arriving] button {
+    mask: linear-gradient(#000, #000) center / 100% 100% no-repeat;
+    animation: arrive 160ms ease-out calc(300ms * var(--place)) backwards;
+  }
+
   .grid button[data-shake] {
     animation: shake 260ms ease-in-out;
   }
@@ -2601,6 +2638,13 @@ body {
 
   .sheet [role='switch']::before {
     transition: translate 160ms ease-out;
+  }
+}
+
+@keyframes arrive {
+  from {
+    opacity: 0;
+    mask-size: 60% 60%;
   }
 }
 
