@@ -632,3 +632,18 @@ test('a solve counts from the date the player had, also after a journey', () => 
     vi.useRealTimers();
   }
 });
+
+test('days played count each of the player’s dates once, in every mode', () => {
+  finish(classic, '2026-12-20');
+  finish(beginAttempt('Zen', parsePuzzle(easy)!), '2026-12-20');
+  expect(records('2026-12-25').played).toBe(1);
+  // A Daily solved later counts for the day it was played.
+  finish(daily('2026-12-21', '2026-12-23'), '2026-12-23');
+  expect(records('2026-12-25').played).toBe(2);
+  // Older solves know only the moment. Its local date counts.
+  for (const key of solveKeys()) {
+    const { on: _, ...old } = JSON.parse(localStorage.getItem(key)!);
+    localStorage.setItem(key, JSON.stringify(old));
+  }
+  expect(records('2026-12-25').played).toBe(2);
+});

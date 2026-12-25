@@ -1,7 +1,6 @@
 import { isBadge } from './badgeRules';
 import { birthdayParts } from './birthdays';
 import { isChapterTitle } from './levels';
-import { validDay } from './engine/daily';
 import { sizes, type Choice } from './engine/generate';
 import { read, write } from './local';
 import { rewards } from './rewards';
@@ -57,21 +56,19 @@ export function saveProfile({ name = '', ...rest }: Profile) {
 // What has been shown or reached once and must not depend on later solves.
 export const seenKey = 'gradient-game.seen.v1';
 export type Seen = {
-  ended?: string | undefined;
   gradients?: number[] | undefined;
   // The highest step announced of each badge, the newest last.
   badges?: Record<string, number> | undefined;
 };
 export const savedSeen = () => parseSeen(read(seenKey));
 export function parseSeen(saved: any): Seen {
-  const { ended, gradients, badges } = saved ?? {};
+  const { gradients, badges } = saved ?? {};
   const steps = Object.entries(badges ?? {}).filter(
     (entry): entry is [string, number] =>
       isBadge(entry[0]) && [1, 2, 3].includes(entry[1] as number),
   );
   const known = rewards.map(({ days }) => days);
   return {
-    ended: validDay(ended) ? ended : undefined,
     gradients: Array.isArray(gradients) ? known.filter((n) => gradients.includes(n)) : undefined,
     badges: steps.length ? Object.fromEntries(steps) : undefined,
   };

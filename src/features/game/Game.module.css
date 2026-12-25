@@ -1056,7 +1056,6 @@ body {
 }
 .finish .streak > :first-child {
   color: var(--ink);
-  font-size: 1rem;
 }
 .finish .streak + p {
   margin-top: 8px;
@@ -1330,6 +1329,15 @@ body {
 }
 .streak > :not(:first-child) {
   margin-top: 12px;
+}
+.streak .played {
+  font:
+    600 1.75rem / 1.2 'Space Grotesk',
+    sans-serif;
+}
+.streak .played + p {
+  margin-top: 4px;
+  color: var(--muted);
 }
 .streak .week {
   display: flex;

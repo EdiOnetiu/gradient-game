@@ -51,13 +51,18 @@ export function rememberDay(day: string) {
   if (day > begunDay() && day <= furthest()) write(dayKey, day);
 }
 
+// The date on this device at a moment, such as 2026-12-25.
+export function localDay(at: number) {
+  const time = new Date(at);
+  return [time.getFullYear(), time.getMonth() + 1, time.getDate()]
+    .map((part) => String(part).padStart(2, '0'))
+    .join('-');
+}
+
 // The player's own date. After a journey west it waits at the latest Daily already begun, so that
 // no solve lies in the future. See ADR 0007.
 export function today() {
-  const time = new Date(now());
-  const local = [time.getFullYear(), time.getMonth() + 1, time.getDate()]
-    .map((part) => String(part).padStart(2, '0'))
-    .join('-');
+  const local = localDay(now());
   const begun = corrected() === null ? begunDay() : '';
   return begun > local ? begun : local;
 }

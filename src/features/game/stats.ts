@@ -55,7 +55,6 @@ export function statsOf(solves: readonly StatSolve[], now: Date) {
     largest,
     // This month and the last.
     months,
-    days: new Set(solves.map(({ at }) => new Date(at).toDateString())).size,
     families: [...colors]
       .map(([family, { count, from }]) => ({
         family,

@@ -3,6 +3,7 @@ import { weekOf } from './engine/daily';
 import { solutionOf } from './engine/puzzleId';
 import type { records } from './progress';
 import styles from './Game.module.css';
+import { daysPlayed, streakText } from './Streak';
 
 type Summary = ReturnType<typeof records>;
 
@@ -18,7 +19,7 @@ export function Repair({ summary: { repair } }: { summary: Summary }) {
   return (
     <p className={styles.repair}>
       <a href={'?daily=' + repair.day}>
-        Solve {shortDate.format(Date.parse(repair.day))} to keep your {repair.restores}-day streak
+        You can still solve {shortDate.format(Date.parse(repair.day))}
       </a>
     </p>
   );
@@ -52,12 +53,13 @@ function Days({ summary: { today, solved } }: { summary: Summary }) {
   );
 }
 
-// After a Daily: how long the streak is, and its week.
+// After a Daily: the days played, the streak and its week.
 export function Run({ summary }: { summary: Summary }) {
-  const { streak } = summary;
+  const streak = streakText(summary);
   return (
     <section aria-label="Your week" className={styles.streak}>
-      <p>{streak ? `${streak} ${streak === 1 ? 'day' : 'days'} in a row` : 'Your week'}</p>
+      <p className={styles.played}>{daysPlayed(summary)}</p>
+      {streak && <p>{streak}</p>}
       <Days summary={summary} />
       <Repair summary={summary} />
     </section>
@@ -65,7 +67,7 @@ export function Run({ summary }: { summary: Summary }) {
 }
 
 export default function Week({ summary }: { summary: Summary }) {
-  const { today, solved, streak, best } = summary;
+  const { today, solved, best } = summary;
   const done = solved.get(today);
   return (
     <section aria-label="Your week">
@@ -76,7 +78,8 @@ export default function Week({ summary }: { summary: Summary }) {
             <br />
           </>
         )}
-        <small>Streak: {streak}</small> {done && <small>Best: {best[done.id]}</small>}
+        <small>{[daysPlayed(summary), streakText(summary)].filter(Boolean).join(' · ')}</small>{' '}
+        {done && <small>Best: {best[done.id]}</small>}
       </p>
       <Days summary={summary} />
       <Repair summary={summary} />

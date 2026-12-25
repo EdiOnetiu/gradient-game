@@ -432,7 +432,9 @@ for (const [mode, level, size] of [
       await page.setViewportSize({ width: 320, height: 640 });
       await page.addStyleTag({ content: 'html {font-size: 200%}' });
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
-      await expect(replay).toHaveAccessibleDescription(/Completed today.*Streak: 1/);
+      await expect(replay).toHaveAccessibleDescription(
+        /Completed today.*1 day played · 1-day streak/,
+      );
       expect(await colors()).toEqual(target);
     }
   });
@@ -1203,7 +1205,7 @@ test('the gradients of a streak fill their place on Me', async ({ page }) => {
   );
   await page.goto('./#me');
   await page.reload();
-  const pictures = page.getByRole('region', { name: 'Streak' }).locator('canvas');
+  const pictures = page.getByRole('region', { name: 'Your days' }).locator('canvas');
   await expect(pictures).toHaveCount(3);
   for (const picture of await pictures.all())
     expect((await picture.boundingBox())!.width).toBeGreaterThan(80);

@@ -1,4 +1,4 @@
-import { rememberDay, today } from './clock';
+import { localDay, rememberDay, today } from './clock';
 import { badgesOf } from './badgeRules';
 import { birthdayOf } from './birthdays';
 import { isDailyPuzzle, validDay } from './engine/daily';
@@ -223,6 +223,8 @@ export function records(today: string) {
   const known: Piece[] = [];
   const profile = savedProfile();
   const all = solves();
+  // The player's own date of every solve. Older solves know only the moment.
+  const played = new Set<string>();
   const own = all.filter(({ mode, puzzle }) => isOwnBirthday(mode, puzzle.id, profile));
   let firstOwn = own.length ? own.reduce((a, b) => (b.at < a.at ? b : a)) : null;
   for (const saved of all) {
@@ -233,6 +235,7 @@ export function records(today: string) {
       known.push(saved === firstOwn ? solve : saved);
       if (saved === firstOwn) firstOwn = null;
       since = Math.min(since, at);
+      played.add(on ?? localDay(at));
       const hung = pieces.get(puzzle.id);
       const keep = hung && (value(hung) - value(solve) || hung.at - at) >= 0;
       const best = keep ? hung : solve;
@@ -257,7 +260,7 @@ export function records(today: string) {
   const names = new Map(
     keysWith(namePrefix).map((key) => [key.slice(namePrefix.length), String(read(key) ?? '')]),
   );
-  const streaks = { streak, longest, ...rest, reached };
+  const streaks = { streak, longest, ...rest, reached, played: played.size };
   return { best, solved, last, ...streaks, solves: known, gallery, favorites, names, since, today };
 }
 

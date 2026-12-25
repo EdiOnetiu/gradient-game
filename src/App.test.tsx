@@ -656,7 +656,7 @@ function record(game: ReturnType<typeof beginAttempt>) {
 }
 
 // The Me icon is a link too.
-const repairLink = { name: /^Solve .* to keep your/ };
+const repairLink = { name: /^You can still solve/ };
 
 test('a solved Daily shows the week and offers the one day that saves the streak', () => {
   vi.useFakeTimers();
@@ -681,7 +681,7 @@ test('a solved Daily shows the week and offers the one day that saves the streak
     const { container, unmount } = render(<App />);
     expect(screen.queryByRole('region', { name: 'Your week' })).toBeNull();
     expect(screen.getByRole('link', repairLink)).toHaveTextContent(
-      'Solve 22 December to keep your 5-day streak',
+      'You can still solve 22 December',
     );
     play(container, '2026-12-23', 'Start Daily');
     const week = [
@@ -694,12 +694,13 @@ test('a solved Daily shows the week and offers the one day that saves the streak
       'Sunday 27 December, upcoming',
     ];
     expect(days()).toEqual(week);
-    expect(screen.getByText('1 day in a row')).toBeVisible();
+    expect(screen.getByText('5 days played')).toBeVisible();
+    expect(screen.getByText('1-day streak')).toBeVisible();
     click('Back to start');
     expect(days()).toEqual(week);
     expect(screen.getAllByRole('listitem')[2]).toHaveAttribute('aria-current', 'date');
     expect(screen.getByText('Best: 1000')).toBeVisible();
-    const link = screen.getByRole('link', { name: 'Solve 22 December to keep your 6-day streak' });
+    const link = screen.getByRole('link', { name: 'You can still solve 22 December' });
     expect(link).toHaveAttribute('href', '?daily=2026-12-22');
     unmount();
 
@@ -707,7 +708,7 @@ test('a solved Daily shows the week and offers the one day that saves the streak
     const late = render(<App />);
     play(late.container, '2026-12-22', /Play shared Daily/);
     expect(days()[1]).toBe('Tuesday 22 December, solved');
-    expect(screen.getByText('6 days in a row')).toBeVisible();
+    expect(screen.getByText('6-day streak')).toBeVisible();
     expect(screen.queryByRole('link', repairLink)).toBeNull();
   } finally {
     history.replaceState(null, '', '/');
@@ -758,27 +759,6 @@ test('the calendar opens every day since the first one and moves with the arrow 
     expect(day('Saturday, 2 January 2027, not solved')).toBeVisible();
   } finally {
     history.replaceState(null, '', '/');
-    vi.useRealTimers();
-  }
-});
-
-test('an ended streak is mentioned to someone who plays on every day', () => {
-  vi.useFakeTimers();
-  const day = (n: number) => isoDay(Date.parse('2027-01-04') + n * 86_400_000);
-  const mentions = (n: number) => {
-    recordDaily(day(n));
-    const { unmount } = render(<App />);
-    const found = screen.queryAllByText(/^Your longest streak so far/).length;
-    unmount();
-    return found;
-  };
-  try {
-    for (let n = 0; n < 5; n++) expect(mentions(n)).toBe(0);
-    // Day 5 is missed. It can be repaired for a week.
-    const shown = Array.from({ length: 12 }, (_, i) => mentions(6 + i));
-    expect(shown.slice(0, 5)).toEqual([0, 0, 0, 0, 0]);
-    expect(shown.reduce((sum, one) => sum + one)).toBe(1);
-  } finally {
     vi.useRealTimers();
   }
 });
@@ -861,7 +841,7 @@ test('Me shows the main numbers and the stats page all of them', () => {
     leave = show('#me');
     const stats = () => screen.getByRole('region', { name: 'Stats' });
     expect(stats()).toHaveTextContent(
-      '2 gradients solved2 days in a row now2 perfect100% solved without hints',
+      '2 days played2 gradients solved2 perfect100% solved without hints',
     );
     expect(stats()).not.toHaveTextContent('favorite size');
     expect(within(stats()).getByRole('link', { name: /^See all ?stats$/ })).toHaveAttribute(
@@ -872,7 +852,7 @@ test('Me shows the main numbers and the stats page all of them', () => {
     show('#me/stats');
     const bars = within(stats()).getByRole('list', { name: 'Scores of 2 solves' });
     expect(within(bars).getAllByRole('listitem')[0]).toHaveTextContent('1000: 2');
-    expect(stats()).toHaveTextContent('2 days, your longest');
+    expect(stats()).toHaveTextContent('2 day streak');
     expect(stats()).toHaveTextContent('1000 average score');
     expect(within(stats()).getByRole('list', { name: 'Gradients solved' })).toHaveTextContent(
       /^December: 2November: 0$/,
@@ -925,7 +905,7 @@ test('a finished chapter opens its title, and a past month its poster', () => {
   }
 });
 
-test('seven days in a row open a gradient, and an ended streak is shown once', () => {
+test('seven days in a row open a gradient, and an ended streak says nothing on the start screen', () => {
   vi.useFakeTimers();
   const start = Date.parse('2027-01-04');
   const nth = (n: number) => isoDay(start + n * 86_400_000);
@@ -947,13 +927,14 @@ test('seven days in a row open a gradient, and an ended streak is shown once', (
     );
     leave();
     leave = show('#me');
-    const streak = within(screen.getByRole('region', { name: 'Streak' }));
+    const streak = within(screen.getByRole('region', { name: 'Your days' }));
+    expect(streak.getByText('7 days played')).toBeVisible();
     expect(streak.getByText('7-day streak')).toBeVisible();
     // Seven days and the gradient.
     expect(streak.getAllByRole('listitem')).toHaveLength(8);
     leave();
 
-    // The offer to repair comes first, then the record once.
+    // Days played stay, a streak that is over is simply missing.
     vi.setSystemTime(new Date(nth(8) + 'T12:00Z'));
     leave = show();
     expect(screen.getByRole('link', repairLink)).toBeVisible();
@@ -961,21 +942,17 @@ test('seven days in a row open a gradient, and an ended streak is shown once', (
     leave();
     vi.setSystemTime(new Date(nth(20) + 'T12:00Z'));
     leave = show();
-    expect(screen.getByText('Your longest streak so far: 7 days')).toBeVisible();
-    leave();
-    leave = show();
-    expect(screen.queryByText(/longest streak/)).toBeNull();
-    // A single day later is no streak, so its end says nothing.
+    expect(screen.getByText('7 days played')).toBeVisible();
+    expect(screen.queryByText(/streak/)).toBeNull();
     leave();
     recordDaily(nth(21));
     vi.setSystemTime(new Date(nth(30) + 'T12:00Z'));
     leave = show();
-    expect(screen.queryByText(/longest streak/)).toBeNull();
     // The gradient stays.
     expect(screen.getByRole('link', offer)).toBeVisible();
     leave();
     show('#me');
-    expect(screen.getByText('Longest streak: 7 days')).toBeVisible();
+    expect(screen.getByText('longest streak 7')).toBeVisible();
     expect(screen.getByRole('link', { name: 'Seven Days, not solved' })).toBeVisible();
   } finally {
     history.replaceState(null, '', '/');
@@ -991,7 +968,7 @@ test('a victory left open past midnight keeps its week and repair offer current'
     render(<App />);
     const { tiles, target } = begin('Daily');
     solve(tiles, target);
-    expect(screen.getByText('1 day in a row')).toBeVisible();
+    expect(screen.getByText('1-day streak')).toBeVisible();
     expect(screen.getByRole('link', repairLink)).toHaveAttribute('href', '?daily=2026-12-22');
     act(() => {
       vi.advanceTimersByTime(1000);
@@ -1049,10 +1026,12 @@ test.each(['victory', 'start'])('a repair in another tab updates the open %s scr
     const before = Object.keys(localStorage);
     recordDaily('2026-12-22', '2026-12-23');
     const key = Object.keys(localStorage).find((name) => !before.includes(name))!;
-    expect(screen.getByRole('link', repairLink)).toHaveTextContent('Solve 22 December');
+    expect(screen.getByRole('link', repairLink)).toHaveTextContent(
+      'You can still solve 22 December',
+    );
     fireEvent(window, new StorageEvent('storage', { key }));
     const streak = (n: number) =>
-      view === 'start' ? 'Streak: ' + n : n + (n === 1 ? ' day' : ' days') + ' in a row';
+      view === 'start' ? new RegExp(` · ${n}-day streak`) : n + '-day streak';
     expect(screen.getByText(streak(3))).toBeVisible();
     expect(screen.queryByRole('link', repairLink)).toBeNull();
     // A victory keeps its announcement, also the mention of a new best.

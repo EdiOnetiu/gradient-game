@@ -67,7 +67,8 @@ solve it within seven days.
 
 After you solve a Daily, a row of seven days shows your week, Monday first.
 Solved days show their gradient. If solving a missed day would save your
-streak, a link offers that day.
+streak, a link offers that day. The number of **days played** counts every day with a solve in any
+mode. It only ever grows.
 
 Each mode keeps [its own unfinished game](docs/adr/0008-one-unfinished-game-per-mode.md),
 and so does a shared puzzle. Its card shows **Continue** and a small picture of the board, with a quiet
@@ -80,7 +81,7 @@ The button in the Classic card starts or continues the next level. The rest of t
 page with all levels: solved ones show their gradient, a star marks a perfect score, and the next
 one is outlined. Any solved level can be played again. After a win, **Next level** goes on.
 A shared link to a level opens as a shared puzzle and opens no level. After a Daily solve,
-the Daily card shows the finished artwork, **Completed today**, your streak and best score.
+the Daily card shows the finished artwork, **Completed today**, the days you have played, your streak and best score.
 **Restart Daily** asks before replacing an unfinished attempt at today's puzzle.
 Replays count. **Personal best** appears when you beat your earlier score on
 the same Classic puzzle. Zen keeps no scores. The browser keeps a
