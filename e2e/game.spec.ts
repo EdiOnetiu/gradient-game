@@ -2236,6 +2236,20 @@ test('a solved gradient becomes a card, a sticker and color codes', async ({ pag
   await expect(sheet.getByRole('button', { name: 'Share result' })).toBeVisible();
 });
 
+test('every chapter has its bar on one row of the Classic card', async ({ page }) => {
+  for (const width of [320, 390]) {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto('./');
+    const line = page.getByText(`Chapter 1 of ${chapters.length}`, { exact: false });
+    await expect(line).toBeVisible();
+    const tops = await line.evaluate((one) =>
+      [...one.previousElementSibling!.children].map((bar) => bar.getBoundingClientRect().top),
+    );
+    expect(tops).toHaveLength(chapters.length);
+    expect(new Set(tops).size).toBe(1);
+  }
+});
+
 test('a solved Daily becomes a picture with its number, score and name', async ({ page }) => {
   await page.clock.setFixedTime(new Date('2026-12-25T12:00:00Z'));
   await page.addInitScript(() =>

@@ -838,7 +838,7 @@ test('the hemisphere is kept from the first solve on and can be changed', () => 
   }
 });
 
-test('the color wheel on the Colors page names what is still pale', () => {
+test('the color wheel on the Colors page names what is still to find', () => {
   const { unmount } = render(<App />);
   unmount();
   record(beginAttempt('Classic', chapters[0]!.levels[0]!.puzzle));
@@ -852,7 +852,7 @@ test('the color wheel on the Colors page names what is still pale', () => {
     const done = parts.filter((part) => part.getAttribute('data-reached') === 'true');
     expect(parts).toHaveLength(12);
     expect(wheel).toHaveTextContent(new RegExp('^' + done.length + ' of 12 colors'));
-    const missing = wheel.lastElementChild!.textContent!.match(/^Still pale: (.*) and (.*)$/)!;
+    const missing = wheel.lastElementChild!.textContent!.match(/^Still to find: (.*) and (.*)$/)!;
     expect(missing[1]!.split(', ')).toHaveLength(12 - done.length - 1);
   } finally {
     history.replaceState(null, '', '/');
