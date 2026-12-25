@@ -1488,6 +1488,27 @@ test.describe('without the offline worker', () => {
     await comeBack();
     expect(loads).toBe(1);
     await page.getByRole('button', { name: 'Close Settings' }).click();
+    // A game that could not be saved would be lost.
+    await page.evaluate(() => {
+      const save = Storage.prototype.setItem;
+      Storage.prototype.setItem = () => {
+        throw Error('full');
+      };
+      Object.assign(window, { free: () => (Storage.prototype.setItem = save) });
+    });
+    await page.getByRole('button', { name: /^Continue Classic/ }).click();
+    const swap = async () => {
+      const tiles = page.getByRole('grid').getByRole('button');
+      await tiles.nth(1).click();
+      await tiles.nth(2).click();
+      await page.getByRole('link', { name: 'Gradient Game' }).click();
+    };
+    await swap();
+    await comeBack();
+    expect(loads).toBe(1);
+    await page.evaluate(() => (window as unknown as { free: () => void }).free());
+    await page.getByRole('button', { name: /^Continue Classic/ }).click();
+    await swap();
     await comeBack();
     await expect.poll(() => loads).toBe(2);
     // The game that had begun is still there, and it does not load again and again.

@@ -1,15 +1,21 @@
 import { useEffect, useEffectEvent } from 'react';
+import { hasUnsaved } from './attempts';
 
 const key = 'gradient-game.reloaded';
-const script = () => document.querySelector<HTMLScriptElement>('script[type=module][src]')?.src;
+// The code and the styles of a page. Their names change with what is in them.
+const versionOf = (html: string) => (html.match(/assets\/index-[\w-]+\.(js|css)/g) ?? []).join();
 
 // A phone can keep the page of an installed game for days. So the game asks for a newer version
 // when it opens and each time the player comes back, and loads it right away if nothing has begun.
 // Otherwise it waits for the next time.
 export function useNewVersion(idle: boolean) {
-  const mayReload = useEffectEvent(() => idle && !document.querySelector('dialog[open]'));
+  // With a full storage a game may live only in this page.
+  const mayReload = useEffectEvent(
+    () => idle && !hasUnsaved() && !document.querySelector('dialog[open]'),
+  );
   useEffect(() => {
     if (!import.meta.env.PROD) return;
+    const current = versionOf(document.head.innerHTML);
     let touched = false;
     const touch = () => (touched = true);
     async function check() {
@@ -17,11 +23,12 @@ export function useNewVersion(idle: boolean) {
       touched = false;
       try {
         const page = await fetch(import.meta.env.BASE_URL, { cache: 'no-cache' });
-        const name = /assets\/index-[\w-]+\.js/.exec(page.ok ? await page.text() : '')?.[0];
-        if (!name || script()?.endsWith(name) || touched || !mayReload()) return;
+        const newest = versionOf(page.ok ? await page.text() : '');
+        if (!newest || newest === current || touched || !mayReload()) return;
         // Once for each version, whatever the servers answer.
-        if (sessionStorage.getItem(key) === name) return;
-        sessionStorage.setItem(key, name);
+        const tried = sessionStorage.getItem(key) ?? '';
+        if (tried.includes(newest)) return;
+        sessionStorage.setItem(key, tried + ' ' + newest);
         location.reload();
       } catch {
         // Offline, or without storage. The version at hand works.

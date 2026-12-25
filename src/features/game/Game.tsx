@@ -32,7 +32,6 @@ export default function Game({ offline }: { offline: string }) {
   const { options, challenge, current, phase, mode, daily, dailyDay, zen, entry, name } = play;
   const { completedDaily, pending, firstMovable, saveFailed, settingsFailed, coordinates } = play;
   const { puzzle, hint } = current;
-  useNewVersion(phase === 'preview' && !challenge);
   const birthday = birthdayOf(puzzle.id);
   const title =
     mode !== 'Shared' ? mode : birthday ? 'Birthday · ' + birthday.name : 'Shared puzzle';
@@ -46,6 +45,7 @@ export default function Game({ offline }: { offline: string }) {
   const fingerprint = phase === 'won' && turned === current;
 
   const screen = useScreen();
+  useNewVersion(screen === 'game' && phase === 'preview' && !challenge);
   // Leaving answers an open question with no.
   if (pending && pending.screen !== location.hash) play.dismiss();
   const level = mode === 'Classic' ? levelOf(puzzle.id) : undefined;
