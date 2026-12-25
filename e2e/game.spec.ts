@@ -2027,3 +2027,38 @@ test('two solved gradients mix into a new one', async ({ page }) => {
   await expect(page.getByRole('grid')).toBeVisible();
   expect(page.url()).toContain(mixed);
 });
+
+test('three favorites make a poster', async ({ page }) => {
+  await page.goto('./#me/profile');
+  await page.getByLabel('Nickname').fill('Ana');
+  await page.goto('./#');
+  const poster = page.getByRole('button', { name: 'Make a poster' });
+  for (let level = 1; level <= 3; level++) {
+    if (level === 1) await page.getByRole('button', { name: 'Start Classic' }).click();
+    else await page.getByRole('button', { name: 'Next level' }).click();
+    for (let i = 0; i < 20 && (await page.getByText('Hint', { exact: true }).isVisible()); i++) {
+      await page.getByText('Hint', { exact: true }).click();
+      await page
+        .getByRole('button', { name: /hinted/ })
+        .first()
+        .click();
+      await page
+        .getByRole('button', { name: /hinted/ })
+        .last()
+        .click();
+    }
+    await page.getByRole('button', { name: 'Add to favorites' }).click();
+    if (level < 2) continue;
+    await page.evaluate(() => (location.hash = '#me/favorites'));
+    await expect(page.getByRole('listitem')).toHaveCount(level);
+    await expect(poster).toHaveCount(level === 3 ? 1 : 0);
+    if (level < 3) await page.evaluate(() => (location.hash = ''));
+  }
+  await poster.click();
+  await expect(page.getByRole('img', { name: 'Poster: Favorites. Ana' })).toBeVisible();
+  const [file] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByRole('button', { name: 'Save the poster' }).click(),
+  ]);
+  expect(file.suggestedFilename()).toBe('gradient-game-favorites.png');
+});

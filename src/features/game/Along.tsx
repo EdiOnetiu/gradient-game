@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { artwork, filename, saveCanvas, shareCanvas, sharedName } from './Artwork';
+import { artwork, filename, saveCanvas, shareCanvas, sharedName, writeLine } from './Artwork';
 import { hex } from './engine/generate';
 import type { Puzzle } from './engine/puzzleId';
 import styles from './Game.module.css';
@@ -37,16 +37,9 @@ function drawCard(puzzle: Puzzle, text: string) {
   const { image, x, y } = fitted(puzzle, 1200);
   ctx.drawImage(image, 150 + x, (text ? 230 : 400) + y);
   if (!text) return canvas;
-  const font = (size: number) => (ctx.font = `600 ${size}px 'Space Grotesk', sans-serif`);
-  font(110);
-  // A long line gets smaller letters.
-  font(Math.min(110, (110 * 1200) / ctx.measureText(text).width));
   ctx.fillStyle = '#222432';
-  ctx.textAlign = 'center';
-  // Keeps the signs at the end of a line in their place.
-  if (/^\P{L}*[\p{Script=Hebrew}\p{Script=Arabic}]/u.test(text)) ctx.direction = 'rtl';
   ctx.textBaseline = 'middle';
-  ctx.fillText(text, 750, 1680, 1200);
+  writeLine(ctx, text, [750, 1680, 1200], 110, "'Space Grotesk'");
   return canvas;
 }
 
