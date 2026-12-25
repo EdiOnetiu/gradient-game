@@ -7,7 +7,8 @@ import { inOrder } from './stats';
 export const places = 30;
 
 // Each day played hangs one gradient in the page of its season: its Daily, or else the first one
-// solved. All years count together, and a full page keeps its first ones.
+// solved. All years count together, and after a full page the next day starts
+// a new one.
 export function albumOf(solves: readonly Piece[], south: boolean) {
   const days = new Map<string, Piece>();
   for (const solve of inOrder(solves)) {
@@ -15,10 +16,16 @@ export function albumOf(solves: readonly Piece[], south: boolean) {
     const hung = days.get(date);
     if (!hung || (solve.day === date && hung.day !== date)) days.set(date, solve);
   }
-  const album: Record<Season, Piece[]> = { spring: [], summer: [], autumn: [], winter: [] };
+  const album: Record<Season, Piece[][]> = {
+    spring: [[]],
+    summer: [[]],
+    autumn: [[]],
+    winter: [[]],
+  };
   for (const [date, solve] of [...days].sort(([a], [b]) => (a < b ? -1 : 1))) {
-    const page = album[seasonIn(Number(date.slice(5, 7)) - 1, south)];
-    if (page.length < places) page.push(solve);
+    const pages = album[seasonIn(Number(date.slice(5, 7)) - 1, south)];
+    if (pages.at(-1)!.length < places) pages.at(-1)!.push(solve);
+    else pages.push([solve]);
   }
   return album;
 }
