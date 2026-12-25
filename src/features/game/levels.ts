@@ -7,7 +7,10 @@ import chapter6 from './chapter-6.json';
 import { parsePuzzle } from './engine/puzzleId';
 
 export const chapters = [chapter1, chapter2, chapter3, chapter4, chapter5, chapter6].map(
-  (chapter) => ({
+  (chapter, i) => ({
+    // Finishing all levels opens the title for the profile.
+    id: 'chapter-' + (i + 1),
+    title: chapter.title,
     name: chapter.name,
     levels: chapter.levels.map(({ name, id }, i) => ({
       name,
@@ -26,6 +29,9 @@ type Best = Record<string, number>;
 export const isDone = (best: Best) => (level: Level) => level.puzzle.id in best;
 export const levelOf = (id: string) => levels.find(({ puzzle }) => puzzle.id === id);
 export const chapterOf = (level: Level) => chapters.find((one) => one.levels.includes(level))!;
+export const isFinished = (chapter: (typeof chapters)[number], best: Best) =>
+  chapter.levels.every(isDone(best));
+export const isChapterTitle = (id: unknown): id is string => chapters.some((one) => one.id === id);
 // The first unsolved level is the open one.
 export const openLevel = (best: Best) => levels.find((level) => !isDone(best)(level));
 // Where a win leads. An older game that is no level leads to the open one.

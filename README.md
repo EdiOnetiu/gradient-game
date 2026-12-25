@@ -47,6 +47,7 @@ The start screen shows the Daily in a large card and Classic and Zen in a row ea
 
 - **Classic** has six chapters of twelve levels. Solving a level opens the next, and a level cannot
   be failed. Your solution is scored against the fewest possible swaps.
+  A finished chapter gives you a poster of its gradients and a title for your profile.
 - **Zen** hides scores and counters. Hint, Undo and Shuffle remain available.
 - **Daily** gives everyone the same new 6×6 gradient for each UTC date with
   Classic scoring. Restart retries the same puzzle, even after midnight.
@@ -130,7 +131,7 @@ empties both, so save your progress to a file to keep a copy.
 **Older days** on the Daily card opens a calendar with every Daily since the first one. Solved
 days show their gradient. An older day does not extend the streak, except for one repair a week.
 **Me** shows the last seven days of the streak. After 7, 30 and 100 days in a row a special
-gradient opens. It stays, even when the streak ends. **Color facts** keeps what you learned from every solved Daily. Below follow your **Stats**. Zen counts
+gradient opens. It stays, even when the streak ends. **Color facts** keeps what you learned from every solved Daily. When a month is over, all its gradients hang together on one poster you can save. Below follow your **Stats**. Zen counts
 toward solved gradients and tiles, never toward scores. **Badges** come with playing, 28 in
 all, most of them in three steps. The wall shows how far you are with each. Select one to see its rule, to use it as the title below your
 name or to put it on your shelf. At the end, **Birthday gradient** gives every day of the year a
@@ -149,6 +150,9 @@ the same opening. **New gradient** in Zen starts another one
 of the same size. **Shuffle** mixes a shared puzzle again. Every mode except Zen shows a score breakdown. Zen leaves the
 artwork unscored. When you solve a gradient again, your best score from before stands beside the
 new one.
+
+**Make your own** below the sizes turns a photo, a birthday or four colors you pick into a gradient
+to play or share. The photo is read on your device and never sent anywhere.
 
 More than half of the new Zen gradients lean to the colors of the season outside. A piece in your
 gallery can fill the whole screen.

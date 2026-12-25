@@ -1,5 +1,6 @@
 import { useRef, type ReactNode } from 'react';
 import { badgesOf } from './badgeRules';
+import { chapters, isFinished } from './levels';
 import { createAfterglow } from './engine/afterglow';
 import styles from './Game.module.css';
 import { Group } from './Group';
@@ -30,7 +31,10 @@ export function Picture({ corners = standard }: { corners?: string | undefined }
 // Everything here is optional. The children are the heading.
 export default function Profile({ play, children }: { play: Play; children: ReactNode }) {
   const { profile, changeProfile, after } = play;
-  const title = badgesOf(after).find(({ id, step }) => id === profile.title && step);
+  const badge = badgesOf(after).find(({ id, step }) => id === profile.title && step);
+  const open = (chapter: (typeof chapters)[number]) => isFinished(chapter, after.best);
+  const chapter = chapters.find((one) => one.id === profile.title && open(one));
+  const title = badge?.name ?? chapter?.title;
   const dialog = useRef<HTMLDialogElement>(null);
   return (
     <>
@@ -38,7 +42,7 @@ export default function Profile({ play, children }: { play: Play; children: Reac
         <Picture corners={profile.corners} />
         <div>
           {children}
-          {title && <p>{title.name}</p>}
+          {title && <p>{title}</p>}
           {after.gallery.length > 0 && <p>Playing since {startOf(after.since)}</p>}
         </div>
         <button aria-label="Edit profile" onClick={() => dialog.current?.showModal()}>
@@ -60,6 +64,28 @@ export default function Profile({ play, children }: { play: Play; children: Reac
             />
           </label>
           <p id="about-name">Optional, up to 20 characters. It stays on this device.</p>
+        </Group>
+        <Group title="Your title">
+          {[
+            { id: undefined, title: 'No title', name: '' },
+            ...(badge ? [{ id: badge.id, title: badge.name, name: '' }] : []),
+            ...chapters.map((one) => (open(one) ? { ...one, name: '' } : one)),
+          ].map(({ id, title: text, name }) => (
+            <label key={text}>
+              <span>
+                {text}
+                {name && <small>Finish {name} in Classic</small>}
+              </span>
+              <input
+                type="radio"
+                name="title"
+                disabled={!!name}
+                checked={id === (title ? profile.title : undefined)}
+                onChange={() => changeProfile({ title: id })}
+              />
+            </label>
+          ))}
+          <p>Earned badges can be a title too. Open one and choose it there.</p>
         </Group>
         <Group title="Your picture">
           <div className={styles.portrait}>

@@ -8,6 +8,7 @@ import Stats from './Totals';
 import styles from './Game.module.css';
 import Icon from './Icon';
 import Profile from './Profile';
+import Recap from './Recap';
 import type { Play } from './useGame';
 
 function watchHash(report: () => void) {
@@ -91,6 +92,7 @@ export default function Me({
         <Gallery name="Favorites" pieces={marked} names={names} full={!!part} />
       )}
       {(!part || part === 'calendar') && <Calendar play={play} full={!!part} />}
+      {!part && <Recap solves={play.after.solves} />}
       {(!part || part === 'facts') && <Facts pieces={gallery} full={!!part} />}
       {(!part || part === 'stats') && <Stats summary={play.after} full={!!part} />}
       {(!part || part === 'badges') && <Badges play={play} full={!!part} />}

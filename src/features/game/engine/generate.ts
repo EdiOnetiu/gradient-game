@@ -12,7 +12,7 @@ export type Choice = Size | 'any';
 const patience = 150;
 const smallestGap = (size: Size) => (size === '6x6' ? 4 : 5);
 
-const chroma = ([, a, b]: Color) => Math.hypot(a, b);
+export const chroma = ([, a, b]: Color) => Math.hypot(a, b);
 
 // How far a color falls into olive, mustard or dull brown. Yellows and limes must be light,
 // oranges and browns light or rich like copper.
@@ -37,12 +37,13 @@ function gapOf(colors: readonly Color[]) {
 
 const average = (values: number[]) => values.reduce((sum, value) => sum + value, 0) / values.length;
 
-// Tiles that can be told apart, and almost no muddy ones.
-export function isClean({ width, height, colors }: Puzzle) {
-  const labs = colors.map(toOklab);
-  const size = `${width}x${height}` as Size;
-  return gapOf(labs) >= smallestGap(size) && 100 * average(labs.map(dirt)) <= 0.5;
-}
+// Tiles that can be told apart.
+export const isReadable = ({ width, height, colors }: Puzzle) =>
+  gapOf(colors.map(toOklab)) >= smallestGap(`${width}x${height}` as Size);
+
+// And almost no muddy ones.
+export const isClean = (puzzle: Puzzle) =>
+  isReadable(puzzle) && 100 * average(puzzle.colors.map(toOklab).map(dirt)) <= 0.5;
 
 // The gap, less a price for gray, dark or muddy tiles.
 function rate(corners: Corners, width: number, height: number) {
@@ -63,11 +64,33 @@ function rate(corners: Corners, width: number, height: number) {
 const usable = (color: Color) =>
   chroma(color) <= 0.2 && color[0] > 0.24 && color[0] < 0.96 && !!toRgb(color);
 
-const hex = (rgb: Color) => rgb.map((byte) => byte.toString(16).padStart(2, '0')).join('');
+export const hex = (rgb: Color) => rgb.map((byte) => byte.toString(16).padStart(2, '0')).join('');
 const puzzleOf = (size: Size, corners: string, seed: number) =>
   parsePuzzle(`v3-${size}-${corners}-c-${seed}`);
 
-// Climbs from random corners to colors that lie far enough apart. Null when time runs out.
+// Moves the corners in small steps until the tiles lie far enough apart. Null if they never do.
+export function climb(
+  corners: Corners,
+  size: Size,
+  random: () => number,
+  allowed: (corners: Corners) => boolean = () => true,
+) {
+  const [width, height] = size.split('x').map(Number) as [number, number];
+  let best = rate(corners, width, height);
+  const goal = smallestGap(size) + 0.3 + random();
+  let step = 0.05;
+  for (let i = 0; i < 900 && best < goal; i++) {
+    const next = corners.map((color) =>
+      random() < 0.6 ? color.map((value) => value + (random() - 0.5) * step) : color,
+    ) as unknown as Corners;
+    const value = next.every(usable) && allowed(next) ? rate(next, width, height) : -Infinity;
+    if (value > best) [corners, best] = [next, value];
+    else step = Math.max(0.008, step * 0.995);
+  }
+  return best < smallestGap(size) ? null : corners;
+}
+
+// Climbs from random corners. Null when time runs out.
 function search(
   size: Size,
   seed: number,
@@ -83,23 +106,14 @@ function search(
       (random() - 0.5) * 0.5,
     ]);
     if (!start.every(usable) || (season && !fitsSeason(start, season))) continue;
-    let corners = start as unknown as Corners;
-    let best = rate(corners, width, height);
-    if (best < -40) continue;
-    const goal = smallestGap(size) + 0.3 + random();
-    let step = 0.05;
-    for (let i = 0; i < 900 && best < goal && !expired(); i++) {
-      const next = corners.map((color) =>
-        random() < 0.6 ? color.map((value) => value + (random() - 0.5) * step) : color,
-      ) as unknown as Corners;
-      const value =
-        next.every(usable) && (!season || fitsSeason(next, season))
-          ? rate(next, width, height)
-          : -Infinity;
-      if (value > best) [corners, best] = [next, value];
-      else step = Math.max(0.008, step * 0.995);
-    }
-    if (best < smallestGap(size)) continue;
+    if (rate(start as unknown as Corners, width, height) < -40) continue;
+    const corners = climb(
+      start as unknown as Corners,
+      size,
+      random,
+      (next) => !expired() && (!season || fitsSeason(next, season)),
+    );
+    if (!corners) continue;
     const puzzle = puzzleOf(size, corners.map((color) => hex(toRgb(color)!)).join(''), seed);
     if (puzzle && isClean(puzzle)) return puzzle;
   }

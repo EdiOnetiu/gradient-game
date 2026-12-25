@@ -64,12 +64,13 @@ export function filename({ puzzle, history }: Artwork) {
     '.png'
   );
 }
-export function download(item: Artwork) {
+export const download = (item: Artwork) => saveCanvas(() => artwork(item), filename(item));
+// Drawing can fail too, so it happens in here.
+export function saveCanvas(draw: () => HTMLCanvasElement, name: string) {
   try {
-    const canvas = artwork(item);
     const a = document.createElement('a');
-    a.download = filename(item);
-    a.href = canvas.toDataURL('image/png');
+    a.download = name;
+    a.href = draw().toDataURL('image/png');
     if (a.href === 'data:,') throw Error('PNG unavailable');
     a.click();
     return 'PNG requested.';

@@ -1,5 +1,6 @@
 import { today } from './clock';
 import { badgesOf, isBadge } from './badgeRules';
+import { isChapterTitle } from './levels';
 import { dailyOn } from './daily';
 import { isDailyPuzzle, validDay } from './engine/daily';
 import { beginAttempt, modes, type initialState } from './engine/game';
@@ -70,7 +71,7 @@ export function removeOldProgress() {
 
 // The part of a puzzle ID that holds its four colors.
 export const cornersOf = (id: string) => id.split('-')[2]!;
-// The title is one badge, the shelf up to three.
+// The title is one badge or finished chapter, the shelf up to three.
 export type Profile = {
   name?: string | undefined;
   corners?: string | undefined;
@@ -85,7 +86,7 @@ function parseProfile(saved: any): Profile {
   return {
     name: typeof name === 'string' ? shortName(name) : undefined,
     corners: /^[0-9a-f]{24}$/.test(corners) ? corners : undefined,
-    title: isBadge(title) ? title : undefined,
+    title: isBadge(title) || isChapterTitle(title) ? title : undefined,
     shelf: chosen.length ? chosen : undefined,
   };
 }

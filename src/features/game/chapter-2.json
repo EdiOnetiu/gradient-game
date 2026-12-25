@@ -1,5 +1,6 @@
 {
   "name": "Bold Color",
+  "title": "Fearless Painter",
   "levels": [
     { "name": "Red Roofs", "id": "v3-4x4-d6262dffb63a572689e984fd-c-201" },
     { "name": "Green Shadow", "id": "v3-4x4-086a47a2d90433a8d2f8fde6-c-202" },

@@ -9,6 +9,7 @@ import styles from './Game.module.css';
 import Icon from './Icon';
 import Install from './Install';
 import { Mini } from './Thumb';
+import Own from './Own';
 import { cardButton, label, type Play } from './useGame';
 import { Ended, Offer } from './Streak';
 import Week, { Repair } from './Week';
@@ -226,6 +227,11 @@ function Row({ play, mode }: { play: Play; mode: 'Classic' | 'Zen' | 'Shared' })
             </label>
           ))}
         </fieldset>
+      )}
+      {mode === 'Zen' && (
+        <div className={styles.make}>
+          <Own key={freeSize} size={freeSize} today={summary.today} />
+        </div>
       )}
     </section>
   );

@@ -1,5 +1,6 @@
 {
   "name": "Spice Road",
+  "title": "Spice Trader",
   "levels": [
     { "name": "Paprika Sacks", "id": "v3-4x4-fbf3efd44bc0fd9811a10617-c-401" },
     { "name": "Indigo Cloth", "id": "v3-4x4-006e9fc2f0fd330b75b269f0-c-402" },
