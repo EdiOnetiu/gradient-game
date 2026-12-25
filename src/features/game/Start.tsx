@@ -8,6 +8,7 @@ import { openingOf, solutionOf } from './engine/puzzleId';
 import { moods, type Mood } from './engine/season';
 import styles from './Game.module.css';
 import Icon from './Icon';
+import { friendFromUrl } from './friend';
 import Install from './Install';
 import { Mini } from './Thumb';
 import Own from './Own';
@@ -65,8 +66,10 @@ function Continue({
 export function Challenge({ play }: { play: Play }) {
   const { challenge, daily, pending, request, backToStart } = play;
   if (!challenge) return null;
+  const friend = friendFromUrl(new URL(location.href), challenge.puzzle);
   return (
     <div inert={pending !== null} className={styles.controls}>
+      {friend && <p>Your friend’s fingerprint waits for you at the end.</p>}
       <button className={styles.start} onClick={(e) => request('challenge', e.currentTarget)}>
         Play shared {daily ? 'Daily' : 'puzzle'} · {label(challenge)}
       </button>

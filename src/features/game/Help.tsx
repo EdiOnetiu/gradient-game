@@ -116,6 +116,12 @@ export default function Help({ dialog }: { dialog: RefObject<HTMLDialogElement |
             colors that a mood shows less there.
           </p>
         </Fold>
+        <Fold name="help" icon="person" title="Play with a friend">
+          <p>
+            Share a gradient you solved, and your fingerprint can travel in the link. Once your
+            friend has solved it too, they see both side by side: two ways to the same picture.
+          </p>
+        </Fold>
         <Fold name="help" icon="hint" title="Hints, undo and restart">
           <p>
             A hint shows two tiles to swap. Restart repeats the opening, and Shuffle draws another

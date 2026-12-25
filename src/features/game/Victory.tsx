@@ -9,6 +9,7 @@ import Favorite from './Favorite';
 import styles from './Game.module.css';
 import Icon from './Icon';
 import Share from './Share';
+import Together from './Together';
 import type { Play } from './useGame';
 import Points from './Points';
 import { Run } from './Week';
@@ -177,6 +178,7 @@ export default function Victory({ play, fingerprint }: { play: Play; fingerprint
           Start
         </button>
       </Share>
+      <Together item={game} />
       {chapter && closes && <Poster {...posterOf(chapter)} />}
       {daily && after.solved.has(dailyDay) && (
         <>

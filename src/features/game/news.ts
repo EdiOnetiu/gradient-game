@@ -6,7 +6,7 @@ export const news = [
     lines: [
       'Me shows your picture, the colors you found and an album of the seasons.',
       'Classic has three new chapters: Quiet Garden, City Lights and Sweet Shop.',
-      'Masterpiece, a badge for finishing every badge.',
+      'Share a solved gradient, and a friend sees both fingerprints at the end.',
       'Zen has moods: soft, warm, cool and night.',
     ],
   },

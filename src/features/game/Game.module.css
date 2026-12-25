@@ -1193,6 +1193,24 @@ body {
   border-radius: 16px;
 }
 
+/* The player's fingerprint and the one of a friend. */
+.both {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 12px;
+  margin-top: 28px;
+}
+.both h3 {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+.both figure {
+  margin: 0;
+}
+.both figcaption {
+  color: var(--muted);
+}
+
 /* Which picture is sent. */
 .chosen {
   display: flex;

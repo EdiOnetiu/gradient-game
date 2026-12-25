@@ -4,6 +4,8 @@ import { artwork, download, Preview, shareCanvas, sharedName } from './Artwork';
 import type { initialState } from './engine/game';
 import Icon from './Icon';
 import styles from './Game.module.css';
+import { addFriend, canTravel } from './friend';
+import { Group } from './Group';
 import { Sheet } from './Sheet';
 
 export default function Share({
@@ -31,11 +33,14 @@ export default function Share({
   // What the Share sheet shows instead of its buttons, and what it showed before.
   const [view, setView] = useState<View | null>(null);
   const [last, setLast] = useState<View | null>(null);
+  const [together, setTogether] = useState(true);
   const { puzzle, mode, phase, history, hints, undos } = game;
   const { id, day, width, height } = puzzle;
   const item = { puzzle, history: fingerprint ? history : [] };
   const url = new URL(location.pathname, location.origin);
   url.searchParams.set(day ? 'daily' : 'puzzle', day ?? id);
+  const travels = phase === 'won' && canTravel(history);
+  if (travels && together) addFriend(url, history);
   // Never the Daily's name, because a friend may not have solved it yet.
   const title =
     'Gradient Game · ' +
@@ -83,6 +88,21 @@ export default function Share({
           <Preview item={item} />
           <p>{fingerprint ? 'Your fingerprint' : 'Your gradient'}</p>
         </div>
+      )}
+      {travels && (
+        <Group title="Play with a friend">
+          <label>
+            <Icon name="person" />
+            Send my fingerprint
+            <input
+              type="checkbox"
+              role="switch"
+              checked={together}
+              onChange={(e) => setTogether(e.target.checked)}
+            />
+          </label>
+          <p>It travels in the link. Your friend sees it beside their own, after solving.</p>
+        </Group>
       )}
       <div className={styles.controls}>
         <button onClick={() => share()}>

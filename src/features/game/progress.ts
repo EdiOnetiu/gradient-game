@@ -7,7 +7,15 @@ import { classicScore, minimumMoves } from './engine/classic';
 import { parsePuzzle, type Puzzle } from './engine/puzzleId';
 import { rewards } from './rewards';
 import { streakOf, type DailySolve } from './engine/streak';
-import { type Game, hasUnsaved, saveAttempt, loadAttempts, replay, savedGame } from './attempts';
+import {
+  type Game,
+  hasUnsaved,
+  saveAttempt,
+  loadAttempts,
+  readSwaps,
+  writeSwaps,
+  savedGame,
+} from './attempts';
 import { text, read, write, keysWith } from './local';
 import {
   app,
@@ -58,15 +66,10 @@ export function announceBadges() {
 
 const isCount = (value: unknown) => Number.isSafeInteger(value) && Number(value) >= 0;
 
-// A swap is stored as two characters, one per position.
-const alphabet = '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ-_';
-
 export function parseSolve(saved: any) {
   const { id, mode, day, at, on, late = false, swaps, hints, undos, patterns } = saved ?? {};
   if (
     typeof id !== 'string' ||
-    typeof swaps !== 'string' ||
-    !/^([\w-]{2})+$/.test(swaps) ||
     ![...modes, 'Shared'].includes(mode) ||
     (mode === 'Daily' ? !validDay(day) : day !== undefined) ||
     ![at, hints, undos].every(isCount) ||
@@ -79,12 +82,8 @@ export function parseSolve(saved: any) {
   const puzzle = parsePuzzle(id);
   if (!puzzle || (day && !isDailyPuzzle(puzzle, day))) return null;
   const game = beginAttempt(mode, puzzle);
-  const pairs = swaps.match(/../g) ?? [];
-  const history = pairs.map((pair): [number, number] => [
-    alphabet.indexOf(pair.charAt(0)),
-    alphabet.indexOf(pair.charAt(1)),
-  ]);
-  if (!replay(game, history, true)) return null;
+  const history = readSwaps(swaps, puzzle);
+  if (!history) return null;
   const minimum = minimumMoves(game.board);
   const score = classicScore(minimum, history.length, undos, hints);
   // The number of tiles this solve brought home.
@@ -115,7 +114,7 @@ function recordSolve(game: Game, patterns: boolean) {
     day: puzzle.day,
     at,
     on: today(),
-    swaps: history.map(([a, b]) => alphabet.charAt(a) + alphabet.charAt(b)).join(''),
+    swaps: writeSwaps(history),
     hints,
     undos,
     patterns,

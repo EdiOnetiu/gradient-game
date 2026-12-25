@@ -108,8 +108,8 @@ Opening a link leaves your saved games intact. Invalid links
 return to regular play, and a link to a Daily that has not begun for you says when it opens.
 
 After a win, **Share result** includes the link, score, swaps, hints and
-undos. Zen shares only the win and link. Neither includes the board or
-swap history. If native sharing is unavailable, the game tries the clipboard
+undos. Zen shares only the win and link. For a solved gradient a switch adds your fingerprint to the
+link. Your friend sees it beside their own once they have solved it too. If native sharing is unavailable, the game tries the clipboard
 and then offers text to copy manually. **Download PNG** saves the solved
 gradient without controls or scores. Its longer side is 2400 pixels. On supported devices,
 **Share artwork** sends the same PNG through the system share sheet.
