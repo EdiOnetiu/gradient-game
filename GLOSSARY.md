@@ -16,7 +16,7 @@ The four corners are locked. A puzzle can lock its whole edge instead.
 
 **Selection** is the movable **position** chosen for the first half of a swap.
 
-**Move** is a completed exchange of two distinct movable **tiles**.
+**Move** is a completed exchange of two distinct movable **tiles**. The game calls it a swap.
 
 **Duet swap** is a **move** that brings both of its **tiles** home. One swap, two tiles home.
 The last move of every **attempt** is one.

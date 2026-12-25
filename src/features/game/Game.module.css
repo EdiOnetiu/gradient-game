@@ -514,8 +514,13 @@ body {
   font: inherit;
   cursor: pointer;
 }
-.rows button:hover {
+.rows button:enabled:hover {
   text-decoration: underline;
+}
+:is(.rows button, .quiet):disabled {
+  color: var(--muted);
+  text-decoration: none;
+  cursor: default;
 }
 .rows button:focus-visible {
   outline: 3px solid var(--accent);

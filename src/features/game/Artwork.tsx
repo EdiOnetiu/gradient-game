@@ -147,13 +147,13 @@ export function Preview({ item, film = false }: { item: Artwork; film?: boolean 
         ref={ref}
         className={styles.print}
         role="img"
-        aria-label={history.length ? 'Move fingerprint' : 'Restored gradient'}
+        aria-label={history.length ? 'Swap fingerprint' : 'Restored gradient'}
       />
       {film && history.length > 0 && (
         // It stays in place while the film runs, so that the focus does too.
         <button
           className={styles.watch}
-          aria-label="Watch your moves"
+          aria-label="Watch your swaps"
           aria-disabled={running}
           onClick={() => setRunning(true)}
         >

@@ -159,13 +159,10 @@ export default function Stats({
           most solved color
         </Tile>
         {longest > 0 && (
-          <Tile
-            picture={<Chain days={streak || longest} />}
-            number={streak ? streak + '-day' : longest}
-          >
+          <Tile picture={<Chain days={streak || longest} />} number={(streak || longest) + '-day'}>
             {streak
               ? 'streak' + (longest > streak ? ', your longest is ' + longest : '')
-              : (longest === 1 ? 'day' : 'days') + ', your longest streak'}
+              : 'streak, your longest'}
           </Tile>
         )}
       </ul>

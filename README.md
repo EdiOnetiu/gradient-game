@@ -73,8 +73,8 @@ mode. It only ever grows.
 Each mode keeps [its own unfinished game](docs/adr/0008-one-unfinished-game-per-mode.md),
 and so does a shared puzzle. Its card shows **Continue** and a small picture of the board, with a quiet
 **Start new** or **Restart** below.
-Continue restores your moves, Undo history and hint costs on this browser.
-Starting another game asks first only if that mode has moves to lose.
+Continue restores your swaps, Undo history and hint costs on this browser.
+Starting another game asks first only if that mode has swaps to lose.
 Solving clears the game of that mode. **Remove** gives up a shared puzzle. Daily is always 6×6.
 
 The button in the Classic card starts or continues the next level. The rest of the card opens the
@@ -107,9 +107,9 @@ If you have an unfinished shared puzzle or, for a Daily link, an unfinished Dail
 Opening a link leaves your saved games intact. Invalid links
 return to regular play, and a link to a Daily that has not begun for you says when it opens.
 
-After a win, **Share result** includes the link, score, moves, hints and
+After a win, **Share result** includes the link, score, swaps, hints and
 undos. Zen shares only the win and link. Neither includes the board or
-move history. If native sharing is unavailable, the game tries the clipboard
+swap history. If native sharing is unavailable, the game tries the clipboard
 and then offers text to copy manually. **Download PNG** saves the solved
 gradient without controls or scores. Its longer side is 2400 pixels. On supported devices,
 **Share artwork** sends the same PNG through the system share sheet.
@@ -130,7 +130,7 @@ hangs there once, newest first. A better replay takes its place. **See all** ope
 the full gallery, where you can choose a mode, a color and a month. A gradient without a name
 goes by its colors until you give it one. The switch above the gallery shows
 all fingerprints at once. Open a gradient to see
-its date, moves, hints and score, to turn it between gradient and fingerprint,
+its date, swaps, hints and score, to turn it between gradient and fingerprint,
 and to share or download it. Zen pieces show no numbers. **Add to favorites**, there
 or after a win, also hangs it under **Favorites**. Clearing site data
 empties both, so save your progress to a file to keep a copy.
@@ -155,7 +155,7 @@ A new player first restores one tiny gradient with two swapped tiles, or skips i
 Open **Help** for scoring and keyboard controls. Select two tiles to swap
 them. The selected tile lifts up. Tiles with a lock stay in place and shake a little when
 tapped. Select the same tile twice to cancel. During a game the screen stays on, for up to
-five minutes without a move.
+five minutes without a swap.
 When you finish, the tiles join and the locks disappear. **Play again** repeats
 the same opening. **New gradient** in Zen starts another one
 of the same size. **Shuffle** mixes a shared puzzle again. Every mode except Zen shows a score breakdown. Zen leaves the
@@ -170,11 +170,11 @@ gallery can fill the whole screen.
 
 **Settings** has three lists: How it looks, The board and Your progress.
 The theme is System, Light or Dark. Your choices stay in this browser. Tiles glide for
-300 ms after a swap or Undo. You can make your next move immediately.
+300 ms after a swap or Undo. You can make your next swap immediately.
 Reduced motion in Settings or your operating system turns off the glide,
 panel and win animations.
 
-- **Drag** a movable tile onto another to swap them in one move. Release
+- **Drag** a movable tile onto another to swap them. Release
   outside the board, over a gap or on a locked corner to cancel. On touch
   screens, start scrolling outside the movable tiles.
 - **Settings → Show tile patterns → On** adds marks and spoken counts to the tiles. Arrange
@@ -185,7 +185,7 @@ panel and win animations.
   Home and End go to the ends of the current row. Enter or Space selects
   a tile. Escape cancels a selection or a confirmation.
 - **Hint** clears your selection and marks two tiles with dashed outlines.
-  Swap them to get one move closer to the solution. If one of them clearly stands out from
+  Swap them to get one swap closer to the solution. If one of them clearly stands out from
   its row, column or neighbors, a sentence says how. You can also choose
   any other swap. The hint clears when the board changes.
 - **Undo** reverses one swap at a time, back to the opening, until you win. **Redo** makes it
@@ -194,8 +194,8 @@ panel and win animations.
   **Restart** restores this puzzle’s starting layout.
 - **Shuffle Tiles** starts a new shuffle of the same gradient.
 
-During play, Restart asks for confirmation after more than two moves, and Shuffle Tiles
-after any move. Cancel keeps your progress and selection.
+During play, Restart asks for confirmation after more than two swaps, and Shuffle Tiles
+after any swap. Cancel keeps your progress and selection.
 
 ### Classic scoring
 
@@ -204,7 +204,7 @@ Match it without help to earn 1000 points on any size.
 
 Divide 1000 times that number by all swaps made (including undone swaps)
 plus two per hint. Round to the nearest point. For example, an opening
-that needs at least 8 swaps, solved in 9 moves with 1 Undo and 1 Hint, earns
+that needs at least 8 swaps, solved in 9 swaps with 1 Undo and 1 Hint, earns
 667 points (8000 divided by 12). Restart and Shuffle clear all counts.
 
 ## Local development
@@ -258,10 +258,10 @@ npm run test:e2e
 
 Playwright starts a preview of the existing production build on port 4173.
 Rebuild after source changes and stop any other preview first. The suite
-checks start, corner colors, swapping, move count and reset in Chromium,
+checks start, corner colors, swapping, swap count and reset in Chromium,
 Firefox, WebKit and emulated iPhone 13 and Pixel 7 browsers. Both phone
 profiles tap a locked corner, select and cancel every movable position,
-and check that scrolling across the board leaves the move count unchanged.
+and check that scrolling across the board leaves the swap count unchanged.
 The suite solves a puzzle by keyboard on desktop and by touch on the
 emulated phones. It checks the final count and return to preview.
 Layout checks cover 320 to 1280 CSS pixels, enlarged text and changes

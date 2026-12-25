@@ -33,7 +33,7 @@ export function Result({ play, about }: { play: Play; about: ReactNode }) {
       </>
     );
   const points = score ?? 0;
-  const counted = moves === 1 ? '1 move' : moves + ' moves';
+  const counted = moves === 1 ? '1 swap' : moves + ' swaps';
   return (
     <>
       {points === 1000 && <b>Perfect</b>}
@@ -191,7 +191,7 @@ export default function Victory({ play, fingerprint }: { play: Play; fingerprint
         <details>
           <summary>Score breakdown</summary>
           <p>
-            {moves} moves + {hints * 2} hint cost + {undos} undone = {moves + hints * 2 + undos}{' '}
+            {moves} swaps + {hints * 2} hint cost + {undos} undone = {moves + hints * 2 + undos}{' '}
             counted swaps.
           </p>
           <p>Fewer counted swaps bring more points, up to 1000.</p>

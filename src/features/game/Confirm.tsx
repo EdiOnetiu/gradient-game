@@ -18,7 +18,7 @@ export default function Confirm({ play }: { play: Play }) {
       : action === 'leave'
         ? 'Another tab saved a different game. Replace it with this one?'
         : action === 'remove'
-          ? 'Remove this shared puzzle and lose your moves?'
+          ? 'Remove this shared puzzle and lose your swaps?'
           : phase === 'preview' && mode === 'Daily' && savedToday
             ? 'Restart today’s Daily and replace your saved progress?'
             : `Replace your saved ${mode === 'Shared' ? 'shared puzzle' : mode + ' game'}?`;
@@ -40,7 +40,7 @@ export default function Confirm({ play }: { play: Play }) {
     >
       <p id="question">
         {losesMoves && action in warning
-          ? `You’ll lose ${moves} ${moves === 1 ? 'move' : 'moves'}. ${warning[action as keyof typeof warning]}${replaces ? ' This also replaces a game saved in another tab.' : ''}`
+          ? `You’ll lose ${moves} ${moves === 1 ? 'swap' : 'swaps'}. ${warning[action as keyof typeof warning]}${replaces ? ' This also replaces a game saved in another tab.' : ''}`
           : replaceQuestion}
       </p>
       <div className={styles.controls}>

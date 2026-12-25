@@ -111,7 +111,7 @@ export function Opened({
   const dated = day ? { ...puzzle, day } : puzzle;
   const fact = dailyOf(piece)?.fact;
   const count = (many: number, word: string) => many + ' ' + word + (many === 1 ? '' : 's');
-  const counted = count(history.length, 'move') + ' · ' + count(hints, 'hint');
+  const counted = count(history.length, 'swap') + ' · ' + count(hints, 'hint');
   return (
     <Sheet
       title={name}
@@ -309,8 +309,8 @@ function Filter({
       </div>
       <p role="status">
         {shown.length === pieces.length
-          ? pieces.length + ' pieces'
-          : `${shown.length} of ${pieces.length} pieces`}
+          ? pieces.length + ' gradients'
+          : `${shown.length} of ${pieces.length} gradients`}
       </p>
     </div>
   );

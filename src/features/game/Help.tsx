@@ -110,7 +110,7 @@ export default function Help({ dialog }: { dialog: RefObject<HTMLDialogElement |
           {link('#classic', 'See all levels')}
         </Fold>
         <Fold name="help" icon="shuffle" title="Zen">
-          <p>Play at your own pace without a score or move counter. Any brings a surprise size.</p>
+          <p>Play at your own pace without a score or swap counter. Any brings a surprise size.</p>
         </Fold>
         <Fold name="help" icon="hint" title="Hints, undo and restart">
           <p>
@@ -137,10 +137,10 @@ export default function Help({ dialog }: { dialog: RefObject<HTMLDialogElement |
       <Group title="After a gradient">
         <Fold name="help" icon="star" title="Score">
           <p>
-            Fewer swaps bring more points, up to 1000. Each hint costs two extra swaps. Undone moves
+            Fewer swaps bring more points, up to 1000. Each hint costs two extra swaps. Undone swaps
             still count.
           </p>
-          {picture(<Points points={850} about="10 moves" />)}
+          {picture(<Points points={850} about="10 swaps" />)}
         </Fold>
         <Fold name="help" icon="turn" title="Fingerprint">
           <p>
