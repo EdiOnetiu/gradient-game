@@ -1,3 +1,5 @@
+import { openingOf, type Puzzle } from './puzzleId';
+
 type Swaps = readonly (readonly [number, number])[];
 
 // Each swap as an arc between the middles of two tiles. Later ones bend more.
@@ -26,4 +28,15 @@ export function factsOf(history: Swaps, width: number) {
     longest: Math.max(0, ...lengths),
     busiest: Math.max(0, ...touched.values()),
   };
+}
+
+// Swaps that bring both of their tiles home. The last one of a solved game always does.
+export function doubleFixes(puzzle: Puzzle, history: Swaps) {
+  const board = [...openingOf(puzzle)];
+  let count = 0;
+  for (const [a, b] of history) {
+    [board[a], board[b]] = [board[b]!, board[a]!];
+    if (board[a] === a && board[b] === b) count++;
+  }
+  return count;
 }

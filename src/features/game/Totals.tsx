@@ -1,34 +1,16 @@
-import { useMemo, type CSSProperties, type ReactNode } from 'react';
+import { useMemo, type CSSProperties } from 'react';
+import About from './About';
 import { wheelOf } from './badgeRules';
 import styles from './Game.module.css';
 import Icon from './Icon';
 import type { records } from './progress';
 import { statsOf } from './stats';
 import { Mini } from './Thumb';
+import Tile from './Tile';
 
 const whole = new Intl.NumberFormat('en-GB', { maximumFractionDigits: 0 });
 const percent = new Intl.NumberFormat('en-GB', { style: 'percent' });
 const monthName = new Intl.DateTimeFormat('en-GB', { month: 'long' });
-
-// A small picture, a large number and what it counts.
-function Tile({
-  picture,
-  number,
-  children,
-}: {
-  picture: ReactNode;
-  number: ReactNode;
-  children: ReactNode;
-}) {
-  return (
-    <li>
-      <span className={styles.drawing} aria-hidden="true">
-        {picture}
-      </span>
-      <b>{number}</b> {children}
-    </li>
-  );
-}
 
 const Chain = ({ days }: { days: number }) => (
   <span className={styles.chain}>
@@ -218,6 +200,7 @@ export default function Stats({
         </Tile>
       </ul>
       <Wheel solves={solves} />
+      <About solves={solves} />
       <h3>Days in a row</h3>
       <ul className={styles.wall}>
         {current}
