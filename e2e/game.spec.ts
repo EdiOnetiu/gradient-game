@@ -1731,3 +1731,24 @@ test('no setting makes the open sheet slide in again', async ({ page }) => {
   await page.getByLabel('Theme').selectOption('dark');
   expect(await moved).toBe(1);
 });
+
+test('the title and X of a sheet stay in place while it scrolls', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.setViewportSize({ width: 390, height: 500 });
+  await page.goto('./');
+  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  const sheet = page.getByRole('dialog', { name: 'Settings' });
+  const close = page.getByRole('button', { name: 'Close Settings' });
+  const title = sheet.getByRole('heading', { name: 'Settings', exact: true });
+  const places = async () => [await title.boundingBox(), await close.boundingBox()];
+  const before = await places();
+  const scrolled = await sheet.evaluate((node) => {
+    node.scrollTop = node.scrollHeight;
+    return node.scrollTop;
+  });
+  expect(scrolled).toBeGreaterThan(100);
+  expect(await places()).toEqual(before);
+  // The content does not cover it.
+  await close.click();
+  await expect(sheet).toBeHidden();
+});
