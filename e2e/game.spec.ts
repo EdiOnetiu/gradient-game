@@ -1837,3 +1837,25 @@ test('the Daily follows the date of the player', async ({ browser, baseURL }) =>
     await context.close();
   }
 });
+
+test('the tiles of a new board arrive, and the first tap already counts', async ({ page }) => {
+  // The time stands still, so the arrival cannot end by itself.
+  await page.clock.install();
+  await page.goto('./');
+  await page.clock.pauseAt(Date.now() + 60_000);
+  const board = page.getByRole('grid');
+  await page.getByRole('button', { name: 'Start Classic' }).click();
+  await expect(board).toHaveAttribute('data-arriving', 'true');
+  const tile = board.getByRole('button').nth(1);
+  const { x, y } = (await tile.boundingBox())!;
+  // On the edge of a tile that has not grown yet.
+  await page.mouse.click(x + 3, y + 3);
+  await expect(tile).toHaveAttribute('aria-pressed', 'true');
+  await expect(board).not.toHaveAttribute('data-arriving');
+  await board.getByRole('button').nth(2).click();
+  await page.getByText('More', { exact: true }).click();
+  await page.getByRole('button', { name: 'Back to start' }).click();
+  await page.getByRole('button', { name: 'Continue Classic level 1' }).click();
+  await expect(board).toBeVisible();
+  await expect(board).not.toHaveAttribute('data-arriving');
+});

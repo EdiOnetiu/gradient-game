@@ -94,6 +94,8 @@ export default function Game({ offline }: { offline: string }) {
       firstMovable={firstMovable}
       onSelect={play.select}
       perfect={play.score === 1000}
+      arriving={play.arriving}
+      settle={play.settle}
     >
       {fingerprint && (
         <div className={styles.over}>
