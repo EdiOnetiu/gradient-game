@@ -12,7 +12,9 @@ Screen icon. Other sites on the same origin may also use browser caches.
 
 Keep one browser application. The production build writes a service worker
 whose version covers its code, HTML, manifest, icons and all emitted assets.
-The install step caches that complete set. Scope both the worker and cache
+The install step caches that complete set. It copies an asset from the cache of
+the version before when its name is the same, because the name contains a hash
+of the content. Everything else is loaded again. Scope both the worker and cache
 names to the game. Keep fonts on the same origin.
 
 Prefer online navigation so an updated site is visible on the next visit.
@@ -22,6 +24,9 @@ Match static files by their explicit build URLs. Never cache arbitrary
 requests or game state. Continue using local storage for saves and scores.
 
 ## Consequences
+
+An update loads only what changed. The large Daily list is a file of its own,
+so it is loaded again only when the list changes.
 
 The first visit requires a connection. After an update, the new worker waits
 for existing tabs to close before deleting older game caches. Existing tabs
