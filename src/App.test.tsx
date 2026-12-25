@@ -779,17 +779,16 @@ test('a win names new badges once, and a badge can be title and shelf', () => {
     unmount();
     history.replaceState(null, '', '/#me/badges');
     const wall = render(<App />);
-    expect(screen.getByText('2 of 28')).toBeVisible();
-    expect(screen.getAllByRole('button', { name: /^Secret, not earned/ })).toHaveLength(6);
+    expect(screen.getByText('2 badges earned')).toBeVisible();
+    // One box for all secrets, so their number stays one.
+    expect(screen.getAllByText('More to discover')).toHaveLength(1);
+    expect(screen.queryByText(/secret/i)).toBeNull();
+    fireEvent.click(find('Masterpiece, not earned, 0 of 22 finished'));
+    fireEvent.click(find('Close Masterpiece'));
     fireEvent.click(find(/^Collector, not earned/));
     expect(screen.getByText('9 more to step 1')).toBeVisible();
     expect(screen.queryByRole('button', { name: 'Use as title' })).toBeNull();
     fireEvent.click(find('Close Collector'));
-    fireEvent.click(screen.getAllByRole('button', { name: 'Secret, not earned' })[0]!);
-    expect(screen.getByRole('dialog', { name: 'Secret', hidden: true })).toHaveTextContent(
-      /^Secret\W*This one shows itself once you have found it\.$/,
-    );
-    fireEvent.click(find('Close Secret'));
     fireEvent.click(find(/^Big Picture, step 1 of 3/));
     fireEvent.click(find('Use as title'));
     fireEvent.click(find('Put on shelf'));

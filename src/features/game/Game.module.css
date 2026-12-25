@@ -1793,6 +1793,66 @@ body {
   background: linear-gradient(var(--ink) 0 0) no-repeat 0 / calc(100% * var(--far));
   forced-color-adjust: none;
 }
+/* Masterpiece hangs twice as wide as the others. */
+.badges[data-full='true'] li:first-child {
+  grid-area: span 2 / span 2;
+}
+.masterpiece {
+  display: grid;
+  grid-template: repeat(5, 1fr) / repeat(5, 1fr);
+  gap: 4%;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 5.6em;
+  aspect-ratio: 1;
+  padding: 6%;
+  border: 1px solid var(--muted);
+  border-radius: 12px;
+  background: var(--panel);
+  forced-color-adjust: none;
+}
+.badges[data-full='true'] .masterpiece {
+  max-width: 12em;
+}
+.masterpiece[data-earned='true'] {
+  border: 4px solid transparent;
+  background:
+    linear-gradient(var(--paper) 0 0) padding-box,
+    conic-gradient(from 45deg, #35236f, #da3466, #ffd572, #27c1c9, #35236f) border-box;
+}
+.masterpiece > span {
+  display: grid;
+  place-items: center;
+  border-radius: 18%;
+  background: color-mix(in srgb, var(--muted) 30%, var(--panel));
+}
+.masterpiece > :last-child {
+  grid-area: 3 / 2 / auto / span 3;
+  border-radius: 8px;
+  color: #171625;
+}
+.masterpiece > :last-child:not([style]) {
+  color: var(--muted);
+}
+.masterpiece svg {
+  width: 28%;
+  min-width: 0;
+  height: auto;
+}
+.portrait .masterpiece {
+  flex: 0 0 min(50%, 160px);
+  max-width: none;
+}
+.discover {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 0;
+  color: var(--muted);
+  line-height: 1.2;
+  text-align: center;
+}
 .steps {
   display: flex;
   gap: 4px;

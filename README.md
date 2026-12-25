@@ -135,8 +135,9 @@ empties both, so save your progress to a file to keep a copy.
 days show their gradient. An older day does not extend the streak, except for one repair a week.
 **Me** shows the last seven days of the streak. After 7, 30 and 100 days in a row a special
 gradient opens. It stays, even when the streak ends. **Color facts** keeps what you learned from every solved Daily. When a month is over, all its gradients hang together on one poster you can save. Below follow your **Stats**. After five solves they also say something **about you**: your player type, your double fixes, where you often start, your color mood, your year in tiles, and more as you play. Zen counts
-toward solved gradients and tiles, never toward scores. **Badges** come with playing, 28 in
-all, most of them in three steps. The wall shows how far you are with each. Select one to see its rule, your progress, when you reached each step and, for a set such as hues or chapters, what is still missing. You can use it as the title below your
+toward solved gradients and tiles, never toward scores. **Badges** come with playing,
+most of them in three steps, and some stay hidden until you find them. **Masterpiece** fills
+tile by tile and is done when every badge is. The wall shows how far you are with each. Select one to see its rule, your progress, when you reached each step and, for a set such as hues or chapters, what is still missing. You can use it as the title below your
 name or put it on your shelf. At the end, **Birthday gradient** asks once for your
 birthday and keeps its gradient there. Your own birthday always counts as perfect, and only its first solve counts toward badges.
 The day and month stay on your device and in your progress file. **Edit** changes them.
