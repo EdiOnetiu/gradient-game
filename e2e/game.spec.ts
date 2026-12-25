@@ -1261,8 +1261,14 @@ test('the own birthday is asked for once, stays on Me and is always perfect', as
   // A mistake is changed in the profile.
   await page.getByRole('button', { name: 'Edit profile' }).click();
   await page.getByRole('dialog').getByLabel('Day').selectOption('28');
+  await expect(page.getByRole('dialog').getByLabel('Day')).toHaveValue('28');
+  await page.getByRole('dialog').getByRole('button', { name: 'Remove birthday' }).click();
+  await expect(page.getByRole('button', { name: 'Close Your profile' })).toBeFocused();
   await page.keyboard.press('Escape');
-  await expect(birthday.getByText('28 February')).toBeVisible();
+  await birthday.getByLabel('Month').selectOption('February');
+  await birthday.getByLabel('Day').selectOption('28');
+  await birthday.getByRole('button', { name: '28 February is my birthday' }).click();
+  await expect(birthday.getByText('28 February', { exact: true })).toBeVisible();
   await expect(birthday.getByRole('link', { name: 'Play your gradient' })).toBeVisible();
 });
 

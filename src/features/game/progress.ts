@@ -331,13 +331,14 @@ export function records(today: string) {
   const profile = savedProfile();
   const all = solves();
   const own = all.filter(({ mode, puzzle }) => isOwnBirthday(mode, puzzle.id, profile));
-  const firstOwn = Math.min(...own.map(({ at }) => at));
+  let firstOwn = own.length ? own.reduce((a, b) => (b.at < a.at ? b : a)) : null;
   for (const saved of all) {
     const solve = own.includes(saved) ? { ...saved, score: 1000 } : saved;
     const { mode, puzzle, day, at, late, score } = solve;
     if (!day || day <= today) {
       // Only the first one counts as perfect, so replays cannot collect badges.
-      known.push(at === firstOwn ? solve : saved);
+      known.push(saved === firstOwn ? solve : saved);
+      if (saved === firstOwn) firstOwn = null;
       since = Math.min(since, at);
       const hung = pieces.get(puzzle.id);
       const keep = hung && (value(hung) - value(solve) || hung.at - at) >= 0;

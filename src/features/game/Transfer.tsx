@@ -63,7 +63,7 @@ export default function Transfer({ refresh }: { refresh: () => void }) {
     const theirs = otherProfile(entries);
     if (!theirs) return add(entries);
     ask(document.activeElement as HTMLElement, {
-      text: `The file has ${theirs.name ? 'the profile “' + theirs.name + '”' : 'another picture'}. Which profile do you want to keep?`,
+      text: `The file has ${theirs.name ? 'the profile “' + theirs.name + '”' : 'another profile'}. Which name, picture and birthday do you want to keep?`,
       answers: [
         ['Keep mine', () => add(entries)],
         ['Use the one from the file', () => add(entries, true)],

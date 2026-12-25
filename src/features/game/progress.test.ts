@@ -543,6 +543,8 @@ test('only the own birthday is always perfect, and only its first solve counts',
   };
   vi.useFakeTimers();
   try {
+    // An import may hold two solves of the same moment.
+    clumsy(1, 29, 1000);
     clumsy(1, 29, 1000);
     clumsy(1, 29, 2000);
     clumsy(4, 5, 3000);

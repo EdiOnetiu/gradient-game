@@ -81,7 +81,13 @@ export default function Profile({ play, children }: { play: Play; children: Reac
               change={({ month, day }) => changeProfile({ birthday: birthdayDate(month, day) })}
             />
             <div className={styles.controls}>
-              <button onClick={() => changeProfile({ birthday: undefined })}>
+              <button
+                onClick={() => {
+                  changeProfile({ birthday: undefined });
+                  // This button goes away, the X stays.
+                  dialog.current?.querySelector('button')?.focus();
+                }}
+              >
                 Remove birthday
               </button>
             </div>
