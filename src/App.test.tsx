@@ -1738,3 +1738,28 @@ test('the first gradient does not come back when nothing can be stored', () => {
     full.mockRestore();
   }
 });
+
+test('a finished badge misses nothing, even when more of its set is left', () => {
+  const finish = (chapter: number) => {
+    for (const { puzzle } of chapters[chapter]!.levels) {
+      let game = beginAttempt('Classic', puzzle);
+      while (game.phase === 'playing') {
+        const [from, position] = hintFor(game.board)!;
+        game = gameReducer(game, { type: 'drag', from, position });
+      }
+      syncProgress(game, false, () => {});
+    }
+  };
+  location.hash = '#me/badges';
+  finish(0);
+  finish(1);
+  const view = render(<App />);
+  fireEvent.click(find(/^Storyteller, step 2 of 3/));
+  expect(screen.getByText('Still missing')).toBeVisible();
+  view.unmount();
+  finish(2);
+  render(<App />);
+  fireEvent.click(find(/^Storyteller, step 3 of 3/));
+  expect(screen.getByText('All done')).toBeVisible();
+  expect(screen.queryByText('Still missing')).toBeNull();
+});
