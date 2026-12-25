@@ -7,9 +7,17 @@ const home = new URL('index.html', scope).href;
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches
-      .open(name)
-      .then((cache) => cache.addAll(urls.map((url) => new Request(url, { cache: 'reload' })))),
+    (async () => {
+      const cache = await caches.open(name);
+      const missing = [];
+      for (const url of urls) {
+        // The name of an asset changes with its content, so the last version's copy will do.
+        const kept = url.startsWith(scope + 'assets/') && (await caches.match(url));
+        if (kept) await cache.put(url, kept);
+        else missing.push(new Request(url, { cache: 'reload' }));
+      }
+      await cache.addAll(missing);
+    })(),
   );
 });
 

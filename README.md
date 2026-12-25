@@ -228,12 +228,13 @@ checks and the production build. Use `npm run lint`, `npm test` or `npm run type
 for individual checks. After a successful build, use `npm run preview`
 to serve the generated site locally.
 
-### Engine coverage
+### Coverage
 
 Run `npm run test:coverage` to execute Vitest with V8 coverage. The report
-includes production TypeScript under `src/features/game/engine/`, even files
-that no test imports. Test files and fixtures are excluded. Aim for at least
-95% aggregate branch coverage. This check is separate from CI validation.
+includes all production code under `src/`, even files that no test imports.
+Test files and fixtures are excluded. Aim for at least 95% branch coverage in
+`src/features/game/engine/`. The browser tests are not counted, and this check
+is separate from CI validation.
 
 ### Browser tests
 
