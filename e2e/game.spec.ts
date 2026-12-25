@@ -219,7 +219,7 @@ test('one board tab stop, positional keyboard play and reset focus', async ({ pa
   const key = (value: string) => page.keyboard.press(value);
   // Whether Tab reaches a link depends on the system in WebKit, so begin on it.
   await page.getByRole('link', { name: 'Me' }).focus();
-  for (const name of ['Settings', 'Help']) {
+  for (const name of ['Help', 'Settings']) {
     await key('Tab');
     await expect(page.getByRole('button', { name })).toBeFocused();
   }
@@ -1278,6 +1278,33 @@ test('a win turns between its gradient and its fingerprint', async ({ page }) =>
   await page.getByRole('radio', { name: 'Fingerprints' }).check();
   await expect(picture.first()).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
+
+test('the title leads to the start screen from everywhere and keeps the game', async ({ page }) => {
+  await page.goto('./');
+  const title = page.getByRole('link', { name: 'Gradient Game' });
+  await expect(title).toHaveCount(0);
+  await page.getByRole('button', { name: 'Start Classic' }).click();
+  await page.getByText('Hint', { exact: true }).click();
+  const pair = page.getByRole('button', { name: /hinted/ });
+  await pair.first().click();
+  await pair.last().click();
+  await title.click();
+  const resume = page.getByRole('button', { name: /^Continue Classic/ });
+  await expect(resume).toBeFocused();
+  await resume.click();
+  await expect(page.getByText('Total moves: 1')).toBeVisible();
+  // Also from Me, with the game still open behind it.
+  await page.getByRole('link', { name: 'Me', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Me', exact: true })).toBeFocused();
+  await title.click();
+  await expect(resume).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Gradient Game' })).toBeFocused();
+  // And from a shared puzzle that is not started.
+  await page.goto('./?puzzle=v3-5x5-35236fda346627c1c9ffd572-c-42');
+  await title.click();
+  await expect(resume).toBeVisible();
+  await expect(page).toHaveURL(/\/$/);
 });
 
 test('a title that is not earned is locked', async ({ page }) => {

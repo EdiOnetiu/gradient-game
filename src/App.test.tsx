@@ -361,7 +361,7 @@ test('the Me screen keeps the game and moves the focus, with Back and the title'
   solve(tiles(), target);
   await user.click(screen.getByRole('link', { name: 'Me' }));
   await screen.findByRole('heading', { name: 'Me' });
-  await user.click(screen.getByRole('link', { name: 'Gradient Game' }));
+  act(() => history.back());
   expect(await screen.findByText(/^Restored in/)).toBeInTheDocument();
   expect(screen.getByRole('heading', { name: 'Gradient Game' })).toHaveFocus();
   expect(solves()).toHaveLength(1);

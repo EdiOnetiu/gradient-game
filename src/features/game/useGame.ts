@@ -152,9 +152,9 @@ export function useGame() {
 
   const firstMovable = useRef<HTMLButtonElement>(null);
   const [message, setMessage] = useState('');
-  const trigger = useRef<HTMLButtonElement | null>(null);
+  const trigger = useRef<HTMLElement | null>(null);
   const cancelButton = useRef<HTMLButtonElement>(null);
-  const focusAfter = useRef<HTMLButtonElement | Mode | 'board' | null>(null);
+  const focusAfter = useRef<HTMLElement | Mode | 'board' | null>(null);
 
   useLayoutEffect(() => {
     if (pending) {
@@ -169,12 +169,7 @@ export function useGame() {
     focusAfter.current = null;
   });
 
-  function request(
-    action: DiscardAction,
-    button: HTMLButtonElement,
-    target = mode,
-    level?: Puzzle,
-  ) {
+  function request(action: DiscardAction, button: HTMLElement, target = mode, level?: Puzzle) {
     const played = phase === 'playing' && moves > 0 && target === mode;
     // Leaving keeps the moves on the board, and one or two are quickly made again.
     const loses = played && action !== 'leave' && !(action === 'restart' && moves <= 2);
@@ -333,6 +328,13 @@ export function useGame() {
     focusAfter.current = mode;
   }
 
+  // From any screen to the start screen. A game under way is kept.
+  function goHome(link: HTMLElement) {
+    showGame();
+    if (challenge) backToStart();
+    else if (!setup) request('leave', link);
+  }
+
   function resume(target: Mode) {
     const attempt = loadAttempts()[target] ?? saved[target];
     if (!attempt) return;
@@ -422,6 +424,7 @@ export function useGame() {
     perform,
     select,
     backToStart,
+    goHome,
     resume,
     playLevel,
     freeSize,
