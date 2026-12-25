@@ -86,9 +86,8 @@ test('days, months, the largest board and the color solved most', () => {
     solve('5x5', { at: at(4, 30), score: 700 }),
     solve('4x4', { at: at(3, 30) }),
   ];
-  const { months, days, largest, families, latest, recent } = statsOf(solves, now);
+  const { months, largest, families, latest, recent } = statsOf(solves, now);
   expect(months).toEqual([2, 1]);
-  expect(days).toBe(3);
   expect(largest.size).toBe('7×7');
   expect(families[0]!.count).toBe(4);
   expect(latest).toHaveLength(4);

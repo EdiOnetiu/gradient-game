@@ -11,7 +11,7 @@ import Install from './Install';
 import { Mini } from './Thumb';
 import Own from './Own';
 import { cardButton, label, type Play } from './useGame';
-import { Ended, Offer } from './Streak';
+import { daysPlayed, Offer, streakText } from './Streak';
 import Week, { Repair } from './Week';
 
 type Mode = Play['mode'];
@@ -279,9 +279,17 @@ export default function Start({ play, children }: { play: Play; children: ReactN
           <p className={styles.description}>On Sundays you see only the corners until you start.</p>
         )}
         {!solvedToday && <Repair summary={summary} />}
-        <Ended summary={summary} />
         <Offer summary={summary} started={saved.Shared?.puzzle.id} />
-        {completedDaily ? controls : <div className={styles.days}>{days}</div>}
+        {completedDaily ? (
+          controls
+        ) : (
+          <div className={styles.days}>
+            {summary.played > 0 && (
+              <p>{[daysPlayed(summary), streakText(summary)].filter(Boolean).join(' · ')}</p>
+            )}
+            {days}
+          </div>
+        )}
       </section>
 
       <Row play={play} mode="Classic" />

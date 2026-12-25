@@ -1,8 +1,6 @@
-import { useEffect, useState } from 'react';
 import { Snapshot } from './Artwork';
 import { openingOf, solutionOf } from './engine/puzzleId';
 import styles from './Game.module.css';
-import { saveSeen, savedSeen } from './storage';
 import { type records } from './progress';
 import { Framed } from './Thumb';
 
@@ -10,17 +8,11 @@ type Summary = ReturnType<typeof records>;
 
 const date = new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', day: 'numeric', month: 'long' });
 
-function LongestOnce({ end, longest }: { end: string; longest: number }) {
-  const [show] = useState(() => savedSeen().ended !== end);
-  useEffect(() => void saveSeen({ ended: end }), [end]);
-  return show && <p>Your longest streak so far: {longest} days</p>;
-}
-
-// After a streak has ended for good, the record shows once, also while a new one grows.
-export function Ended({ summary: { repair, ended, longest } }: { summary: Summary }) {
-  if (repair || !ended) return null;
-  return <LongestOnce key={ended} end={ended} longest={longest} />;
-}
+// The same words everywhere. Days only ever grow, so they come first.
+export const daysPlayed = ({ played }: Pick<Summary, 'played'>) =>
+  `${played} ${played === 1 ? 'day' : 'days'} played`;
+export const streakText = ({ streak }: Pick<Summary, 'streak'>) =>
+  streak ? streak + '-day streak' : null;
 
 // Offers a special gradient until it is started. Me keeps it.
 export function Offer({ summary, started }: { summary: Summary; started: string | undefined }) {
@@ -32,20 +24,27 @@ export function Offer({ summary, started }: { summary: Summary; started: string 
   return (
     <p className={styles.repair}>
       <a href={'?puzzle=' + next.puzzle.id}>
-        Play “{next.name}”, your gradient for {next.days} days in a row
+        Play “{next.name}”, your gradient for a {next.days}-day streak
       </a>
     </p>
   );
 }
 
-// The number, its latest days and the special gradients.
+// The days played, the streak with its latest days and the special gradients.
 export default function Streak({ summary }: { summary: Summary }) {
   const { streak, longest, run, solved, reached, gallery } = summary;
-  if (!streak && !reached.length) return null;
+  if (!summary.played && !reached.length) return null;
   const chain = streak ? run.slice(-7) : [];
   return (
-    <section aria-label="Streak" className={styles.streak}>
-      <p>{streak ? `${streak}-day streak` : `Longest streak: ${longest} days`}</p>
+    <section aria-label="Your days" className={styles.streak}>
+      {summary.played > 0 && <p className={styles.played}>{daysPlayed(summary)}</p>}
+      {(streak > 0 || longest > 1) && (
+        <p>
+          {[streakText(summary), longest > streak && `longest ${streak ? '' : 'streak '}${longest}`]
+            .filter(Boolean)
+            .join(' · ')}
+        </p>
+      )}
       {chain.length > 0 && (
         <ol className={styles.week}>
           {chain.map(({ day, repaired }) => {

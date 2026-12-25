@@ -1043,7 +1043,7 @@ body {
   font-size: 0.6875rem;
 }
 .repair {
-  margin: 4px 0;
+  margin: 0;
 }
 .repair a {
   display: inline-block;
@@ -1056,7 +1056,6 @@ body {
 }
 .finish .streak > :first-child {
   color: var(--ink);
-  font-size: 1rem;
 }
 .finish .streak + p {
   margin-top: 8px;
@@ -1331,6 +1330,15 @@ body {
 .streak > :not(:first-child) {
   margin-top: 12px;
 }
+.streak .played {
+  font:
+    600 1.75rem / 1.2 'Space Grotesk',
+    sans-serif;
+}
+.streak .played + p {
+  margin-top: 4px;
+  color: var(--muted);
+}
 .streak .week {
   display: flex;
   justify-content: center;
@@ -1362,6 +1370,11 @@ body {
 }
 .days > * {
   margin: 0;
+}
+.days p {
+  color: var(--muted);
+  font-size: 0.8125rem;
+  font-weight: 600;
 }
 .controls .older {
   margin: 0;

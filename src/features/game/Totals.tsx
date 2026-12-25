@@ -81,7 +81,7 @@ export default function Stats({
   summary: ReturnType<typeof records>;
   full: boolean;
 }) {
-  const { solves, streak, longest } = summary;
+  const { solves, streak, longest, played } = summary;
   // One clock for the counts and the names of the months.
   const [stats, at] = useMemo(() => {
     const now = new Date();
@@ -117,9 +117,9 @@ export default function Stats({
       {solved === 1 ? 'gradient' : 'gradients'} solved
     </Tile>
   );
-  const current = (
-    <Tile picture={<Chain days={streak} />} number={streak}>
-      {streak === 1 ? 'day' : 'days'} in a row now
+  const days = (
+    <Tile picture={<Icon name="calendar" />} number={whole.format(played)}>
+      {played === 1 ? 'day' : 'days'} played
     </Tile>
   );
   const flawless = (
@@ -158,8 +158,8 @@ export default function Stats({
           </a>
         </div>
         <ul className={styles.wall}>
+          {days}
           {gradients}
-          {current}
           {scored > 0 && flawless}
           {eyes}
         </ul>
@@ -169,7 +169,8 @@ export default function Stats({
   return (
     <section aria-label="Stats" className={styles.stats}>
       <h3>What you have done</h3>
-      <ul className={styles.wall}>
+      <ul className={`${styles.wall} ${styles.about}`}>
+        {days}
         {gradients}
         <Tile picture={<Icon name="home" />} number={whole.format(tiles)}>
           {tiles === 1 ? 'tile' : 'tiles'} brought home
@@ -195,19 +196,19 @@ export default function Stats({
         >
           most solved color
         </Tile>
-        <Tile picture={<Icon name="calendar" />} number={whole.format(stats.days)}>
-          {stats.days === 1 ? 'day' : 'days'} played
-        </Tile>
+        {longest > 0 && (
+          <Tile
+            picture={<Chain days={streak || longest} />}
+            number={streak ? streak + '-day' : longest}
+          >
+            {streak
+              ? 'streak' + (longest > streak ? ', your longest is ' + longest : '')
+              : (longest === 1 ? 'day' : 'days') + ', your longest streak'}
+          </Tile>
+        )}
       </ul>
       <Wheel solves={solves} />
       <About solves={solves} />
-      <h3>Days in a row</h3>
-      <ul className={styles.wall}>
-        {current}
-        <Tile picture={<Chain days={longest} />} number={longest}>
-          {longest === 1 ? 'day' : 'days'}, your longest
-        </Tile>
-      </ul>
       {average !== null && (
         <>
           <h3>Your scores</h3>

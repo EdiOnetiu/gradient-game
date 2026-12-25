@@ -36,7 +36,7 @@ test('gradients open at exactly 7, 30 and 100 days and survive an import', () =>
 
     // What a file has reached also joins what this device has already seen.
     localStorage.clear();
-    localStorage.setItem('gradient-game.seen.v1', '{"ended":"2026-12-20"}');
+    localStorage.setItem('gradient-game.seen.v1', '{"badges":{"regular":1}}');
     addProgress({ 'gradient-game.seen.v1': { gradients: [30] } }, false);
     expect(reached()).toEqual([30]);
   } finally {
