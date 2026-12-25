@@ -1,10 +1,17 @@
-import { useEffect, useRef } from 'react';
-import type { Puzzle } from './engine/puzzleId';
+import { useEffect, useRef, type ReactNode } from 'react';
 import styles from './Game.module.css';
-import { Thumb } from './Thumb';
 
 // Nothing but the colors, over the whole screen. A tap or any key closes it.
-export default function Full({ puzzle, close }: { puzzle: Puzzle; close: () => void }) {
+// Only an action has its own tap and keys.
+export default function Full({
+  children,
+  action,
+  close,
+}: {
+  children: ReactNode;
+  action?: ReactNode;
+  close: () => void;
+}) {
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const node = dialog.current!;
@@ -47,8 +54,16 @@ export default function Full({ puzzle, close }: { puzzle: Puzzle; close: () => v
       }}
     >
       <button aria-label="Close full screen" onClick={() => dialog.current?.close()}>
-        <Thumb puzzle={puzzle} />
+        {children}
       </button>
+      {action && (
+        <div
+          className={styles.action}
+          onKeyDown={(event) => event.key !== 'Escape' && event.stopPropagation()}
+        >
+          {action}
+        </div>
+      )}
     </dialog>
   );
 }

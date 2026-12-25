@@ -7,6 +7,7 @@ import Gallery, { Opened } from './Gallery';
 import Stats from './Totals';
 import styles from './Game.module.css';
 import Icon from './Icon';
+import Mosaic from './Mosaic';
 import Profile from './Profile';
 import Recap from './Recap';
 import type { Play } from './useGame';
@@ -91,6 +92,7 @@ export default function Me({
           {title}
         </Profile>
       )}
+      {!part && <Mosaic play={play} />}
       {(!part || part === 'gallery') && (
         <Gallery name="Gallery" pieces={gallery} names={names} full={!!part} />
       )}

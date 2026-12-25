@@ -15,7 +15,7 @@ import { PosterButton } from './Poster';
 import { cornersOf } from './storage';
 import { type Piece } from './progress';
 import type { Puzzle } from './engine/puzzleId';
-import { Framed, Lines } from './Thumb';
+import { Framed, Lines, Thumb } from './Thumb';
 import Select from './Select';
 import { Sheet } from './Sheet';
 import Share from './Share';
@@ -203,7 +203,11 @@ export function Opened({
           close={() => setMixing(false)}
         />
       )}
-      {wide && <Full puzzle={puzzle} close={() => setWide(false)} />}
+      {wide && (
+        <Full close={() => setWide(false)}>
+          <Thumb puzzle={puzzle} />
+        </Full>
+      )}
     </Sheet>
   );
 }
