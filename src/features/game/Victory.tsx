@@ -1,37 +1,45 @@
 import { useRef, type ReactNode } from 'react';
 import { Earned } from './Badges';
 import { nameOfPuzzle } from './Gallery';
-import { chapterOf, chapters, isFinished, levelAfter, levelOf } from './levels';
+import { factsOf } from './engine/fingerprint';
+import { chapterOf, chapters, isFinished, levelAfter, levelOf, openLevel } from './levels';
+import type { Artwork } from './progress';
 import Poster from './Poster';
 import Favorite from './Favorite';
 import styles from './Game.module.css';
 import Icon from './Icon';
 import Share from './Share';
 import type { Play } from './useGame';
-import Week from './Week';
-
-function Meter({ label, score }: { label: string; score: number }) {
-  return (
-    <span className={styles.meter}>
-      <span className={styles.spoken}>
-        {label}: {score} of 1000.
-      </span>
-      <span aria-hidden="true">{label}</span>
-      <span className={styles.score} aria-hidden="true">
-        <span style={{ width: score / 10 + '%' }} />
-      </span>
-      <span aria-hidden="true">
-        <b>{score}</b> / 1000
-      </span>
-    </span>
-  );
-}
+import { Run } from './Week';
 
 export const posterOf = ({ name, levels }: (typeof chapters)[number]) => ({
   title: name,
   line: `All ${levels.length} gradients restored`,
   puzzles: levels.map(({ puzzle }) => puzzle),
 });
+
+// Three things a fingerprint tells.
+export function Print({ item: { puzzle, history } }: { item: Artwork }) {
+  const { swaps, longest, busiest } = factsOf(history, puzzle.width);
+  return (
+    <section aria-label="Your fingerprint" className={styles.facets}>
+      <h3>Your fingerprint</h3>
+      <ul>
+        {(
+          [
+            [swaps, swaps === 1 ? 'swap' : 'swaps'],
+            [longest, (longest === 1 ? 'tile' : 'tiles') + ', your longest'],
+            [busiest, (busiest === 1 ? 'swap' : 'swaps') + ', busiest tile'],
+          ] as const
+        ).map(([count, word], i) => (
+          <li key={i}>
+            <b>{count}</b> {word}
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
 
 // Spoken and shown in the live status line.
 export function Result({ play, about }: { play: Play; about: ReactNode }) {
@@ -46,17 +54,25 @@ export function Result({ play, about }: { play: Play; about: ReactNode }) {
         <span>{about}</span>
       </>
     );
+  const points = score ?? 0;
+  const counted = moves === 1 ? '1 move' : moves + ' moves';
   return (
     <>
+      {points === 1000 && <b>Perfect</b>}
       {title}
       <span>{about}</span>
-      <span>
-        Restored in {moves} {moves === 1 ? 'move' : 'moves'}
+      {play.fact && <span className={styles.story}>{play.fact}</span>}
+      <span className={styles.spoken}>Score: {points} of 1000.</span>{' '}
+      <span className={styles.spoken}>Restored in {counted}.</span>
+      <span className={styles.points} aria-hidden="true">
+        {points}
       </span>
-      <Meter label="Score" score={score ?? 0} />
-      {/* A replay stands beside the best of before. */}
-      {best !== undefined && <Meter label="Best before" score={best} />}
-      {score === 1000 && <small>Perfect gradient!</small>}
+      <span aria-hidden="true">of 1000 · {counted}</span>
+      <span className={styles.score} aria-hidden="true">
+        <span style={{ width: points / 10 + '%' }} />
+      </span>
+      {/* A replay names the best of before. */}
+      {best !== undefined && <span>Best before: {best}</span>}
       {(daily || best !== undefined) && score !== null && score > (best ?? 0) && !saveFailed && (
         <small>{daily ? 'Daily best' : 'Personal best'}</small>
       )}
@@ -64,19 +80,21 @@ export function Result({ play, about }: { play: Play; about: ReactNode }) {
   );
 }
 
-export default function Victory({ play }: { play: Play }) {
-  const { game, daily, dailyDay, zen, after, fact, moves, score, perform, request } = play;
+export default function Victory({ play, fingerprint }: { play: Play; fingerprint: boolean }) {
+  const { game, daily, dailyDay, zen, after, moves, score, perform, request } = play;
   const { puzzle, hints, undos } = game;
   const classic = play.mode === 'Classic';
   const earned = useRef<HTMLParagraphElement>(null);
   const level = classic ? levelOf(puzzle.id) : undefined;
   const next = classic ? levelAfter(puzzle.id, after.best) : undefined;
+  // After a Daily the way leads on to Classic: an unfinished level, or else the next one.
+  const waiting = play.saved.Classic && levelOf(play.saved.Classic.puzzle.id);
+  const onward = daily ? (waiting ?? openLevel(after.best)) : undefined;
   const chapter = level && chapterOf(level);
   // The last level of a chapter closes it.
   const closes = chapter?.levels.at(-1) === level && !!chapter && isFinished(chapter, after.best);
   return (
     <section aria-label="Completed puzzle" className={styles.finish}>
-      {fact && <p>{fact}</p>}
       {chapter && closes && (
         <>
           <p>
@@ -125,6 +143,22 @@ export default function Victory({ play }: { play: Play }) {
           <a className={styles.start} href="#classic">
             See all levels
           </a>
+        ) : onward ? (
+          <button
+            className={styles.start}
+            onClick={(e) => play.playLevel(onward.puzzle, e.currentTarget)}
+          >
+            <Icon name="play" />
+            Classic · Level {onward.number}
+          </button>
+        ) : daily ? (
+          <button
+            className={styles.start}
+            onClick={(e) => request('start', e.currentTarget, 'Zen')}
+          >
+            <Icon name="play" />
+            New Zen gradient
+          </button>
         ) : (
           <button className={styles.start} onClick={(e) => request('restart', e.currentTarget)}>
             <Icon name="play" />
@@ -132,8 +166,13 @@ export default function Victory({ play }: { play: Play }) {
           </button>
         )}
       </div>
-      <Share game={game} score={score} favorite={<Favorite play={play} id={puzzle.id} short />}>
-        {(zen || classic) && (
+      <Share
+        game={game}
+        score={score}
+        fingerprint={fingerprint}
+        favorite={<Favorite play={play} id={puzzle.id} short />}
+      >
+        {play.mode !== 'Shared' && (
           <button aria-label="Play again" onClick={(e) => request('restart', e.currentTarget)}>
             <Icon name="restart" />
             Again
@@ -151,13 +190,13 @@ export default function Victory({ play }: { play: Play }) {
         </button>
       </Share>
       {chapter && closes && <Poster {...posterOf(chapter)} />}
-      <Earned badges={play.earned} />
       {daily && after.solved.has(dailyDay) && (
         <>
-          <Week summary={after} />
-          <p>A new gradient arrives at midnight UTC.</p>
+          <Run summary={after} />
+          <p>The next one arrives at midnight UTC</p>
         </>
       )}
+      <Earned badges={play.earned} />
       {!zen && (
         <details>
           <summary>Score breakdown</summary>

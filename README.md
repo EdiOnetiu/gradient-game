@@ -113,16 +113,18 @@ and then offers text to copy manually. **Download PNG** saves the solved
 gradient without controls or scores. Its longer side is 2400 pixels. On supported devices,
 **Share artwork** sends the same PNG through the system share sheet.
 
-Choose **Original** for the plain gradient or **Fingerprint** to draw an arc
-from the first tile of each swap to the second. Undo removes that swap from
-the drawing.
+After a win, switch the picture between **Gradient** and **Fingerprint**. The fingerprint draws an
+arc from the first tile of each swap to the second, and tells how many swaps you made, your
+longest one and the busiest tile. Undo removes a swap from the drawing. Share and Save use the
+picture you chose. A perfect score hangs in a frame made of its four corner colors.
 
 The round picture at the top opens **Me** with your name, your streak and your **Gallery**.
 Name and picture are optional and stay on your device. **Edit** changes the name, and
 **Use as my picture** in an open gradient changes the picture. Every gradient you restore
 hangs there once, newest first. A better replay takes its place. **See all** opens
 the full gallery, where you can choose a mode, a color and a month. A gradient without a name
-goes by its colors until you give it one. Open a gradient to see
+goes by its colors until you give it one. The switch above the gallery shows
+all fingerprints at once. Open a gradient to see
 its date, moves, hints and score, to turn it between gradient and fingerprint,
 and to share or download it. Zen pieces show no numbers. **Add to favorites**, there
 or after a win, also hangs it under **Favorites**. Clearing site data

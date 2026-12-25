@@ -3,8 +3,10 @@ import {
   useLayoutEffect,
   useRef,
   useState,
+  type CSSProperties,
   type KeyboardEvent,
   type PointerEvent,
+  type ReactNode,
   type Ref,
 } from 'react';
 import type { initialState } from './engine/game';
@@ -23,6 +25,10 @@ interface BoardProps {
   phase: typeof initialState.phase;
   onSelect: (position: number, from?: number) => void;
   firstMovable: Ref<HTMLButtonElement>;
+  // A perfect one hangs in a frame that runs through the colors of its corners.
+  perfect?: boolean;
+  // What lies on top.
+  children?: ReactNode;
 }
 
 // A locked tile answers a tap. The style sheet leaves it still where motion is reduced.
@@ -65,8 +71,14 @@ export default function Board({
   phase,
   onSelect,
   firstMovable,
+  perfect = false,
+  children,
 }: BoardProps) {
   const { width, height, colors } = puzzle;
+  // From the top right around to the top left.
+  const corners = [width - 1, colors.length - 1, colors.length - width, 0, width - 1].map(
+    (i) => 'rgb(' + colors[i]!.join(',') + ')',
+  );
   const start = board.findIndex((_, position) => !isLocked(puzzle, position));
   const [active, setActive] = useState(0);
   const pointer = useRef<{ id: number; x: number; y: number; rect: DOMRect } | null>(null);
@@ -198,118 +210,129 @@ export default function Board({
   }
   return (
     <div
-      ref={grid}
-      role="grid"
-      data-solved={phase === 'won'}
-      data-wide={width > 6}
-      data-locks={puzzle.locks}
-      aria-label="Gradient puzzle"
-      className={styles.grid}
-      onKeyDown={navigate}
-      style={{
-        aspectRatio: `${width} / ${height}`,
-        width: `${Math.min(1, width / height) * 100}%`,
-      }}
+      className={styles.frame}
+      data-perfect={perfect}
+      style={
+        {
+          width: `${Math.min(1, width / height) * 100}%`,
+          '--corners': perfect ? corners.join(',') : undefined,
+        } as CSSProperties
+      }
     >
-      {Array.from({ length: height }, (_, row) => (
-        <div role="row" key={row}>
-          {board.slice(row * width, (row + 1) * width).map((id, col) => {
-            const position = row * width + col;
-            const locked = isLocked(puzzle, position);
-            const hidden = cornersOnly && !locked;
-            const color = colors[id]!;
-            const [red, green, blue] = color;
-            const dots = (id % width) + 1;
-            const bars = Math.floor(id / width) + 1;
-            const marks = patterns
-              ? `, ${dots} dot${dots === 1 ? '' : 's'}, ${bars} bar${bars === 1 ? '' : 's'}`
-              : '';
-            const look = hidden
-              ? ', color hidden'
-              : `${marks}, red ${red}, green ${green}, blue ${blue}`;
-            const face = !hidden && (
-              <>
-                {patterns && <Marks dots={dots} bars={bars} />}
-                {showNumbers && <span data-number="">{id + 1}</span>}
-              </>
-            );
-            const hinted = hint?.includes(position);
-            const disabled = phase !== 'playing' || locked;
-            return (
-              <div role="gridcell" key={col}>
-                <button
-                  ref={
-                    hint?.[0] === position ? suggested : position === start ? firstMovable : null
-                  }
-                  data-position={position}
-                  data-drag={
-                    drag?.from === position
-                      ? 'source'
-                      : drag?.to === position
-                        ? 'target'
-                        : undefined
-                  }
-                  data-hinted={hinted}
-                  tabIndex={active === position ? 0 : -1}
-                  aria-label={`${showNumbers ? `Home ${id + 1}, ` : ''}Row ${row + 1}, column ${col + 1}${look}${locked ? ', locked' : ''}${hinted ? ', hinted' : ''}`}
-                  aria-disabled={disabled}
-                  aria-pressed={selected === position}
-                  data-hidden={hidden || undefined}
-                  style={hidden ? undefined : { backgroundColor: 'rgb(' + color.join(', ') + ')' }}
-                  onFocus={() => setActive(position)}
-                  onPointerDown={(event) => {
-                    if (disabled || !event.isPrimary || event.button !== 0) return;
-                    skipClick.current = false;
-                    pointer.current = {
-                      id: event.pointerId,
-                      x: event.clientX,
-                      y: event.clientY,
-                      rect: event.currentTarget.getBoundingClientRect(),
-                    };
-                    event.currentTarget.setPointerCapture(event.pointerId);
-                  }}
-                  onPointerMove={(event) => track(event, position, false)}
-                  onPointerUp={(event) => track(event, position, true)}
-                  onLostPointerCapture={(event) => {
-                    if (pointer.current?.id === event.pointerId) cancelDrag();
-                  }}
-                  onClick={(event) => {
-                    if (event.detail && skipClick.current) return;
-                    if (!disabled) onSelect(position);
-                    else if (locked && phase === 'playing') shake(event.currentTarget);
-                  }}
-                >
-                  {drag?.from === position ? (
-                    <i aria-hidden="true" className={styles.lifted}>
-                      {face}
-                    </i>
-                  ) : (
-                    <span key={id} data-face="">
-                      {face}
-                    </span>
-                  )}
-                  {phase !== 'won' && locked && (
-                    <svg
-                      className={patterns ? undefined : styles.lock}
-                      data-color={lockColor(color)}
-                      aria-hidden="true"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    >
-                      <rect width="18" height="11" x="3" y="11" rx="2" />
-                      <path d="M7 11V7a5 5 0 0 1 10 0v4" />
-                    </svg>
-                  )}
-                </button>
-              </div>
-            );
-          })}
-        </div>
-      ))}
+      <div
+        ref={grid}
+        role="grid"
+        data-solved={phase === 'won'}
+        data-wide={width > 6}
+        data-locks={puzzle.locks}
+        aria-label="Gradient puzzle"
+        className={styles.grid}
+        onKeyDown={navigate}
+        style={{ aspectRatio: `${width} / ${height}` }}
+      >
+        {Array.from({ length: height }, (_, row) => (
+          <div role="row" key={row}>
+            {board.slice(row * width, (row + 1) * width).map((id, col) => {
+              const position = row * width + col;
+              const locked = isLocked(puzzle, position);
+              const hidden = cornersOnly && !locked;
+              const color = colors[id]!;
+              const [red, green, blue] = color;
+              const dots = (id % width) + 1;
+              const bars = Math.floor(id / width) + 1;
+              const marks = patterns
+                ? `, ${dots} dot${dots === 1 ? '' : 's'}, ${bars} bar${bars === 1 ? '' : 's'}`
+                : '';
+              const look = hidden
+                ? ', color hidden'
+                : `${marks}, red ${red}, green ${green}, blue ${blue}`;
+              const face = !hidden && (
+                <>
+                  {patterns && <Marks dots={dots} bars={bars} />}
+                  {showNumbers && <span data-number="">{id + 1}</span>}
+                </>
+              );
+              const hinted = hint?.includes(position);
+              const disabled = phase !== 'playing' || locked;
+              return (
+                <div role="gridcell" key={col}>
+                  <button
+                    ref={
+                      hint?.[0] === position ? suggested : position === start ? firstMovable : null
+                    }
+                    data-position={position}
+                    data-drag={
+                      drag?.from === position
+                        ? 'source'
+                        : drag?.to === position
+                          ? 'target'
+                          : undefined
+                    }
+                    data-hinted={hinted}
+                    tabIndex={active === position ? 0 : -1}
+                    aria-label={`${showNumbers ? `Home ${id + 1}, ` : ''}Row ${row + 1}, column ${col + 1}${look}${locked ? ', locked' : ''}${hinted ? ', hinted' : ''}`}
+                    aria-disabled={disabled}
+                    aria-pressed={selected === position}
+                    data-hidden={hidden || undefined}
+                    style={
+                      hidden ? undefined : { backgroundColor: 'rgb(' + color.join(', ') + ')' }
+                    }
+                    onFocus={() => setActive(position)}
+                    onPointerDown={(event) => {
+                      if (disabled || !event.isPrimary || event.button !== 0) return;
+                      skipClick.current = false;
+                      pointer.current = {
+                        id: event.pointerId,
+                        x: event.clientX,
+                        y: event.clientY,
+                        rect: event.currentTarget.getBoundingClientRect(),
+                      };
+                      event.currentTarget.setPointerCapture(event.pointerId);
+                    }}
+                    onPointerMove={(event) => track(event, position, false)}
+                    onPointerUp={(event) => track(event, position, true)}
+                    onLostPointerCapture={(event) => {
+                      if (pointer.current?.id === event.pointerId) cancelDrag();
+                    }}
+                    onClick={(event) => {
+                      if (event.detail && skipClick.current) return;
+                      if (!disabled) onSelect(position);
+                      else if (locked && phase === 'playing') shake(event.currentTarget);
+                    }}
+                  >
+                    {drag?.from === position ? (
+                      <i aria-hidden="true" className={styles.lifted}>
+                        {face}
+                      </i>
+                    ) : (
+                      <span key={id} data-face="">
+                        {face}
+                      </span>
+                    )}
+                    {phase !== 'won' && locked && (
+                      <svg
+                        className={patterns ? undefined : styles.lock}
+                        data-color={lockColor(color)}
+                        aria-hidden="true"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      >
+                        <rect width="18" height="11" x="3" y="11" rx="2" />
+                        <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                      </svg>
+                    )}
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+        ))}
+      </div>
+      {children}
     </div>
   );
 }

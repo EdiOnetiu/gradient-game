@@ -8,15 +8,16 @@ import { Sheet } from './Sheet';
 export default function Share({
   game,
   score,
+  fingerprint = false,
   favorite,
   children,
 }: {
   game: typeof initialState;
   score: number | null;
+  fingerprint?: boolean;
   favorite?: ReactNode;
   children?: ReactNode;
 }) {
-  const [fingerprint, setFingerprint] = useState(false);
   const [notice, setNotice] = useState('');
   const [manual, setManual] = useState('');
   const [saved, setSaved] = useState('');
@@ -69,31 +70,10 @@ export default function Share({
   const options = (
     <>
       {phase === 'won' && (
-        <>
-          <fieldset className={styles.difficulty}>
-            <legend>Artwork style</legend>
-            {['Original', 'Fingerprint'].map((label, i) => (
-              <label key={label}>
-                <input
-                  type="radio"
-                  name="artwork"
-                  checked={fingerprint === (i === 1)}
-                  onChange={() => {
-                    setFingerprint(i === 1);
-                    setNotice('');
-                  }}
-                />
-                <span>{label}</span>
-              </label>
-            ))}
-          </fieldset>
-          {fingerprint && (
-            <>
-              <Preview item={item} />
-              <p>Each arc traces a swap from dot to ring. Undone swaps are left out.</p>
-            </>
-          )}
-        </>
+        <div className={styles.chosen}>
+          <Preview item={item} />
+          <p>{fingerprint ? 'Your fingerprint' : 'Your gradient'}</p>
+        </div>
       )}
       <div className={styles.controls}>
         <button onClick={() => share()}>

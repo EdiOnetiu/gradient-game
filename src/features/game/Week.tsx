@@ -24,6 +24,46 @@ export function Repair({ summary: { repair } }: { summary: Summary }) {
   );
 }
 
+// The seven days of this week.
+function Days({ summary: { today, solved } }: { summary: Summary }) {
+  return (
+    <ol className={styles.week}>
+      {weekOf(today).map((day) => {
+        const puzzle = solved.get(day);
+        const state = puzzle ? 'solved' : day > today ? 'upcoming' : 'not solved';
+        const time = Date.parse(day);
+        return (
+          <li key={day} data-state={state} aria-current={day === today ? 'date' : undefined}>
+            <span className={styles.spoken}>
+              {fullDate.format(time)}, {state}
+            </span>
+            {puzzle ? (
+              <>
+                <Snapshot puzzle={puzzle} board={solutionOf(puzzle)} />
+                <b aria-hidden="true">✓</b>
+              </>
+            ) : (
+              <span aria-hidden="true">{initial.format(time)}</span>
+            )}
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+// After a Daily: how long the streak is, and its week.
+export function Run({ summary }: { summary: Summary }) {
+  const { streak } = summary;
+  return (
+    <section aria-label="Your week" className={styles.streak}>
+      <p>{streak ? `${streak} ${streak === 1 ? 'day' : 'days'} in a row` : 'Your week'}</p>
+      <Days summary={summary} />
+      <Repair summary={summary} />
+    </section>
+  );
+}
+
 export default function Week({ summary }: { summary: Summary }) {
   const { today, solved, streak, best } = summary;
   const done = solved.get(today);
@@ -38,28 +78,7 @@ export default function Week({ summary }: { summary: Summary }) {
         )}
         <small>Streak: {streak}</small> {done && <small>Best: {best[done.id]}</small>}
       </p>
-      <ol className={styles.week}>
-        {weekOf(today).map((day) => {
-          const puzzle = solved.get(day);
-          const state = puzzle ? 'solved' : day > today ? 'upcoming' : 'not solved';
-          const time = Date.parse(day);
-          return (
-            <li key={day} data-state={state} aria-current={day === today ? 'date' : undefined}>
-              <span className={styles.spoken}>
-                {fullDate.format(time)}, {state}
-              </span>
-              {puzzle ? (
-                <>
-                  <Snapshot puzzle={puzzle} board={solutionOf(puzzle)} />
-                  <b aria-hidden="true">✓</b>
-                </>
-              ) : (
-                <span aria-hidden="true">{initial.format(time)}</span>
-              )}
-            </li>
-          );
-        })}
-      </ol>
+      <Days summary={summary} />
       <Repair summary={summary} />
     </section>
   );

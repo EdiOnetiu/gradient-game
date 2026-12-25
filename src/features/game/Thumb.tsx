@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react';
 import styles from './Game.module.css';
+import { arcsOf } from './engine/fingerprint';
 import type { Puzzle } from './engine/puzzleId';
+import type { Artwork } from './progress';
 
 // One pixel per tile, scaled up by CSS.
 function paint(
@@ -32,6 +34,22 @@ export function Thumb({
       height={height}
       aria-hidden="true"
     />
+  );
+}
+
+// The arcs of a fingerprint for a small picture: thicker, and without dots and rings.
+export function Lines({ item: { puzzle, history } }: { item: Artwork }) {
+  const { width, height } = puzzle;
+  const d = arcsOf(history, width)
+    .map(
+      ({ x, y, midX, midY, u, v }) => `M${x} ${y}Q${midX.toFixed(2)} ${midY.toFixed(2)} ${u} ${v}`,
+    )
+    .join('');
+  return (
+    <svg className={styles.lines} viewBox={`0 0 ${width} ${height}`} aria-hidden="true">
+      <path d={d} />
+      <path d={d} />
+    </svg>
   );
 }
 

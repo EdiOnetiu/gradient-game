@@ -1,4 +1,5 @@
-import { useLayoutEffect, useRef } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
+import { Preview } from './Artwork';
 import Board from './Board';
 import { birthdayOf } from './birthdays';
 import Chapters from './Chapters';
@@ -9,12 +10,18 @@ import styles from './Game.module.css';
 import Intro from './Intro';
 import Me, { useScreen } from './Me';
 import Playing, { Counts } from './Playing';
+import Sides from './Sides';
 import Start, { Challenge } from './Start';
 import Tools from './Tools';
 import { dimensions, useGame } from './useGame';
-import Victory, { Result } from './Victory';
+import Victory, { Print, Result } from './Victory';
 
 const dailyDate = new Intl.DateTimeFormat('en-GB', { dateStyle: 'long', timeZone: 'UTC' });
+const dayAndMonth = new Intl.DateTimeFormat('en-GB', {
+  day: 'numeric',
+  month: 'long',
+  timeZone: 'UTC',
+});
 const monthName = new Intl.DateTimeFormat('en-GB', { month: 'long', timeZone: 'UTC' });
 const weekday = new Intl.DateTimeFormat('en-GB', { weekday: 'long', timeZone: 'UTC' });
 
@@ -31,6 +38,10 @@ export default function Game({ offline }: { offline: string }) {
   useLayoutEffect(() => {
     if (phase === 'won') status.current?.scrollIntoView?.({ block: 'nearest' });
   }, [phase]);
+
+  // The solved game whose fingerprint is on show. The next one starts with its gradient again.
+  const [turned, setTurned] = useState<typeof current | null>(null);
+  const fingerprint = phase === 'won' && turned === current;
 
   const screen = useScreen();
   // Leaving answers an open question with no.
@@ -52,7 +63,10 @@ export default function Game({ offline }: { offline: string }) {
         challenge ? 'Shared Daily' : 'Daily',
         <>
           {entry && `No. ${entry.number} · `}
-          <time dateTime={dailyDay}>{dailyDate.format(day)} UTC</time> · {size}
+          <time dateTime={dailyDay}>
+            {phase === 'won' ? dayAndMonth.format(day) : dailyDate.format(day) + ' UTC'}
+          </time>{' '}
+          · {size}
           {/* After a win the name is the title. */}
           {name && phase !== 'won' && ' · ' + name}
         </>,
@@ -79,7 +93,14 @@ export default function Game({ offline }: { offline: string }) {
       phase={completedDaily ? 'won' : phase}
       firstMovable={firstMovable}
       onSelect={play.select}
-    />
+      perfect={play.score === 1000}
+    >
+      {fingerprint && (
+        <div className={styles.over}>
+          <Preview item={current} />
+        </div>
+      )}
+    </Board>
   );
 
   // Today's Daily as a page of a calendar.
@@ -155,6 +176,12 @@ export default function Game({ offline }: { offline: string }) {
           {!play.setup && (
             <div inert={pending !== null} className={styles.layout}>
               {board}
+              {phase === 'won' && current.history.length > 0 && (
+                <>
+                  <Sides fingerprint={fingerprint} turn={(on) => setTurned(on ? current : null)} />
+                  {fingerprint && <Print item={current} />}
+                </>
+              )}
               {phase === 'playing' && (
                 <div className={styles.panel}>
                   <Playing play={play} />
@@ -186,7 +213,7 @@ export default function Game({ offline }: { offline: string }) {
             {hint && reasonFor(puzzle, current.board, hint)}
           </p>
 
-          {phase === 'won' && <Victory play={play} />}
+          {phase === 'won' && <Victory play={play} fingerprint={fingerprint} />}
         </>
       )}
       <Confirm play={play} />

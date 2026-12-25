@@ -12,9 +12,10 @@ import Icon from './Icon';
 import { Picture } from './Profile';
 import { cornersOf, type Piece } from './progress';
 import type { Puzzle } from './engine/puzzleId';
-import { Framed } from './Thumb';
+import { Framed, Lines } from './Thumb';
 import Select from './Select';
 import { Sheet } from './Sheet';
+import Sides from './Sides';
 import type { Play } from './useGame';
 
 const localDate = new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium' });
@@ -43,10 +44,12 @@ const Hung = memo(function Hung({
   piece,
   name,
   from,
+  fingerprint,
 }: {
   piece: Piece;
   name: string;
   from: string;
+  fingerprint: boolean;
 }) {
   const { mode, puzzle, at } = piece;
   // Tells pieces of one day apart without seeing them.
@@ -54,7 +57,7 @@ const Hung = memo(function Hung({
   const label = [name, mode, size, dateOf(piece), time.format(at)];
   return (
     <a href={from + puzzle.id} aria-label={label.join(', ')}>
-      <Framed puzzle={piece.puzzle} />
+      <Framed puzzle={puzzle}>{fingerprint && <Lines item={piece} />}</Framed>
       {name}
     </a>
   );
@@ -303,6 +306,7 @@ export default function Gallery({
   const from = full ? address + '/' : '#me/';
   const filters = full && pieces.length > preview;
   const filter = useFilter(pieces, filters);
+  const [fingerprint, setFingerprint] = useState(false);
   return (
     <section aria-label={name}>
       {!full && (
@@ -316,6 +320,13 @@ export default function Gallery({
           )}
         </div>
       )}
+      {full && pieces.length > 0 && (
+        <Sides
+          labels={['Gradients', 'Fingerprints']}
+          fingerprint={fingerprint}
+          turn={setFingerprint}
+        />
+      )}
       {filters && <Filter pieces={pieces} filter={filter} />}
       {pieces.length ? (
         <ul
@@ -328,7 +339,12 @@ export default function Gallery({
         >
           {(full ? filter.shown : pieces.slice(0, preview)).map((piece) => (
             <li key={piece.puzzle.id}>
-              <Hung piece={piece} name={nameOf(piece, names)} from={from} />
+              <Hung
+                piece={piece}
+                name={nameOf(piece, names)}
+                from={from}
+                fingerprint={fingerprint}
+              />
             </li>
           ))}
         </ul>

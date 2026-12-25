@@ -601,7 +601,7 @@ test('the name of a Daily appears only once it is solved', () => {
     expect(everything()).not.toContain('Made-up');
     solve(tiles, target);
     expect(screen.getByRole('status')).toHaveTextContent(
-      /^Made-up \dNo\. \d+ · 19 December 2026 UTC · \d×\dRestored/,
+      /Made-up \dNo\. \d+ · 19 December · \d×\dMade-up fact\.Score/,
     );
     expect(screen.getByText('Made-up fact.')).toBeVisible();
     const names: string[] = [];
@@ -688,7 +688,7 @@ test('a solved Daily shows the week and offers the one day that saves the streak
       'Sunday 27 December, upcoming',
     ];
     expect(days()).toEqual(week);
-    expect(screen.getByText('Streak: 1')).toBeVisible();
+    expect(screen.getByText('1 day in a row')).toBeVisible();
     click('Back to start');
     expect(days()).toEqual(week);
     expect(screen.getAllByRole('listitem')[2]).toHaveAttribute('aria-current', 'date');
@@ -701,7 +701,7 @@ test('a solved Daily shows the week and offers the one day that saves the streak
     const late = render(<App />);
     play(late.container, '2026-12-22', /Play shared Daily/);
     expect(days()[1]).toBe('Tuesday 22 December, solved');
-    expect(screen.getByText('Streak: 6')).toBeVisible();
+    expect(screen.getByText('6 days in a row')).toBeVisible();
     expect(screen.queryByRole('link', repairLink)).toBeNull();
   } finally {
     history.replaceState(null, '', '/');
@@ -786,11 +786,10 @@ test('a win names new badges once, and a badge can be title and shelf', () => {
       Array.from(container.querySelectorAll<HTMLButtonElement>('[role=gridcell] button')),
       dailyOn('2026-12-23')!.puzzle.colors.map((color) => 'rgb(' + color.join(', ') + ')'),
     );
-    // Perfect Match and Big Picture in one note.
-    expect(screen.getByRole('link', { name: '2 new badge steps' })).toHaveAttribute(
-      'href',
-      '#me/badges',
-    );
+    // Both in one card.
+    expect(
+      screen.getByRole('link', { name: /New badges.*Perfect Match.*Big Picture/ }),
+    ).toHaveAttribute('href', '#me/badges');
     unmount();
     history.replaceState(null, '', '/#me/badges');
     const wall = render(<App />);
@@ -962,20 +961,19 @@ test('a victory left open past midnight keeps its week and repair offer current'
     render(<App />);
     const { tiles, target } = begin('Daily');
     solve(tiles, target);
-    expect(screen.getByText('Completed today')).toBeVisible();
+    expect(screen.getByText('1 day in a row')).toBeVisible();
     expect(screen.getByRole('link', repairLink)).toHaveAttribute('href', '?daily=2026-12-22');
     act(() => {
       vi.advanceTimersByTime(1000);
     });
-    expect(screen.getByRole('status')).toHaveTextContent('Perfect gradient!');
+    expect(screen.getByRole('status')).toHaveTextContent('Perfect');
     // This first solve is not its own best from before.
     expect(screen.queryByText(/^Best before: /)).toBeNull();
-    expect(screen.queryByText('Completed today')).toBeNull();
     expect(screen.getAllByRole('listitem')[3]).toHaveAttribute('aria-current', 'date');
     act(() => {
       vi.advanceTimersByTime(86_400_000);
     });
-    expect(screen.getByRole('status')).toHaveTextContent('Perfect gradient!');
+    expect(screen.getByRole('status')).toHaveTextContent('Perfect');
     expect(screen.getByRole('link', repairLink)).toHaveAttribute('href', '?daily=2026-12-24');
   } finally {
     vi.useRealTimers();
@@ -997,7 +995,9 @@ test.each(['victory', 'start'])('a repair in another tab updates the open %s scr
     const key = Object.keys(localStorage).find((name) => !before.includes(name))!;
     expect(screen.getByRole('link', repairLink)).toHaveTextContent('Solve 22 December');
     fireEvent(window, new StorageEvent('storage', { key }));
-    expect(screen.getByText('Streak: 3')).toBeVisible();
+    const streak = (n: number) =>
+      view === 'start' ? 'Streak: ' + n : n + (n === 1 ? ' day' : ' days') + ' in a row';
+    expect(screen.getByText(streak(3))).toBeVisible();
     expect(screen.queryByRole('link', repairLink)).toBeNull();
     // A victory keeps its announcement, also the mention of a new best.
     expect(screen.getByRole('status').textContent).toBe(status);
@@ -1005,7 +1005,7 @@ test.each(['victory', 'start'])('a repair in another tab updates the open %s scr
     // Going back can restore a page that missed the event.
     localStorage.removeItem(key);
     fireEvent(window, new PageTransitionEvent('pageshow', { persisted: true }));
-    expect(screen.getByText('Streak: 1')).toBeVisible();
+    expect(screen.getByText(streak(1))).toBeVisible();
   } finally {
     vi.useRealTimers();
   }
@@ -1411,7 +1411,7 @@ test('Classic replays improve the best score', () => {
   expect(screen.getByText('Personal best')).toBeVisible();
   // Both results stand side by side.
   expect(screen.getByText('Score: 1000 of 1000.')).toBeInTheDocument();
-  expect(screen.getByText(/^Best before: \d{3} of 1000\.$/)).toBeInTheDocument();
+  expect(screen.getByText(/^Best before: \d{3}$/)).toBeInTheDocument();
 });
 
 test('levels open one after another, and only when played in Classic', async () => {
@@ -1672,7 +1672,7 @@ test('a filter ends with its controls', () => {
     const key = 'gradient-game.favorite.v1.' + zen;
     localStorage.removeItem(key);
     fireEvent(window, new StorageEvent('storage', { key }));
-    expect(favorites.queryByRole('radio')).toBeNull();
+    expect(favorites.queryByRole('radio', { name: 'Zen' })).toBeNull();
     expect(favorites.getAllByRole('link')).toHaveLength(6);
   } finally {
     history.replaceState(null, '', '/');
