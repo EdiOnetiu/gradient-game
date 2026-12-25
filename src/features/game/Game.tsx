@@ -45,7 +45,8 @@ export default function Game({ offline }: { offline: string }) {
   const fingerprint = phase === 'won' && turned === current;
 
   const screen = useScreen();
-  useNewVersion(screen === 'game' && phase === 'preview' && !challenge);
+  // Everywhere but on the board, where a game or a win would go away.
+  useNewVersion((screen !== 'game' || phase === 'preview') && !challenge && !play.saveFailed);
   // Leaving answers an open question with no.
   if (pending && pending.screen !== location.hash) play.dismiss();
   const level = mode === 'Classic' ? levelOf(puzzle.id) : undefined;

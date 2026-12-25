@@ -1518,6 +1518,12 @@ test.describe('without the offline worker', () => {
     await expect(page.getByRole('button', { name: /^Continue Classic/ })).toBeVisible();
     await comeBack();
     expect(loads).toBe(2);
+    // On other screens it reloads too, and stays there.
+    await page.evaluate(() => sessionStorage.removeItem('gradient-game.reloaded'));
+    await page.goto('./#me');
+    await comeBack();
+    await expect.poll(() => loads).toBe(3);
+    await expect(page.getByRole('region', { name: 'Gallery' })).toBeVisible();
   });
 });
 
@@ -2200,6 +2206,22 @@ test('a solved gradient becomes a card, a sticker and color codes', async ({ pag
   await back.click();
 
   await sheet.getByRole('button', { name: 'Color codes' }).click();
+  // Two in a row, in the places the corners have in the gradient.
+  const places = await sheet
+    .getByRole('button', { name: /^Copy #[0-9A-F]{6}$/ })
+    .evaluateAll((all) =>
+      all.map((one) => {
+        const { left, top } = (one as HTMLElement).getBoundingClientRect();
+        const first = all[0]!.getBoundingClientRect();
+        return [left > first.left, top > first.top];
+      }),
+    );
+  expect(places).toEqual([
+    [false, false],
+    [true, false],
+    [false, true],
+    [true, true],
+  ]);
   await sheet.getByRole('button', { name: /row 1, column 1$/ }).focus();
   await page.keyboard.press('ArrowRight');
   await page.keyboard.press('ArrowDown');
