@@ -41,23 +41,37 @@ function Wheel({ parts }: { parts: ReturnType<typeof wheelOf> }) {
 }
 
 // Every place of the map, a hue across: the bright ones, the soft ones and the grays, each with
-// light at the top. Colors not found yet are very pale.
+// light at the top. Not every bright color exists on a screen. Those that do share the height.
+const cells = places.map((one) => {
+  const { hue, row, bright } = layoutOf(one);
+  if (hue === null) return { one, x: 4 * row, y: 12, width: 4, height: 1 };
+  if (!bright) return { one, x: hue, y: 11 - row, width: 1, height: 1 };
+  const rows = places
+    .map(layoutOf)
+    .filter((other) => other.bright && other.hue === hue)
+    .map((other) => other.row);
+  const height = 6 / rows.length;
+  return { one, x: hue, y: rows.filter((other) => other > row).length * height, width: 1, height };
+});
+
+// A color not found yet is only a small mark in its place.
 export const ColorMap = ({ found }: { found: { has: (place: Place) => boolean } }) => (
   <svg className={styles.map} viewBox="0 0 24 13" preserveAspectRatio="none" aria-hidden="true">
-    {places.map((one) => {
-      const { hue, row, bright } = layoutOf(one);
-      return (
+    {cells.map(({ one, x, y, width, height }) =>
+      found.has(one) ? (
+        <rect key={one.place} {...{ x, y, width, height }} fill={one.color} />
+      ) : (
         <rect
           key={one.place}
-          x={hue ?? 4 * row}
-          y={hue === null ? 12 : (bright ? 5 : 11) - row}
-          width={hue === null ? 4 : 1}
-          height="1"
-          fill={one.color}
-          data-found={found.has(one)}
+          x={x + width / 2 - 0.2}
+          y={y + height / 2 - 0.17}
+          width="0.4"
+          height="0.34"
+          style={{ '--place': one.color } as CSSProperties}
+          data-found="false"
         />
-      );
-    })}
+      ),
+    )}
   </svg>
 );
 

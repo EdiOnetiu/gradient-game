@@ -1549,8 +1549,10 @@ body {
   border-radius: 6px;
   forced-color-adjust: none;
 }
+/* Seen on light and on dark paper, whatever its color. */
 .map [data-found='false'] {
-  opacity: 0.14;
+  fill: color-mix(in srgb, var(--place) 45%, var(--muted));
+  opacity: 0.6;
 }
 .found {
   margin-top: 28px;
