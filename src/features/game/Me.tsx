@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef, useSyncExternalStore, type RefObject } from 'r
 import Badges from './Badges';
 import Birthday from './Birthday';
 import Calendar from './Calendar';
+import Facts from './Facts';
 import Gallery, { Opened } from './Gallery';
 import Stats from './Totals';
 import styles from './Game.module.css';
@@ -15,7 +16,8 @@ function watchHash(report: () => void) {
 }
 
 // The address decides what is shown, so the Back button works. #me is this screen, #me/gallery,
-// #me/favorites, #me/calendar, #me/stats and #me/badges show one part in full, and a puzzle ID at the end opens that gradient.
+// #me/favorites, #me/calendar, #me/facts, #me/stats and #me/badges show one part in full, and a
+// puzzle ID at the end opens that gradient.
 // #classic shows the chapters.
 // Anything else is the game.
 const useHash = () => useSyncExternalStore(watchHash, () => location.hash);
@@ -49,7 +51,7 @@ export default function Me({
   play: Play;
 }) {
   const [, part, id] =
-    useHash().match(/^#me(?:\/(gallery|favorites|calendar|stats|badges))?(?:\/(.*))?$/) ?? [];
+    useHash().match(/^#me(?:\/(gallery|favorites|calendar|facts|stats|badges))?(?:\/(.*))?$/) ?? [];
   const { gallery, favorites, names } = play.after;
   const marked = gallery.filter(({ puzzle }) => favorites.has(puzzle.id));
   const opened = gallery.find(({ puzzle }) => puzzle.id === id);
@@ -68,7 +70,7 @@ export default function Me({
   const name = play.profile.name?.trim() || 'Me';
   const title = (
     <h2 ref={heading} tabIndex={-1} dir="auto">
-      {part ? part[0]!.toUpperCase() + part.slice(1) : name}
+      {part === 'facts' ? 'Color facts' : part ? part[0]!.toUpperCase() + part.slice(1) : name}
     </h2>
   );
   return (
@@ -89,6 +91,7 @@ export default function Me({
         <Gallery name="Favorites" pieces={marked} names={names} full={!!part} />
       )}
       {(!part || part === 'calendar') && <Calendar play={play} full={!!part} />}
+      {(!part || part === 'facts') && <Facts pieces={gallery} full={!!part} />}
       {(!part || part === 'stats') && <Stats summary={play.after} full={!!part} />}
       {(!part || part === 'badges') && <Badges play={play} full={!!part} />}
       {!part && <Birthday play={play} />}

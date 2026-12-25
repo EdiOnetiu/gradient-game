@@ -894,12 +894,23 @@ body {
   flex-wrap: wrap;
   align-items: center;
   justify-content: center;
-  gap: 4px 12px;
+  gap: 4px 10px;
   width: min(100%, 24rem);
   margin-top: 8px;
 }
 .meter .score {
-  flex: 1 1 6rem;
+  flex: 1 1 4rem;
+}
+.meter + .meter {
+  color: var(--muted);
+}
+.meter + .meter .score span {
+  background: var(--edge);
+}
+/* Both bars begin at one place. */
+.victory:has(.meter + .meter) .meter > :nth-child(2) {
+  flex: 0 0 5.4em;
+  text-align: start;
 }
 .meter b {
   font-size: 1.5rem;
@@ -1682,6 +1693,68 @@ body {
   width: 100%;
   border-radius: 6px;
   image-rendering: pixelated;
+}
+/* Only the colors, up to every edge. */
+.full,
+.full button {
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.full[open] {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+}
+.full button {
+  display: block;
+}
+.full button:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: -3px;
+}
+.full canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+  forced-color-adjust: none;
+}
+.facts {
+  display: grid;
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  text-align: start;
+}
+.facts li {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 16px;
+  border-radius: 16px;
+  background: var(--panel);
+}
+.facts li > div {
+  flex: 0 0 72px;
+}
+.facts .framed {
+  margin: 0;
+}
+.facts p {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+}
+.facts b {
+  display: block;
 }
 .back {
   display: flex;

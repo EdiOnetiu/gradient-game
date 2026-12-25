@@ -478,6 +478,28 @@ test('a gallery of 1000 solves opens a piece and returns to the same place', asy
     await page.getByRole('main').evaluate((node) => (node.dataset.reduced = 'true'));
     expect(await turn()).toBe('none');
     await page.getByRole('main').evaluate((node) => (node.dataset.reduced = 'false'));
+    // Only the colors, from edge to edge, and back to the piece.
+    await dialog.getByRole('button', { name: 'Full screen' }).click();
+    const wide = page.getByRole('dialog', { name: 'Full screen' });
+    // The window can grow with it.
+    await expect
+      .poll(() =>
+        wide.locator('canvas').evaluate((node) => {
+          const { x, y, width, height } = node.getBoundingClientRect();
+          return [x, y, width - innerWidth, height - innerHeight];
+        }),
+      )
+      .toEqual([0, 0, 0, 0]);
+    // Not on iPhone.
+    const [full, able] = await page.evaluate(() => [
+      !!document.fullscreenElement,
+      !!document.documentElement.requestFullscreen,
+    ]);
+    expect(full).toBe(able);
+    await page.keyboard.press(leave === 'Back' ? 'Enter' : 'Escape');
+    await expect(wide).toBeHidden();
+    await expect.poll(() => page.evaluate(() => !!document.fullscreenElement)).toBe(false);
+    await expect(dialog.getByRole('button', { name: 'Full screen' })).toBeVisible();
     if (leave === 'Back') await page.goBack();
     else await page.keyboard.press('Escape');
     await expect(dialog).toHaveCount(0);

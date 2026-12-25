@@ -941,6 +941,8 @@ test('a victory left open past midnight keeps its week and repair offer current'
       vi.advanceTimersByTime(1000);
     });
     expect(screen.getByRole('status')).toHaveTextContent('Perfect gradient!');
+    // This first solve is not its own best from before.
+    expect(screen.queryByText(/^Best before: /)).toBeNull();
     expect(screen.queryByText('Completed today')).toBeNull();
     expect(screen.getAllByRole('listitem')[3]).toHaveAttribute('aria-current', 'date');
     act(() => {
@@ -1376,9 +1378,13 @@ test('Classic replays improve the best score', () => {
   solve(tiles, target);
   // A first solve has nothing to beat.
   expect(screen.queryByText('Personal best')).toBeNull();
+  expect(screen.queryByText(/^Best before: /)).toBeNull();
   click('Play again');
   solve(tiles, target);
   expect(screen.getByText('Personal best')).toBeVisible();
+  // Both results stand side by side.
+  expect(screen.getByText('Score: 1000 of 1000.')).toBeInTheDocument();
+  expect(screen.getByText(/^Best before: \d{3} of 1000\.$/)).toBeInTheDocument();
 });
 
 test('levels open one after another, and only when played in Classic', async () => {

@@ -1,5 +1,6 @@
 import { blend, toOklab, toRgb, type Color, type Corners } from './gradient';
 import { parsePuzzle, type Puzzle } from './puzzleId';
+import { fitsSeason, type Season } from './season';
 import prepared6 from './zen-6x6.json';
 import prepared7 from './zen-7x7.json';
 
@@ -67,7 +68,13 @@ const puzzleOf = (size: Size, corners: string, seed: number) =>
   parsePuzzle(`v3-${size}-${corners}-c-${seed}`);
 
 // Climbs from random corners to colors that lie far enough apart. Null when time runs out.
-function search(size: Size, seed: number, random: () => number, expired: () => boolean) {
+function search(
+  size: Size,
+  seed: number,
+  random: () => number,
+  expired: () => boolean,
+  season?: Season,
+) {
   const [width, height] = size.split('x').map(Number) as [number, number];
   while (!expired()) {
     const start = [0, 1, 2, 3].map((): Color => [
@@ -75,7 +82,7 @@ function search(size: Size, seed: number, random: () => number, expired: () => b
       (random() - 0.5) * 0.5,
       (random() - 0.5) * 0.5,
     ]);
-    if (!start.every(usable)) continue;
+    if (!start.every(usable) || (season && !fitsSeason(start, season))) continue;
     let corners = start as unknown as Corners;
     let best = rate(corners, width, height);
     if (best < -40) continue;
@@ -85,7 +92,10 @@ function search(size: Size, seed: number, random: () => number, expired: () => b
       const next = corners.map((color) =>
         random() < 0.6 ? color.map((value) => value + (random() - 0.5) * step) : color,
       ) as unknown as Corners;
-      const value = next.every(usable) ? rate(next, width, height) : -Infinity;
+      const value =
+        next.every(usable) && (!season || fitsSeason(next, season))
+          ? rate(next, width, height)
+          : -Infinity;
       if (value > best) [corners, best] = [next, value];
       else step = Math.max(0.008, step * 0.995);
     }
@@ -98,8 +108,25 @@ function search(size: Size, seed: number, random: () => number, expired: () => b
 
 // A gradient found beforehand, turned or mirrored.
 const turns = ['0123', '1032', '2301', '3210', '0213', '2031', '1302', '3120'];
-export function prepared(size: Size, seed: number, random: () => number): Puzzle {
-  const list = size === '7x7' ? prepared7 : prepared6;
+export function prepared(size: Size, seed: number, random: () => number, season?: Season): Puzzle {
+  const all = size === '7x7' ? prepared7 : prepared6;
+  const labs = (corners: string) =>
+    corners.match(/../g)!.reduce<number[][]>((found, byte, i) => {
+      if (i % 3 === 0) found.push([]);
+      found.at(-1)!.push(parseInt(byte, 16));
+      return found;
+    }, []);
+  const fitting = (least: number) =>
+    all.filter((corners) =>
+      fitsSeason(
+        labs(corners).map((rgb) => toOklab(rgb as unknown as Color)),
+        season!,
+        least,
+      ),
+    );
+  // The 49 tiles of the largest board need colors from all around the circle, so except in
+  // winter only two of its corners can follow the season.
+  const list = (season && [3, 2].map(fitting).find(({ length }) => length)) || all;
   const first = Math.floor(random() * list.length);
   const turn = turns[Math.floor(random() * turns.length)]!;
   for (let i = 0; i < list.length; i++) {
@@ -107,11 +134,20 @@ export function prepared(size: Size, seed: number, random: () => number): Puzzle
     const puzzle = puzzleOf(size, [...turn].map((n) => corners[Number(n)]).join(''), seed);
     if (puzzle && isClean(puzzle)) return puzzle;
   }
+  if (season) return prepared(size, seed, random);
   throw Error('No prepared gradient fits ' + size);
 }
 
-export function createGradient(size: Size, seed: number, random = Math.random): Puzzle {
+// With a season, more than half of the gradients lean to its colors.
+export function createGradient(
+  size: Size,
+  seed: number,
+  random = Math.random,
+  now?: Season,
+): Puzzle {
+  const season = now && random() >= 0.4 ? now : undefined;
   const end = performance.now() + patience;
-  const found = size === '7x7' ? null : search(size, seed, random, () => performance.now() > end);
-  return found ?? prepared(size, seed, random);
+  const found =
+    size === '7x7' ? null : search(size, seed, random, () => performance.now() > end, season);
+  return found ?? prepared(size, seed, random, season);
 }

@@ -130,7 +130,7 @@ empties both, so save your progress to a file to keep a copy.
 **Older days** on the Daily card opens a calendar with every Daily since the first one. Solved
 days show their gradient. An older day does not extend the streak, except for one repair a week.
 **Me** shows the last seven days of the streak. After 7, 30 and 100 days in a row a special
-gradient opens. It stays, even when the streak ends. Below follow your **Stats**. Zen counts
+gradient opens. It stays, even when the streak ends. **Color facts** keeps what you learned from every solved Daily. Below follow your **Stats**. Zen counts
 toward solved gradients and tiles, never toward scores. **Badges** come with playing, 28 in
 all, most of them in three steps. The wall shows how far you are with each. Select one to see its rule, to use it as the title below your
 name or to put it on your shelf. At the end, **Birthday gradient** gives every day of the year a
@@ -147,7 +147,11 @@ five minutes without a move.
 When you finish, the tiles join and the locks disappear. **Play again** repeats
 the same opening. **New gradient** in Zen starts another one
 of the same size. **Shuffle** mixes a shared puzzle again. Every mode except Zen shows a score breakdown. Zen leaves the
-artwork unscored.
+artwork unscored. When you solve a gradient again, your best score from before stands beside the
+new one.
+
+More than half of the new Zen gradients lean to the colors of the season outside. A piece in your
+gallery can fill the whole screen.
 
 **Settings** has three lists: How it looks, The board and Your progress.
 The theme is System, Light or Dark. Your choices stay in this browser. Tiles glide for
@@ -284,7 +288,7 @@ Use the production preview to test offline play. Development skips registration.
 
 [One hook](src/features/game/useGame.ts) holds the game and its actions. The start, playing
 and victory views only show it. `#me` opens a personal screen with the gallery, and
-`#me/<puzzle ID>` one gradient on it. `#me/gallery`, `#me/favorites`, `#me/calendar`,
+`#me/<puzzle ID>` one gradient on it. `#me/gallery`, `#me/favorites`, `#me/calendar`, `#me/facts`,
 `#me/stats` and `#me/badges` show all of one part.
 
 ## Roadmap

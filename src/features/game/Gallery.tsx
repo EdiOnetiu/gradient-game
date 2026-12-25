@@ -6,6 +6,7 @@ import { rewardOf } from './rewards';
 import { dailyOn } from './daily';
 import { colorName, families, familiesOf } from './engine/colorNames';
 import Favorite from './Favorite';
+import Full from './Full';
 import styles from './Game.module.css';
 import Icon from './Icon';
 import { Picture } from './Profile';
@@ -77,6 +78,7 @@ export function Opened({
   const dialog = useRef<HTMLDialogElement>(null);
   const [fingerprint, setFingerprint] = useState(false);
   const [notice, setNotice] = useState('');
+  const [wide, setWide] = useState(false);
   const name = nameOf(piece, play.after.names);
   useLayoutEffect(() => {
     const node = dialog.current!;
@@ -146,6 +148,10 @@ export function Opened({
           <Icon name="turn" />
           {fingerprint ? 'Show gradient' : 'Show fingerprint'}
         </button>
+        <button onClick={() => setWide(true)}>
+          <Icon name="full" />
+          Full screen
+        </button>
         {typeof navigator.canShare === 'function' && (
           <button onClick={async () => setNotice(await shareArtwork(item, title))}>
             <Icon name="share" />
@@ -174,6 +180,7 @@ export function Opened({
         </button>
       </div>
       <p aria-live="polite">{notice}</p>
+      {wide && <Full puzzle={puzzle} close={() => setWide(false)} />}
     </Sheet>
   );
 }
