@@ -52,7 +52,7 @@ test('start, swap two movable tiles, and leave without losing the game', async (
   await user.click(tiles[1]!);
   await user.click(tiles[2]!);
   expect(colors().slice(1, 3)).toEqual([shuffled[2], shuffled[1]]);
-  expect(screen.getByText('Total moves: 1')).toBeInTheDocument();
+  expect(screen.getByText('Total swaps: 1')).toBeInTheDocument();
   await user.click(find('Back to start'));
   expect(screen.queryByRole('dialog')).toBeNull();
   expect(find('Continue Classic level 1')).toHaveFocus();
@@ -60,7 +60,7 @@ test('start, swap two movable tiles, and leave without losing the game', async (
 
 test('each mode keeps its own game on its card, in the order Daily, Classic, Zen', () => {
   const click = (label: string | RegExp) => fireEvent.click(find(label));
-  const moves = () => screen.queryByText('Total moves: 1');
+  const moves = () => screen.queryByText('Total swaps: 1');
   history.replaceState(null, '', '?puzzle=v3-4x6-1f3f9a8a5ae018b0c8becfff-c-107');
   try {
     render(<App />);
@@ -221,13 +221,13 @@ test('solving announces the final count, records each victory once and stays ins
   for (let attempt = 0; attempt < 2; attempt++) {
     const moves = solve(tiles, target);
     expect(screen.getByRole('status')).toBe(status);
-    expect(status).toHaveTextContent(`Restored in ${moves} moves`);
+    expect(status).toHaveTextContent(`Restored in ${moves} swaps`);
     expect(status).toHaveTextContent('Score: 1000 of 1000');
     expect(screen.getAllByText(/Restored in/)).toHaveLength(1);
     fireEvent.click(screen.getByRole('switch', { name: 'Show tile patterns', hidden: true }));
     expect(solves()).toHaveLength(attempt + 1);
     expect(solves()[attempt].patterns).toBe(attempt === 1);
-    expect(screen.queryByText(/Total moves:/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Total swaps:/)).not.toBeInTheDocument();
     for (const tile of tiles) expect(tile).toHaveAttribute('aria-disabled', 'true');
     fireEvent.click(tiles[1]!);
     fireEvent.click(tiles[2]!);
@@ -255,7 +255,7 @@ test('one live region describes tile actions', () => {
   expect(status).toHaveTextContent('Selection cancelled');
   fireEvent.click(tile);
   fireEvent.click(screen.getByRole('button', { name: /Row 1, column 3/ }));
-  expect(status).toHaveTextContent(/Swapped.*1 move/);
+  expect(status).toHaveTextContent(/Swapped.*1 swap/);
   // One or two moves are quickly made again.
   fireEvent.click(screen.getByText('Restart'));
   expect(screen.queryByText('Confirm restart')).toBeNull();
@@ -345,19 +345,19 @@ test('the Me screen keeps the game and moves the focus, with Back and the title'
   expect(screen.getByRole('link', { name: 'Me' })).toHaveAttribute('aria-current', 'page');
   expect(tiles()).toHaveLength(0);
   act(() => history.back());
-  await screen.findByText('Total moves: 3');
+  await screen.findByText('Total swaps: 3');
   // Leaving answers an open question with no.
   await user.click(screen.getByText('Restart'));
   expect(screen.getByText('Confirm restart')).toBeInTheDocument();
   act(() => history.forward());
   await screen.findByRole('heading', { name: 'Me' });
   act(() => history.back());
-  await screen.findByText('Total moves: 3');
+  await screen.findByText('Total swaps: 3');
   expect(screen.queryByText('Confirm restart')).toBeNull();
   expect(shown()).toEqual(before);
   expect(tiles()).toContain(document.activeElement);
   await user.click(screen.getByText('Undo'));
-  expect(screen.getByText('Total moves: 2')).toBeInTheDocument();
+  expect(screen.getByText('Total swaps: 2')).toBeInTheDocument();
 
   // A victory is recorded once, however often its screen comes back.
   solve(tiles(), target);
@@ -407,7 +407,7 @@ test('the gallery starts with an invitation and opens each solve with its number
     expect(screen.queryByText('Afterglow')).toBeNull();
     const dialog = screen.getByRole('dialog');
     expect(dialog).toHaveTextContent(/Classic · .* · 4×4/);
-    expect(dialog).toHaveTextContent(`Score: 1000 of 1000. ${moves} moves · 0 hints.`);
+    expect(dialog).toHaveTextContent(`Score: 1000 of 1000. ${moves} swaps · 0 hints.`);
     fireEvent.click(within(dialog).getByRole('radio', { name: 'Fingerprint' }));
     expect(within(dialog).getByRole('region', { name: 'Your fingerprint' })).toHaveTextContent(
       `${moves} swaps`,
@@ -434,7 +434,7 @@ test('the gallery starts with an invitation and opens each solve with its number
     expect(favorites().getByText('Gradients you add to favorites')).toBeVisible();
     // Zen keeps no numbers.
     open('#me/' + other);
-    expect(screen.getByRole('dialog')).not.toHaveTextContent(/moves|hints|Score/);
+    expect(screen.getByRole('dialog')).not.toHaveTextContent(/swaps|hints|Score/);
     // An unknown piece shows the gallery alone.
     open('#me/' + id.replace('42', '44'));
     expect(screen.queryByRole('dialog')).toBeNull();
@@ -514,7 +514,7 @@ test('Zen leaves counters out of actions and victory', () => {
   click('Hint');
   fireEvent.click(tiles[1]!);
   fireEvent.click(tiles[2]!);
-  expect(text()).not.toMatch(/\d+ moves?|total moves|score|minimum|points/i);
+  expect(text()).not.toMatch(/\d+ swaps?|total swaps|score|minimum|points/i);
   click('Undo');
   expect(screen.getByRole('status')).toHaveTextContent(/^Undone\.$/);
   solve(tiles, target);
@@ -522,7 +522,7 @@ test('Zen leaves counters out of actions and victory', () => {
   click('New gradient');
   expect(tiles.map((t) => t.style.backgroundColor)).not.toEqual(opening);
   expect(screen.getByText(/^Take your time/)).toBeVisible();
-  expect(text()).not.toMatch(/\d+ moves?|total moves|score|minimum|points/i);
+  expect(text()).not.toMatch(/\d+ swaps?|total swaps|score|minimum|points/i);
 });
 
 test('Daily preview rolls over at midnight without a reload', () => {
@@ -971,7 +971,7 @@ test('seven days in a row open a gradient, and an ended streak says nothing on t
     vi.setSystemTime(new Date(nth(8) + 'T12:00Z'));
     leave = show();
     expect(screen.getByRole('link', repairLink)).toBeVisible();
-    expect(screen.queryByText(/longest streak/)).toBeNull();
+    expect(screen.queryByText(/longest/)).toBeNull();
     leave();
     vi.setSystemTime(new Date(nth(20) + 'T12:00Z'));
     leave = show();
@@ -985,7 +985,7 @@ test('seven days in a row open a gradient, and an ended streak says nothing on t
     expect(screen.getByRole('link', offer)).toBeVisible();
     leave();
     show('#me');
-    expect(screen.getByText('longest streak 7')).toBeVisible();
+    expect(screen.getByText('7-day streak, your longest')).toBeVisible();
     expect(screen.getByRole('link', { name: 'Seven Days, not solved' })).toBeVisible();
   } finally {
     history.replaceState(null, '', '/');
@@ -1299,7 +1299,7 @@ test('Daily remains playable when browser storage is blocked', () => {
     fireEvent.click(find('Start Zen'));
     fireEvent.click(find('Back to start'));
     fireEvent.click(find(/Continue Daily/));
-    expect(screen.getByText('Total moves: 1')).toBeVisible();
+    expect(screen.getByText('Total swaps: 1')).toBeVisible();
     fireEvent.click(screen.getByText('Undo'));
     solve(boardTiles(), target);
     expect(screen.getByRole('status')).toHaveTextContent('Restored in');
@@ -1384,7 +1384,7 @@ test('a shared puzzle can be removed, after a question once it has moves', () =>
     expect(card()).toBeVisible();
     click('Remove shared puzzle');
     if (played) {
-      expect(screen.getByRole('dialog')).toHaveTextContent('lose your moves');
+      expect(screen.getByRole('dialog')).toHaveTextContent('lose your swaps');
       click('Confirm remove');
     }
     expect(card()).toBeNull();
@@ -1419,7 +1419,7 @@ test('the warning stays while a game of another mode is unsaved', () => {
   click('Back to start');
   expect(alert()).toBeVisible();
   click(/Continue Daily/);
-  expect(screen.getByText('Total moves: 1')).toBeVisible();
+  expect(screen.getByText('Total swaps: 1')).toBeVisible();
   expect(alert()).toBeNull();
 });
 
@@ -1433,7 +1433,7 @@ test('Restart names a game from another tab beside the moves on screen', () => {
   localStorage.setItem(attemptKey('Classic'), JSON.stringify(other));
   fireEvent.click(screen.getByText('Restart'));
   expect(screen.getByRole('dialog')).toHaveTextContent(
-    'lose 1 move. Restart this puzzle? This also replaces a game saved in another tab.',
+    'lose 1 swap. Restart this puzzle? This also replaces a game saved in another tab.',
   );
 });
 
@@ -1519,7 +1519,7 @@ test('levels open one after another, and only when played in Classic', async () 
     // The game under way goes on.
     open('#classic');
     fireEvent.click(tile(first!.name + ', level 1, next'));
-    expect(await screen.findByText('Total moves: 1')).toBeVisible();
+    expect(await screen.findByText('Total swaps: 1')).toBeVisible();
     fireEvent.click(screen.getByText('Undo'));
     fireEvent.click(screen.getByText('Restart'));
     solve(board().tiles, board().target);
@@ -1637,9 +1637,9 @@ test('the gallery filters by mode, color and date, and a Zen piece takes a name'
     expect(names()).not.toContain(name);
     choose('Color', '');
     expect(names()).toHaveLength(6);
-    expect(screen.getByText('6 of 7 pieces')).toBeVisible();
+    expect(screen.getByText('6 of 7 gradients')).toBeVisible();
     fireEvent.click(screen.getByRole('radio', { name: 'Zen' }));
-    expect(screen.getByText('0 of 7 pieces')).toBeVisible();
+    expect(screen.getByText('0 of 7 gradients')).toBeVisible();
     choose('Date', '');
     expect(names()).toEqual([name]);
     view.unmount();
@@ -1697,7 +1697,7 @@ test('Redo repeats undone swaps until a new swap, and locked tiles only shake', 
   click('Redo');
   click('Redo');
   expect(colors()).toEqual(swapped);
-  expect(screen.getByText('Total moves: 2')).toBeInTheDocument();
+  expect(screen.getByText('Total swaps: 2')).toBeInTheDocument();
   expect(screen.getByText('Redo')).toBeDisabled();
   click('Undo');
   for (const tile of [6, 7]) fireEvent.click(tiles[tile]!);

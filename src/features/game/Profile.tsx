@@ -5,7 +5,7 @@ import { chapters, isFinished } from './levels';
 import { createAfterglow } from './engine/afterglow';
 import styles from './Game.module.css';
 import { Group } from './Group';
-import { AskBirthday, dayOf, DayPicker } from './Birthday';
+import { AskBirthday, DayPicker, isDay, noDay } from './Birthday';
 import { birthdayDate, birthdayParts } from './birthdays';
 import Icon from './Icon';
 import { cornersOf } from './storage';
@@ -53,7 +53,7 @@ export default function Profile({
   const chapter = chapters.find((one) => one.id === profile.title && open(one));
   const title = badge?.name ?? chapter?.title;
   const birthday = birthdayParts(profile.birthday);
-  const [chosen, choose] = useState(() => dayOf(after.today));
+  const [chosen, choose] = useState(noDay);
   const dialog = useRef<HTMLDialogElement>(null);
   function setBirthday(birthday: string | undefined) {
     flushSync(() => changeProfile({ birthday }));
@@ -108,7 +108,9 @@ export default function Profile({
             <>
               <DayPicker
                 {...birthday}
-                change={({ month, day }) => changeProfile({ birthday: birthdayDate(month, day) })}
+                change={(next) =>
+                  isDay(next) && changeProfile({ birthday: birthdayDate(next.month, next.day) })
+                }
               />
               <div className={styles.controls}>
                 <button onClick={() => setBirthday(undefined)}>Remove birthday</button>

@@ -40,9 +40,9 @@ export default function Streak({ summary }: { summary: Summary }) {
       {summary.played > 0 && <p className={styles.played}>{daysPlayed(summary)}</p>}
       {(streak > 0 || longest > 1) && (
         <p>
-          {[streakText(summary), longest > streak && `longest ${streak ? '' : 'streak '}${longest}`]
-            .filter(Boolean)
-            .join(' · ')}
+          {streak
+            ? streakText(summary) + (longest > streak ? `, your longest is ${longest}` : '')
+            : `${longest}-day streak, your longest`}
         </p>
       )}
       {chain.length > 0 && (

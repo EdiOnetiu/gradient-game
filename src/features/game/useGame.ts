@@ -307,11 +307,11 @@ export function useGame() {
     setMessage(
       {
         start: 'Game started.',
-        shuffle: zen ? 'Shuffled.' : 'Shuffled. No moves yet.',
+        shuffle: zen ? 'Shuffled.' : 'Shuffled. No swaps yet.',
         leave: 'Back to the start screen.' + (phase === 'won' ? '' : ' Your game is kept.'),
         restart: 'Restarted from the opening.',
-        undo: zen ? 'Undone.' : `Undone. Total moves: ${moves - 1}.`,
-        redo: zen ? 'Redone.' : `Redone. Total moves: ${moves + 1}.`,
+        undo: zen ? 'Undone.' : `Undone. Total swaps: ${moves - 1}.`,
+        redo: zen ? 'Redone.' : `Redone. Total swaps: ${moves + 1}.`,
       }[action],
     );
     focusAfter.current = leaves ? mode : 'board';
@@ -326,7 +326,7 @@ export function useGame() {
       setMessage(`Selected ${location}. Choose another tile.`);
     else if (from === undefined && selected === position) setMessage('Selection cancelled.');
     else if (zen) setMessage(`Swapped with ${location}.`);
-    else setMessage(`Swapped with ${location}. ${moves + 1} ${moves === 0 ? 'move' : 'moves'}.`);
+    else setMessage(`Swapped with ${location}. ${moves + 1} ${moves === 0 ? 'swap' : 'swaps'}.`);
     dispatch(from === undefined ? { type: 'select', position } : { type: 'drag', from, position });
   }
 

@@ -11,7 +11,7 @@ export function Counts({ play }: { play: Play }) {
     <ul className={styles.count}>
       {(
         [
-          ['Total moves', moves, 'move'],
+          ['Total swaps', moves, 'swap'],
           ['Hints', hints, 'hint'],
           ['Undos', undos, 'undo'],
         ] as const

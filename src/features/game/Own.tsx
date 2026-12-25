@@ -1,6 +1,6 @@
 import { useRef, useState, type ChangeEvent } from 'react';
 import { birthdayName, birthdayPuzzle } from './birthdays';
-import { DayPicker } from './Birthday';
+import { DayPicker, isDay, noDay } from './Birthday';
 import type { Choice, Size } from './engine/generate';
 import type { Color } from './engine/gradient';
 import { cornersFrom, ownPuzzle } from './engine/own';
@@ -34,11 +34,10 @@ async function quartersOf(file: File) {
 }
 
 // Colors from a photo, a birthday or chosen one by one. The result plays like a shared puzzle.
-function Choices({ size, today }: { size: Choice; today: string }) {
+function Choices({ size }: { size: Choice }) {
   const input = useRef<HTMLInputElement>(null);
   const [seed] = useState(() => Math.floor(Math.random() * 2 ** 32));
-  const [month, day] = [Number(today.slice(5, 7)) - 1, Number(today.slice(8))];
-  const [date, setDate] = useState({ month, day });
+  const [date, setDate] = useState(noDay);
   const usual: Size = size === 'any' ? '5x5' : size;
   const [own, setOwn] = useState<{ corners: string[]; size: Size }>(() => ({
     corners: ['35236f', 'da3466', '27c1c9', 'ffd572'],
@@ -100,10 +99,13 @@ function Choices({ size, today }: { size: Choice; today: string }) {
         <DayPicker {...date} change={setDate} />
         <div className={styles.rows}>
           <button
-            onClick={() => take(split(cornersOf(birthdayPuzzle(date.month, date.day).id)), '5x5')}
+            disabled={!isDay(date)}
+            onClick={() =>
+              isDay(date) && take(split(cornersOf(birthdayPuzzle(date.month, date.day).id)), '5x5')
+            }
           >
             <Icon name="calendar" />
-            Use {birthdayName(date.month, date.day)}
+            Use {isDay(date) ? birthdayName(date.month, date.day) : 'this birthday'}
           </button>
         </div>
       </Group>

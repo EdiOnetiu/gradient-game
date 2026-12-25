@@ -232,7 +232,7 @@ function Row({ play, mode }: { play: Play; mode: 'Classic' | 'Zen' | 'Shared' })
       )}
       {mode === 'Zen' && (
         <div className={styles.make}>
-          <Own key={freeSize} size={freeSize} today={summary.today} />
+          <Own key={freeSize} size={freeSize} />
         </div>
       )}
     </section>

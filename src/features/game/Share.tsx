@@ -47,7 +47,7 @@ export default function Share({
     title +
     (score === null
       ? ' · Solved!'
-      : ` · ${score}/1000 · Moves: ${history.length} · Hints: ${hints} · Undos: ${undos}`);
+      : ` · ${score}/1000 · Swaps: ${history.length} · Hints: ${hints} · Undos: ${undos}`);
 
   async function share(text?: string) {
     setManual('');

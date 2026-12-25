@@ -76,7 +76,7 @@ test('start, swap two tiles and reset the gradient', async ({ page, hasTouch }) 
   await expect(shuffle).toHaveCount(0);
   await start[action]();
   await expect(shuffle).toHaveCount(0);
-  await expect(page.getByText('Total moves: 0', { exact: true })).toBeVisible();
+  await expect(page.getByText('Total swaps: 0', { exact: true })).toBeVisible();
   await expect(tiles).toHaveCount(36);
   const original = await solvedColors(page, 'Shared');
   expect(new Set(original).size).toBe(36);
@@ -108,12 +108,12 @@ test('start, swap two tiles and reset the gradient', async ({ page, hasTouch }) 
     const top = await page.evaluate(() => scrollY);
     await tiles.nth(34).scrollIntoViewIfNeeded();
     expect(await page.evaluate(() => scrollY)).toBeGreaterThan(top);
-    await expect(page.getByText('Total moves: 0', { exact: true })).toBeVisible();
+    await expect(page.getByText('Total swaps: 0', { exact: true })).toBeVisible();
     await page.setViewportSize(viewport);
   }
   await tiles.nth(2)[action]();
   await tiles.nth(3)[action]();
-  await expect(page.getByText('Total moves: 1', { exact: true })).toBeVisible();
+  await expect(page.getByText('Total swaps: 1', { exact: true })).toBeVisible();
   expect((await colors()).slice(2, 4)).toEqual([shuffled[3], shuffled[2]]);
 
   await tiles.nth(2)[action]();
@@ -121,9 +121,9 @@ test('start, swap two tiles and reset the gradient', async ({ page, hasTouch }) 
   await expect(shuffle).toBeEnabled();
   await shuffle[action]();
   await page.getByText('Confirm shuffle')[action]();
-  await expect(page.getByText('Total moves: 0', { exact: true })).toBeVisible();
+  await expect(page.getByText('Total swaps: 0', { exact: true })).toBeVisible();
   await tiles.nth(3)[action]();
-  await expect(page.getByText('Total moves: 0', { exact: true })).toBeVisible();
+  await expect(page.getByText('Total swaps: 0', { exact: true })).toBeVisible();
   await page.getByText('More', { exact: true })[action]();
   await page.getByRole('button', { name: 'Back to start' })[action]();
   await expect(page.getByRole('button', { name: 'Continue shared puzzle 6×6' })).toBeFocused();
@@ -311,7 +311,7 @@ test('resizing and theme changes preserve the attempt', async ({ page }) => {
     await page.setViewportSize({ width, height });
     expect(await colors()).toEqual(before);
     await expect(tiles.nth(1)).toHaveAttribute('aria-pressed', 'true');
-    await expect(page.getByText('Total moves: 1', { exact: true })).toBeVisible();
+    await expect(page.getByText('Total swaps: 1', { exact: true })).toBeVisible();
   }
 });
 
@@ -370,7 +370,7 @@ for (const [mode, level, size] of [
     }
     expect(moves).toBeGreaterThan(0);
     await expect(page.getByRole('status')).toContainText(
-      mode === 'Zen' ? 'Solved!' : `Restored in ${moves} moves`,
+      mode === 'Zen' ? 'Solved!' : `Restored in ${moves} swaps`,
     );
     await expect(page.getByRole('status')).toBeInViewport({ ratio: 1 });
     if (mode === 'Daily')
@@ -445,7 +445,7 @@ for (const [mode, level, size] of [
 test('production ignores the development flag', async ({ page }) => {
   await page.goto('./?dev=1');
   await page.getByRole('button', { name: 'Start Classic' }).click();
-  await expect(page.getByText('Total moves: 0')).toBeVisible();
+  await expect(page.getByText('Total swaps: 0')).toBeVisible();
   await expect(page.getByRole('grid')).toHaveText('');
   await expect(page.getByText(/^Seed:/)).toHaveCount(0);
 });
@@ -476,7 +476,7 @@ test('a gallery of 1000 solves opens a piece and returns to the same place', asy
     const dialog = page.getByRole('dialog');
     await expect(dialog.getByRole('img', { name: 'Restored gradient' })).toBeVisible();
     await dialog.getByRole('radio', { name: 'Fingerprint' }).check();
-    const print = dialog.getByRole('img', { name: 'Move fingerprint' });
+    const print = dialog.getByRole('img', { name: 'Swap fingerprint' });
     await expect(print).toBeVisible();
     const turn = () =>
       print.evaluate((node) => getComputedStyle(node.parentElement!).animationName);
@@ -628,14 +628,14 @@ test('challenge links reproduce the opening and ask before replacing progress', 
   await expect(page.getByText(/Keep my game/)).toHaveCount(0);
   await page.getByRole('button', { name: 'Back to start' })[press]();
   await page.getByRole('button', { name: 'Continue Classic level 1' })[press]();
-  await expect(page.getByText('Total moves: 1', { exact: true })).toBeVisible();
+  await expect(page.getByText('Total swaps: 1', { exact: true })).toBeVisible();
   expect(page.url()).not.toContain('puzzle=');
   await page.goto(link);
   const play = page.getByText('Play shared puzzle · 4×4');
   await play[press]();
   await tiles.nth(1)[press]();
   await tiles.nth(2)[press]();
-  await expect(page.getByText('Total moves: 1', { exact: true })).toBeVisible();
+  await expect(page.getByText('Total swaps: 1', { exact: true })).toBeVisible();
   await page.goto(link);
   await expect(page.getByText(/Keep my game/)).toBeVisible();
   await play[press]();
@@ -646,7 +646,7 @@ test('challenge links reproduce the opening and ask before replacing progress', 
   await page.getByText('Confirm challenge')[press]();
   await expect(tiles.nth(1)).toBeFocused();
   expect(await colors()).toEqual(opening);
-  await expect(page.getByText('Total moves: 0')).toBeVisible();
+  await expect(page.getByText('Total swaps: 0')).toBeVisible();
 });
 
 test('a 4×6 link shows its own colors and can be solved by keyboard and downloaded', async ({
@@ -728,7 +728,7 @@ test('a shared puzzle asks before replacing a game saved in another tab', async 
   await other.getByText('Play shared puzzle · 4×4').click();
   await other.getByRole('grid').getByRole('button').nth(1).click();
   await other.getByRole('grid').getByRole('button').nth(2).click();
-  await expect(other.getByText('Total moves: 1')).toBeVisible();
+  await expect(other.getByText('Total swaps: 1')).toBeVisible();
   const save = () => page.evaluate(() => localStorage.getItem('gradient-game.attempt.v3.Shared'));
   const before = await save();
   expect(before).toContain('v3-4x4');
@@ -879,7 +879,7 @@ test('invalid links open the start screen, keep the saved game and drop old data
     'gradient-game.attempt.v2',
   );
   await page.getByRole('button', { name: 'Continue Classic level 1' }).click();
-  await expect(page.getByText('Total moves: 1', { exact: true })).toBeVisible();
+  await expect(page.getByText('Total swaps: 1', { exact: true })).toBeVisible();
 });
 
 test('download solved colors as a square PNG and copy a scored result', async ({ page }) => {
@@ -917,7 +917,7 @@ test('download solved colors as a square PNG and copy a scored result', async ({
   await expect(tile).toHaveCSS('border-radius', '0px');
   await expect(page.getByRole('button', { name: 'Result copied.' })).toBeVisible();
   expect(await page.evaluate(() => sessionStorage.getItem('copy'))).toMatch(
-    /Classic .*333\/1000 .*Moves: .*Hints: .*Undos: 0/,
+    /Classic .*333\/1000 .*Swaps: .*Hints: .*Undos: 0/,
   );
   await page.getByRole('button', { name: 'Share artwork' }).click();
   await expect
@@ -998,7 +998,7 @@ test('glides leave hit targets fixed and allow the next swap immediately', async
   await expect.poll(() => first.boundingBox()).toEqual(start);
   await first[press]();
   await second[press]();
-  await expect(page.getByText('Total moves: 2')).toBeVisible();
+  await expect(page.getByText('Total swaps: 2')).toBeVisible();
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await expect(moving).toHaveCount(0);
   await page.getByText('Undo', { exact: true }).click();
@@ -1058,7 +1058,7 @@ test('drag cancels safely and exchanges exactly two tiles', async ({
   } else await source.dragTo(target);
   await expect(source.locator('[data-glide]')).toHaveCount(1);
   await expect(target.locator('[data-glide]')).toHaveCount(0);
-  await expect(page.getByText('Total moves: 1')).toBeVisible();
+  await expect(page.getByText('Total swaps: 1')).toBeVisible();
   expect(await colors()).toEqual([opening[0], opening[2], opening[1], ...opening.slice(3)]);
   await expect(page.getByRole('button', { pressed: true })).toHaveCount(0);
   await page.getByText('Undo', { exact: true })[hasTouch ? 'tap' : 'click']();
@@ -1117,7 +1117,7 @@ for (const [size, id] of [
     await page.goto('./?puzzle=' + id);
     await page.getByRole('button', { name: /Play shared/ }).click();
     const tiles = page.getByRole('gridcell').getByRole('button');
-    await expect(page.getByText('Total moves: 0')).toBeVisible();
+    await expect(page.getByText('Total swaps: 0')).toBeVisible();
     const [width, height] = id.slice(3, 6).split('x').map(Number) as [number, number];
     // What the eye sees: the drawn marks, their size and the lock beside them.
     const seen = () =>
@@ -1242,7 +1242,11 @@ test('the own birthday is asked for once, stays on Me and is always perfect', as
   await page.setViewportSize({ width: 320, height: 640 });
   await page.goto('./#me');
   const birthday = page.getByRole('region', { name: 'Birthday gradient' });
+  // Nothing can be saved before both parts are chosen.
+  await expect(birthday.getByLabel('Day')).toHaveValue('');
+  await expect(birthday.getByRole('button', { name: 'is my birthday' })).toBeDisabled();
   await birthday.getByLabel('Month').selectOption('January');
+  await expect(birthday.getByRole('button', { name: 'is my birthday' })).toBeDisabled();
   await birthday.getByLabel('Day').selectOption('31');
   await birthday.getByLabel('Month').selectOption('February');
   await expect(birthday.getByLabel('Day')).toHaveValue('29');
@@ -1289,7 +1293,7 @@ test('a win turns between its gradient and its fingerprint', async ({ page }) =>
   await page.goto('./');
   await page.getByRole('button', { name: 'Start Classic' }).click();
   await solveLevel(page);
-  const print = page.getByRole('img', { name: 'Move fingerprint' });
+  const print = page.getByRole('img', { name: 'Swap fingerprint' });
   await expect(print).toHaveCount(0);
   const sides = page.getByRole('group', { name: 'Show' });
   const bar = (await sides.boundingBox())!;
@@ -1334,7 +1338,7 @@ test('the title leads to the start screen from everywhere and keeps the game', a
   const resume = page.getByRole('button', { name: /^Continue Classic/ });
   await expect(resume).toBeFocused();
   await resume.click();
-  await expect(page.getByText('Total moves: 1')).toBeVisible();
+  await expect(page.getByText('Total swaps: 1')).toBeVisible();
   // Also from Me, with the game still open behind it.
   await page.getByRole('link', { name: 'Me', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Me', exact: true })).toBeFocused();
@@ -1542,7 +1546,7 @@ test('failed offline registration leaves play available', async ({ page }) => {
   await expect(page.getByText(/Offline setup unavailable/)).toBeVisible();
   await page.getByRole('button', { name: 'Close Settings' }).click();
   await page.getByRole('button', { name: 'Start Classic' }).click();
-  await expect(page.getByText('Total moves: 0')).toBeVisible();
+  await expect(page.getByText('Total swaps: 0')).toBeVisible();
 });
 
 test('theme, pattern and motion preferences survive reload and Help returns focus', async ({
@@ -1875,7 +1879,10 @@ test('a photo and four colors become a gradient to play', async ({ page }) => {
   await expect.poll(corners).not.toBe(usual);
   const [blue] = (await corners())!.match(/.{6}/g)!;
   expect(parseInt(blue!.slice(4), 16)).toBeGreaterThan(150);
-  await sheet.getByRole('button', { name: /^Use / }).click();
+  await expect(sheet.getByRole('button', { name: 'Use this birthday' })).toBeDisabled();
+  await sheet.getByLabel('Day').selectOption('3');
+  await sheet.getByLabel('Month').selectOption('March');
+  await sheet.getByRole('button', { name: 'Use 3 March' }).click();
   await expect(play).toHaveText('Play 5×5');
   await choose(false);
   await expect(sheet.getByText('This file could not be opened as a photo.')).toBeVisible();
@@ -2120,12 +2127,12 @@ test('a fingerprint draws itself again, but not with Reduce motion', async ({ pa
       .last()
       .click();
   }
-  const watch = page.getByRole('button', { name: 'Watch your moves' });
+  const watch = page.getByRole('button', { name: 'Watch your swaps' });
   await expect(watch).toHaveCount(0);
   await page.getByRole('radio', { name: 'Fingerprint', exact: true }).check({ force: true });
   const picture = () =>
     page
-      .getByRole('img', { name: 'Move fingerprint' })
+      .getByRole('img', { name: 'Swap fingerprint' })
       .locator('canvas')
       .evaluate((canvas: HTMLCanvasElement) =>
         canvas
