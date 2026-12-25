@@ -10,11 +10,11 @@ import styles from './Game.module.css';
 import Intro from './Intro';
 import Me, { useScreen } from './Me';
 import Playing, { Counts } from './Playing';
-import Sides from './Sides';
+import Sides, { Print } from './Sides';
 import Start, { Challenge } from './Start';
 import Tools from './Tools';
 import { dimensions, useGame } from './useGame';
-import Victory, { Print, Result } from './Victory';
+import Victory, { Result } from './Victory';
 
 const dailyDate = new Intl.DateTimeFormat('en-GB', { dateStyle: 'long', timeZone: 'UTC' });
 const dayAndMonth = new Intl.DateTimeFormat('en-GB', {

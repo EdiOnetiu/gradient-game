@@ -1,5 +1,5 @@
 import { memo, useId, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react';
-import { download, Preview, shareArtwork } from './Artwork';
+import { Preview } from './Artwork';
 import { birthdayOf } from './birthdays';
 import { levelOf } from './levels';
 import { rewardOf } from './rewards';
@@ -9,13 +9,14 @@ import Favorite from './Favorite';
 import Full from './Full';
 import styles from './Game.module.css';
 import Icon from './Icon';
-import { Picture } from './Profile';
+import Points from './Points';
 import { cornersOf, type Piece } from './progress';
 import type { Puzzle } from './engine/puzzleId';
 import { Framed, Lines } from './Thumb';
 import Select from './Select';
 import { Sheet } from './Sheet';
-import Sides from './Sides';
+import Share from './Share';
+import Sides, { Print } from './Sides';
 import type { Play } from './useGame';
 
 const localDate = new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium' });
@@ -27,11 +28,11 @@ const dateOf = ({ day, at }: Piece) =>
   day ? dailyDate.format(Date.parse(day)) : localDate.format(at);
 
 // Only a solved Daily has a day here, so its name is no secret. The list may have changed since.
-function givenName(piece: Piece) {
-  const daily = piece.day ? dailyOn(piece.day) : null;
-  if (daily?.puzzle.id === piece.puzzle.id) return daily.name;
-  return ownName(piece.puzzle);
+function dailyOf({ day, puzzle }: Piece) {
+  const daily = day ? dailyOn(day) : null;
+  return daily?.puzzle.id === puzzle.id ? daily : null;
 }
+const givenName = (piece: Piece) => dailyOf(piece)?.name ?? ownName(piece.puzzle);
 const ownName = ({ id }: Puzzle) => (levelOf(id) ?? rewardOf(id) ?? birthdayOf(id))?.name;
 
 // Others go by the player's own name, or by their colors.
@@ -78,7 +79,10 @@ export function Opened({
   play: Play;
   heading: RefObject<HTMLHeadingElement | null>;
 }) {
-  const { mode, puzzle, day, history, hints, score } = piece;
+  const { puzzle, day, history, hints, undos, score } = piece;
+  // A Daily also played from a link stays that Daily.
+  const mode = day ? 'Daily' : piece.mode;
+  const zen = piece.mode === 'Zen';
   const dialog = useRef<HTMLDialogElement>(null);
   const [fingerprint, setFingerprint] = useState(false);
   const [notice, setNotice] = useState('');
@@ -98,12 +102,10 @@ export function Opened({
     };
   }, [heading]);
   // The day puts the Daily's date and name in the file name.
-  const item = {
-    puzzle: day ? { ...puzzle, day } : puzzle,
-    history: fingerprint ? history : [],
-  };
-  const size = puzzle.width + '×' + puzzle.height;
-  const title = 'Gradient Game · ' + (day ? 'Daily ' + day : size);
+  const dated = day ? { ...puzzle, day } : puzzle;
+  const fact = dailyOf(piece)?.fact;
+  const count = (many: number, word: string) => many + ' ' + word + (many === 1 ? '' : 's');
+  const counted = count(history.length, 'move') + ' · ' + count(hints, 'hint');
   return (
     <Sheet
       title={name}
@@ -113,24 +115,52 @@ export function Opened({
         if (dialog.current?.open === false) close();
       }}
     >
-      <div key={String(fingerprint)} className={styles.turn}>
-        <Preview item={item} />
-      </div>
-      <p aria-live="polite">
-        {fingerprint
-          ? 'Fingerprint. Each arc traces a swap from dot to ring. Undone swaps are left out.'
-          : 'The gradient as you restored it.'}
-      </p>
-      <p>
-        {day ? 'Daily of ' : 'Solved '}
-        {dateOf(piece)} · {size}
-        {mode !== 'Zen' && (
+      <div className={styles.opened}>
+        <div key={String(fingerprint)} className={styles.turn}>
+          <Preview item={{ puzzle, history: fingerprint ? history : [] }} />
+        </div>
+        <Sides fingerprint={fingerprint} turn={setFingerprint} />
+        {fingerprint && <Print item={piece} />}
+        <span>
+          {mode} · {dateOf(piece)} · {puzzle.width}×{puzzle.height}
+        </span>
+        {fact && <span>{fact}</span>}
+        {!zen && (
           <>
-            {' '}
-            · Moves: {history.length} · Hints: {hints} · Score: {score}/1000
+            <span className={styles.spoken}>
+              Score: {score} of 1000. {counted}.
+            </span>
+            <Points points={score} about={counted} />
           </>
         )}
-      </p>
+      </div>
+      <Share
+        game={{ puzzle: dated, mode, phase: 'won', history, hints, undos }}
+        score={zen ? null : score}
+        fingerprint={fingerprint}
+        favorite={<Favorite play={play} id={puzzle.id} short />}
+      >
+        {day && (
+          <a href={'?daily=' + day} aria-label="Play again">
+            <Icon name="restart" />
+            Again
+          </a>
+        )}
+        <button aria-label="Full screen" onClick={() => setWide(true)}>
+          <Icon name="full" />
+          Full
+        </button>
+        <button
+          aria-label="Use as my picture"
+          onClick={() => {
+            play.changeProfile({ corners: cornersOf(puzzle.id) });
+            setNotice('This is your picture now.');
+          }}
+        >
+          <Icon name="person" />
+          Picture
+        </button>
+      </Share>
       {!givenName(piece) && (
         <label>
           Name
@@ -147,42 +177,6 @@ export function Opened({
           />
         </label>
       )}
-      <div className={styles.controls}>
-        <button onClick={() => setFingerprint(!fingerprint)}>
-          <Icon name="turn" />
-          {fingerprint ? 'Show gradient' : 'Show fingerprint'}
-        </button>
-        <button onClick={() => setWide(true)}>
-          <Icon name="full" />
-          Full screen
-        </button>
-        {typeof navigator.canShare === 'function' && (
-          <button onClick={async () => setNotice(await shareArtwork(item, title))}>
-            <Icon name="share" />
-            Share artwork
-          </button>
-        )}
-        <button onClick={() => setNotice(download(item))}>
-          <Icon name="download" />
-          Download PNG
-        </button>
-        {day && (
-          <a href={'?daily=' + day}>
-            <Icon name="play" />
-            Play again
-          </a>
-        )}
-        <Favorite play={play} id={puzzle.id} />
-        <button
-          onClick={() => {
-            play.changeProfile({ corners: cornersOf(puzzle.id) });
-            setNotice('This is your picture now.');
-          }}
-        >
-          <Picture corners={cornersOf(puzzle.id)} />
-          Use as my picture
-        </button>
-      </div>
       <p aria-live="polite">{notice}</p>
       {wide && <Full puzzle={puzzle} close={() => setWide(false)} />}
     </Sheet>

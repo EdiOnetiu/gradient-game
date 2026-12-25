@@ -12,7 +12,7 @@ export default function Share({
   favorite,
   children,
 }: {
-  game: typeof initialState;
+  game: Pick<typeof initialState, 'puzzle' | 'mode' | 'phase' | 'history' | 'hints' | 'undos'>;
   score: number | null;
   fingerprint?: boolean;
   favorite?: ReactNode;
