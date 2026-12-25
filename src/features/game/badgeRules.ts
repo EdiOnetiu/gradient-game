@@ -343,7 +343,7 @@ const stepOf = ([id, , , , key, steps]: Rule, counts: Counts, earned: Earned) =>
 // Which open badges are finished, and whether all hidden ones are.
 function finishedOf(counts: Counts, earned: Earned) {
   const [tiles, secrets] = partsOfMasterpiece.map((some) =>
-    some.map((rule) => stepOf(rule, counts, earned) === rule[5].length),
+    some.map((rule) => stepOf(rule, counts, earned) >= rule[5].length),
   );
   return { tiles: tiles!, star: secrets!.every(Boolean) };
 }
