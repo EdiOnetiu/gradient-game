@@ -5,7 +5,8 @@ import { beginAttempt, modes, type initialState } from './engine/game';
 import { hintFor } from './engine/classic';
 import { isSolved, swap } from './engine/puzzle';
 import { isLocked, parsePuzzle, type Puzzle } from './engine/puzzleId';
-import { attemptPrefix, waitingPrefix, text, read, write, keysWith } from './storage';
+import { text, read, write, keysWith } from './local';
+import { attemptPrefix, waitingPrefix } from './storage';
 
 // Unfinished games: saving, restoring and replaying them.
 export type Game = typeof initialState;

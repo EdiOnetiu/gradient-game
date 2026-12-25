@@ -17,7 +17,7 @@ interface GameState {
   board: readonly number[];
   selected: number | null;
   phase: 'preview' | 'playing' | 'won';
-  // Began after the UTC day of its Daily had ended.
+  // Began after the day of its Daily had ended.
   late: boolean;
 }
 

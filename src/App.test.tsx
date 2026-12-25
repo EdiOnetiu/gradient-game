@@ -525,7 +525,7 @@ test('Zen leaves counters out of actions and victory', () => {
   expect(text()).not.toMatch(/\d+ moves?|total moves|score|minimum|points/i);
 });
 
-test('Daily preview rolls over at midnight UTC without a reload', () => {
+test('Daily preview rolls over at midnight without a reload', () => {
   vi.useFakeTimers();
   try {
     vi.setSystemTime(new Date('2026-12-31T23:59:59Z'));
@@ -546,7 +546,7 @@ test('Daily preview rolls over at midnight UTC without a reload', () => {
   }
 });
 
-test('Daily starts by UTC date and keeps its date through a midnight restart', () => {
+test('Daily starts by date and keeps its date through a midnight restart', () => {
   vi.useFakeTimers();
   try {
     vi.setSystemTime(new Date('2026-12-31T23:59:59Z'));
@@ -559,13 +559,13 @@ test('Daily starts by UTC date and keeps its date through a midnight restart', (
     vi.setSystemTime(new Date('2027-01-01T00:00:00Z'));
     click('Restart');
     expect(colors()).toEqual(opening);
-    expect(screen.getByText('31 December 2026 UTC')).toBeVisible();
+    expect(screen.getByText('31 December 2026')).toBeVisible();
     solve(tiles, target);
     expect(screen.getByRole('status')).toHaveTextContent('Score: 1000 of 1000');
     click('Back to start');
     click('Start Daily');
     expect(colors()).not.toEqual(opening);
-    expect(screen.getByText('1 January 2027 UTC')).toBeVisible();
+    expect(screen.getByText('1 January 2027')).toBeVisible();
     // The restart began a new attempt after the day had ended.
     expect(solves()).toMatchObject([{ day: '2026-12-31', late: true }]);
   } finally {
@@ -1086,7 +1086,12 @@ test('a future Daily opened offline cannot be started or continued once the site
       await online(site);
       const early = /Play shared|Continue|Keep my game|Restart|Play again/;
       expect(screen.queryByRole('button', { name: early })).toBeNull();
-      expect(document.body.textContent).not.toMatch(/2026-12-19|19 December|Made-up/);
+      const opens = 'This Daily opens on 19 December 2026.';
+      // A link says when, but neither name nor colors.
+      if (stage !== 'saved') expect(screen.getByText(opens)).toBeVisible();
+      expect(document.body.textContent!.replace(opens, '')).not.toMatch(
+        /2026-12-19|19 December|Made-up/,
+      );
       expect(screen.getByRole('button', { name: 'Start Daily' })).toBeEnabled();
       // The saved game waits for its day.
       if (stage === 'playing' || stage === 'saved')
@@ -1171,7 +1176,11 @@ test('no action in any tab replaces a hidden Daily, and it returns on its day', 
       fireEvent.click(find(query ? /Play shared Daily/ : 'Start Daily'));
       fireEvent.click(screen.getByText(/^Confirm /));
       expect(localStorage.getItem(key)).toBe(hidden);
-      expect(localStorage).toHaveLength(2);
+      expect(Object.keys(localStorage).sort()).toEqual([
+        key,
+        'gradient-game.day.v1',
+        'gradient-game.intro.v1',
+      ]);
     }
   } finally {
     history.replaceState(null, '', '/');
@@ -1426,7 +1435,7 @@ test('Continue keeps the Daily opening, date and assistance after undo to zero',
     expect(screen.getByText('Undos: 1')).toBeVisible();
     expect(screen.getByText('Hint')).toBeDisabled();
     expect(screen.getByText('Undo')).toBeDisabled();
-    expect(screen.getByText('31 December 2026 UTC')).toBeVisible();
+    expect(screen.getByText('31 December 2026')).toBeVisible();
     click('Back to start');
     expect(find('Continue Daily 2026-12-31')).toBeVisible();
   } finally {

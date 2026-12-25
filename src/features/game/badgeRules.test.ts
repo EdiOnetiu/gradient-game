@@ -25,6 +25,7 @@ const solve = (news: Partial<Solve> = {}): Solve => ({
   puzzle: parsePuzzle(`v3-4x4-35236fda346627c1c9ffd572-c-${clock++}`)!,
   day: undefined,
   at: noon + clock,
+  on: undefined,
   late: false,
   score: 1000,
   history: [[0, 1]],

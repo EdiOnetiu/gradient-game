@@ -2,6 +2,7 @@ import { beforeEach, expect, test, vi } from 'vitest';
 import fixture from './engine/fixtures/puzzles.json';
 import { hintFor } from './engine/classic';
 import { birthdayPuzzle } from './birthdays';
+import { today } from './clock';
 import { dailyOn } from './daily';
 import { beginAttempt, gameReducer, initialState, modes } from './engine/game';
 import { parsePuzzle } from './engine/puzzleId';
@@ -9,6 +10,7 @@ import {
   announceBadges,
   moveFavorites,
   records,
+  rememberDays,
   removeOldProgress,
   resetEverything,
   resetSolves,
@@ -164,6 +166,7 @@ test('records every mode once in the agreed format and clears the unfinished gam
     mode: 'Daily',
     day: '2026-12-20',
     at: Date.parse('2026-12-20T12:02Z'),
+    on: '2026-12-20',
     hints: 1,
     undos: 2,
     patterns: true,
@@ -559,6 +562,73 @@ test('only the own birthday is always perfect, and only its first solve counts',
     expect(savedProfile().birthday).toBeUndefined();
     expect(scores()).toEqual([0, 0]);
   } finally {
+    vi.useRealTimers();
+  }
+});
+
+test('a journey west or an old save loses no solve, streak or unfinished Daily', () => {
+  vi.useFakeTimers();
+  try {
+    vi.stubEnv('TZ', 'Asia/Tokyo');
+    for (const day of ['2026-12-25', '2026-12-26']) {
+      vi.setSystemTime(new Date(day + 'T12:00:00+09:00'));
+      syncProgress(win(daily(day)), false, () => {});
+    }
+    const kept = () => {
+      const { streak, solved, gallery, last } = records(today());
+      return [streak, solved.size, gallery.length, last];
+    };
+    expect(kept()).toEqual([2, 2, 2, '2026-12-26']);
+    // The evening of the 25th in Los Angeles, a few hours after the flight.
+    vi.stubEnv('TZ', 'America/Los_Angeles');
+    vi.setSystemTime(new Date('2026-12-26T04:00:00Z'));
+    expect(kept()).toEqual([2, 2, 2, '2026-12-26']);
+    // A device from before this rule, or one that got the solves from a file.
+    localStorage.removeItem('gradient-game.day.v1');
+    expect(today()).toBe('2026-12-25');
+    rememberDays();
+    expect(kept()).toEqual([2, 2, 2, '2026-12-26']);
+    const file = readProgress(exportProgress()!);
+    localStorage.clear();
+    expect(addProgress(file as Record<string, unknown>, true)).toBe(2);
+    expect(kept()).toEqual([2, 2, 2, '2026-12-26']);
+    // Only an unfinished Daily.
+    localStorage.clear();
+    vi.stubEnv('TZ', 'Asia/Tokyo');
+    saveAttempt(daily('2026-12-26'));
+    vi.stubEnv('TZ', 'America/Los_Angeles');
+    localStorage.removeItem('gradient-game.day.v1');
+    rememberDays();
+    expect(savedModes()).toEqual(['Daily']);
+  } finally {
+    vi.unstubAllEnvs();
+    vi.useRealTimers();
+  }
+});
+
+test('a solve counts from the date the player had, also after a journey', () => {
+  vi.useFakeTimers();
+  try {
+    // Seven days late in Honolulu, where it is already the eighth day in UTC.
+    vi.stubEnv('TZ', 'Pacific/Honolulu');
+    for (const day of ['2026-12-07', '2026-12-09']) {
+      vi.setSystemTime(new Date(day + 'T12:00:00-10:00'));
+      syncProgress(win(daily(day)), false, () => {});
+    }
+    vi.setSystemTime(new Date('2026-12-15T20:00:00-10:00'));
+    syncProgress(win(daily('2026-12-08', '2026-12-15')), false, () => {});
+    expect(records('2026-12-15').longest).toBe(3);
+    vi.stubEnv('TZ', 'Asia/Tokyo');
+    expect(records('2026-12-16').longest).toBe(3);
+    // Older solves have no date and damaged ones are ignored.
+    const key = Object.keys(localStorage).find((key) =>
+      localStorage.getItem(key)!.includes('"day":"2026-12-08"'),
+    )!;
+    const solve = JSON.parse(localStorage.getItem(key)!);
+    localStorage.setItem(key, JSON.stringify({ ...solve, on: 'soon' }));
+    expect(records('2026-12-16').solved.size).toBe(3);
+  } finally {
+    vi.unstubAllEnvs();
     vi.useRealTimers();
   }
 });

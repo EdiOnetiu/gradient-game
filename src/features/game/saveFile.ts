@@ -1,6 +1,8 @@
+import { today } from './clock';
 import { modes } from './engine/game';
 import { parsePuzzle } from './engine/puzzleId';
 import { type Mode, restore } from './attempts';
+import { text, read, write, keysWith } from './local';
 import {
   app,
   attemptPrefix,
@@ -9,9 +11,6 @@ import {
   favoritePrefix,
   namePrefix,
   sizeKey,
-  text,
-  read,
-  write,
   profileKey,
   savedProfile,
   parseProfile,
@@ -19,9 +18,8 @@ import {
   parseSeen,
   settingsKey,
   sizeFrom,
-  keysWith,
 } from './storage';
-import { longestName, announceBadges, parseSolve, keepGradients } from './progress';
+import { longestName, announceBadges, parseSolve, keepGradients, rememberDays } from './progress';
 
 // What a file may hold, by the start of its key, and how each value is checked. Other keys are
 // left out of a file and refused in one.
@@ -104,6 +102,7 @@ export function addProgress(entries: Record<string, unknown>, theirProfile: bool
     }
     added.push(key);
   }
+  rememberDays();
   keepGradients(parseSeen(entries[seenKey]).gradients);
   // The solves of a file bring their badges without a note.
   announceBadges();
@@ -124,7 +123,7 @@ export function saveFile() {
   if (!content) return 'There is nothing to save yet.';
   const url = URL.createObjectURL(new Blob([content], { type: 'application/json' }));
   const a = document.createElement('a');
-  a.download = `gradient-game-${new Date().toISOString().slice(0, 10)}.json`;
+  a.download = `gradient-game-${today()}.json`;
   a.href = url;
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 60_000);

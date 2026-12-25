@@ -135,6 +135,9 @@ body {
   display: grid;
   gap: clamp(10px, 2svh, 20px);
 }
+.cards > p {
+  margin: 0;
+}
 .cards section {
   min-width: 0;
 }

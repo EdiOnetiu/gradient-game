@@ -16,6 +16,8 @@ import Week, { Repair } from './Week';
 
 type Mode = Play['mode'];
 
+const openingDate = new Intl.DateTimeFormat('en-GB', { dateStyle: 'long', timeZone: 'UTC' });
+
 const levels: Record<Choice, string> = {
   '4x4': 'Easy',
   '4x6': 'Medium',
@@ -267,6 +269,7 @@ export default function Start({ play, children }: { play: Play; children: ReactN
   );
   return (
     <div inert={pending !== null} className={styles.cards}>
+      {play.opens && <p>This Daily opens on {openingDate.format(Date.parse(play.opens))}.</p>}
       <section aria-labelledby="Daily" className={styles.daily}>
         {children}
         {!completedDaily && controls}
