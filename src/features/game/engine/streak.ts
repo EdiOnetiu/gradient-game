@@ -2,7 +2,9 @@ export interface DailySolve {
   day: string;
   // Completion time in milliseconds.
   at: number;
-  // The attempt began after its UTC day had ended.
+  // The player's date then. Older solves have none and use the UTC date.
+  on?: string | undefined;
+  // The attempt began after its day had ended.
   late: boolean;
 }
 
@@ -16,14 +18,19 @@ const weekOf = (number: number) => Math.floor((number + 3) / 7);
 export function streakOf(solves: readonly DailySolve[], today: string) {
   const now = dayNumber(today);
   const past = solves
-    .map(({ day, at, late }) => ({ day: dayNumber(day), at, late }))
+    .map(({ day, at, on, late }) => ({
+      day: dayNumber(day),
+      at,
+      on: on ? dayNumber(on) : Math.floor(at / length),
+      late,
+    }))
     .filter(({ day }) => day <= now);
   const solved = new Set(past.map(({ day }) => day));
   const counted = new Set(past.filter(({ late }) => !late).map(({ day }) => day));
   const repairs = new Map<number, number>();
-  for (const { day, at } of past.filter(({ late }) => late).sort((a, b) => a.at - b.at)) {
+  for (const { day, on } of past.filter(({ late }) => late).sort((a, b) => a.at - b.at)) {
     if (counted.has(day) || repairs.has(weekOf(day))) continue;
-    if (Math.floor(at / length) - day <= 7) repairs.set(weekOf(day), day);
+    if (on - day <= 7) repairs.set(weekOf(day), day);
   }
   for (const day of repairs.values()) counted.add(day);
 

@@ -3,9 +3,10 @@ import { birthdayParts } from './birthdays';
 import { isChapterTitle } from './levels';
 import { validDay } from './engine/daily';
 import { sizes, type Choice } from './engine/generate';
+import { read, write } from './local';
 import { rewards } from './rewards';
 
-// What the browser keeps: the keys, reading and writing them, and the simple values.
+// What the browser keeps: the keys and the simple values.
 export const app = 'gradient-game';
 // One unfinished game per mode, each under its own key, so tabs playing different modes
 // never overwrite each other. See ADR 0008.
@@ -21,41 +22,6 @@ export const namePrefix = 'gradient-game.name.v1.';
 export const sizeKey = 'gradient-game.size.v3';
 // The first gradient was solved or skipped.
 export const introKey = 'gradient-game.intro.v1';
-
-export function text(key: string) {
-  try {
-    return localStorage.getItem(key);
-  } catch {
-    return null;
-  }
-}
-
-export function read(key: string) {
-  try {
-    return JSON.parse(text(key) ?? 'null');
-  } catch {
-    return null;
-  }
-}
-
-export function write(key: string, value: unknown) {
-  try {
-    if (value === null) localStorage.removeItem(key);
-    else localStorage.setItem(key, JSON.stringify(value));
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-// Blocked storage holds no keys.
-export function keysWith(prefix: string) {
-  try {
-    return Object.keys(localStorage).filter((key) => key.startsWith(prefix));
-  } catch {
-    return [];
-  }
-}
 
 // The part of a puzzle ID that holds its four colors.
 export const cornersOf = (id: string) => id.split('-')[2]!;

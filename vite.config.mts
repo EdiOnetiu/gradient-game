@@ -19,6 +19,8 @@ export default defineConfig({
       exclude: ['**/*.test.ts', '**/fixtures/**'],
     },
     dir: 'src',
+    // Tests that need another time zone set it themselves.
+    env: { TZ: 'UTC' },
     environment: 'jsdom',
     setupFiles: './src/setupTests.ts',
   },

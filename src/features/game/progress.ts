@@ -1,4 +1,4 @@
-import { today } from './clock';
+import { rememberDay, today } from './clock';
 import { badgesOf } from './badgeRules';
 import { birthdayOf } from './birthdays';
 import { isDailyPuzzle, validDay } from './engine/daily';
@@ -7,7 +7,8 @@ import { classicScore, minimumMoves } from './engine/classic';
 import { parsePuzzle, type Puzzle } from './engine/puzzleId';
 import { rewards } from './rewards';
 import { streakOf, type DailySolve } from './engine/streak';
-import { type Game, hasUnsaved, saveAttempt, loadAttempts, replay } from './attempts';
+import { type Game, hasUnsaved, saveAttempt, loadAttempts, replay, savedGame } from './attempts';
+import { text, read, write, keysWith } from './local';
 import {
   app,
   attemptPrefix,
@@ -15,16 +16,12 @@ import {
   favoritePrefix,
   namePrefix,
   introKey,
-  text,
-  read,
-  write,
   type Profile,
   profileKey,
   savedProfile,
   seenKey,
   savedSeen,
   saveSeen,
-  keysWith,
   saveIntro,
 } from './storage';
 
@@ -63,7 +60,7 @@ const isCount = (value: unknown) => Number.isSafeInteger(value) && Number(value)
 const alphabet = '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ-_';
 
 export function parseSolve(saved: any) {
-  const { id, mode, day, at, late = false, swaps, hints, undos, patterns } = saved ?? {};
+  const { id, mode, day, at, on, late = false, swaps, hints, undos, patterns } = saved ?? {};
   if (
     typeof id !== 'string' ||
     typeof swaps !== 'string' ||
@@ -95,6 +92,7 @@ export function parseSolve(saved: any) {
     puzzle,
     day,
     at,
+    on: validDay(on) ? on : undefined,
     late,
     score,
     history,
@@ -114,6 +112,7 @@ function recordSolve(game: Game, patterns: boolean) {
     mode,
     day: puzzle.day,
     at,
+    on: today(),
     swaps: history.map(([a, b]) => alphabet.charAt(a) + alphabet.charAt(b)).join(''),
     hints,
     undos,
@@ -173,6 +172,14 @@ export function moveFavorites() {
   if (rest.length < old.length) write(key, rest.length ? rest : null);
 }
 
+// Progress from a file, or from before the Daily began at the player's own midnight, may hold a
+// Daily that has not begun here.
+export function rememberDays() {
+  for (const { day } of solves()) if (day) rememberDay(day);
+  const { day } = savedGame('Daily')?.puzzle ?? {};
+  if (day) rememberDay(day);
+}
+
 // Reports solves, favorites, the profile and saved games changed by another tab, or while this page was kept for
 // the Back button.
 export function watchProgress(report: () => void) {
@@ -220,7 +227,7 @@ export function records(today: string) {
   let firstOwn = own.length ? own.reduce((a, b) => (b.at < a.at ? b : a)) : null;
   for (const saved of all) {
     const solve = own.includes(saved) ? { ...saved, score: 1000 } : saved;
-    const { mode, puzzle, day, at, late, score } = solve;
+    const { mode, puzzle, day, at, on, late, score } = solve;
     if (!day || day <= today) {
       // Only the first one counts as perfect, so replays cannot collect badges.
       known.push(saved === firstOwn ? solve : saved);
@@ -234,7 +241,7 @@ export function records(today: string) {
       pieces.set(puzzle.id, best.day === date ? best : { ...best, day: date });
     }
     if (mode === 'Daily') {
-      daily.push({ day, at, late });
+      daily.push({ day, at, on, late });
       if (day <= today) solved.set(day, puzzle);
     } else if (mode !== 'Classic') continue;
     best[puzzle.id] = Math.max(best[puzzle.id] ?? 0, score);
@@ -256,6 +263,7 @@ export function records(today: string) {
 
 export function syncProgress(game: Game, patterns: boolean, report: (failed: boolean) => void) {
   if (game.phase === 'preview') return;
+  if (game.puzzle.day) rememberDay(game.puzzle.day);
   // Clear the unfinished game only once its solve is stored.
   const recorded = game.phase !== 'won' || recordSolve(game, patterns);
   report(!recorded || !saveAttempt(game) || hasUnsaved());

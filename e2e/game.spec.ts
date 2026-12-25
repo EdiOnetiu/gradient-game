@@ -832,8 +832,9 @@ test('a clock set ahead opens no future day while online', async ({ page, contex
   await page.goto('./?daily=' + tomorrow);
   await expect(page.getByRole('button', { name: 'Start Classic' })).toBeVisible();
   await expect(page.getByText(/Play shared/)).toHaveCount(0);
+  await expect(page.getByText(/^This Daily opens on \d+ \w+ \d+\.$/)).toBeVisible();
 
-  // Two time zones share one UTC day.
+  // The same date has the same gradient everywhere.
   const far = await context.browser()!.newContext({ timezoneId: 'Pacific/Kiritimati' });
   const other = await far.newPage();
   await other.goto(new URL('?daily=2026-12-21', page.url()).href);
@@ -1808,4 +1809,31 @@ test('drawings in Stats stay inside their tiles on a narrow phone', async ({ pag
       }).length,
   );
   expect(out).toBe(0);
+});
+
+test('the Daily follows the date of the player', async ({ browser, baseURL }) => {
+  // 26 December has begun on Kiritimati, but not in Honolulu.
+  const now = new Date('2026-12-25T12:00Z');
+  for (const [timezoneId, day] of [
+    ['Pacific/Kiritimati', '2026-12-26'],
+    ['Pacific/Honolulu', '2026-12-25'],
+  ] as const) {
+    const context = await browser.newContext({ timezoneId, serviceWorkers: 'block' });
+    const page = await context.newPage();
+    await page.clock.setFixedTime(now);
+    // The device decides.
+    await page.route('**/*', (route) =>
+      route.request().method() === 'HEAD' ? route.abort() : route.continue(),
+    );
+    await page.goto(baseURL + '?daily=2026-12-26');
+    const started = page.getByText(/Play shared Daily/);
+    const opens = page.getByText('This Daily opens on 26 December 2026.');
+    // The first gradient comes before the start screen.
+    if (day === '2026-12-25') await page.getByRole('button', { name: 'Skip' }).click();
+    await expect(day === '2026-12-26' ? started : opens).toBeVisible();
+    await expect(day === '2026-12-26' ? opens : started).toHaveCount(0);
+    if (day === '2026-12-25')
+      await expect(page.locator('time').first()).toHaveAttribute('datetime', day);
+    await context.close();
+  }
 });

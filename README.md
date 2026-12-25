@@ -49,7 +49,7 @@ The start screen shows the Daily in a large card, with a card each for Classic a
   be failed. Your solution is scored against the fewest possible swaps.
   A finished chapter gives you a poster of its gradients and a title for your profile.
 - **Zen** hides scores and counters. Hint, Undo and Shuffle remain available.
-- **Daily** gives everyone the same new 6×6 gradient for each UTC date with
+- **Daily** gives everyone the same new 6×6 gradient for each date with
   Classic scoring. Restart retries the same puzzle, even after midnight.
   Go back to the start for the current day. Daily has no Shuffle.
 
@@ -57,10 +57,10 @@ Each Daily has a number and a date. Its name appears once you solve it, also in
 the file name of a download. Each day adds a short fact about color. The week
 gets gradually harder, and on Sundays the preview shows only the four corners.
 
-The date on the Daily card changes at midnight UTC. When online,
+The date on the Daily card is your own and changes at your midnight. When online,
 the game compares your device clock with its own site, so a clock set ahead does
 not open future days. Continuing or replaying keeps the original puzzle date.
-A streak counts consecutive solved UTC puzzle dates through today or yesterday.
+A streak counts consecutive solved puzzle dates through today or yesterday.
 A day counts when its attempt began on that day, even if you finish after
 midnight. Each week from Monday to Sunday, one missed day also counts if you
 solve it within seven days.
@@ -100,11 +100,11 @@ shows the same gradient.
 
 **Share puzzle** sends a link to the same gradient and opening. It opens as a
 shared puzzle with Classic scoring, without changing your personal bests.
-Daily links open the Daily of the original UTC date. Inspect the shared opening before choosing **Play shared**.
+Daily links open the Daily of the original date. Inspect the shared opening before choosing **Play shared**.
 If you have an unfinished shared puzzle or, for a Daily link, an unfinished Daily,
 **Keep my game** resumes it. **Back to start** opens the start screen.
-Opening a link leaves your saved games intact. Invalid or future Daily links
-return to regular play.
+Opening a link leaves your saved games intact. Invalid links
+return to regular play, and a link to a Daily that has not begun for you says when it opens.
 
 After a win, **Share result** includes the link, score, moves, hints and
 undos. Zen shares only the win and link. Neither includes the board or

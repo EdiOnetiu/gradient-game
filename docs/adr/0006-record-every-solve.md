@@ -23,6 +23,7 @@ no solve is ever rewritten.
   "id": "v3-4x4-35236fda346627c1c9ffd572-c-0",
   "mode": "Classic",
   "at": 1798027200000,
+  "on": "2026-12-23",
   "swaps": "1b2d",
   "hints": 0,
   "undos": 0,
@@ -34,15 +35,18 @@ The swaps above are shortened.
 
 - **id** is the [puzzle ID](0005-self-contained-puzzle-ids.md).
 - **mode** is `Classic`, `Zen`, `Daily` or `Shared`.
-- **day** is the UTC puzzle date. Only a Daily has it, and it must match the
+- **day** is the puzzle date. Only a Daily has it, and it must match the
   seed in the ID.
 - **at** is the completion time in milliseconds. There is no start time,
   because the game never shows how long a solve took.
+- **on** is the player's date at that time. The seven days of a repair count to
+  it, so a later journey changes no streak. Older solves have none and use the
+  UTC date of **at**.
 - **swaps** holds two characters per swap, one for each position. The alphabet
   is `0-9a-zA-Z-_`, so `a` is 10 and `_` is 63. Undone swaps are left out.
 - **hints** and **undos** are counts.
 - **patterns** tells whether tile patterns were shown at the winning swap.
-- **late** is `true` when the attempt began after its UTC day had ended, and
+- **late** is `true` when the attempt began after its day had ended, and
   absent otherwise. Finishing after midnight does not make an attempt late.
 
 The score is never stored. A best score belongs to one puzzle ID. Replaying the swaps from the opening proves that

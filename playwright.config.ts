@@ -5,7 +5,7 @@ const baseURL = 'http://127.0.0.1:4173/gradient-game/';
 export default defineConfig({
   testDir: './e2e',
   forbidOnly: true,
-  use: { baseURL },
+  use: { baseURL, timezoneId: 'UTC' },
   webServer: {
     command: 'npm run preview -- --host 127.0.0.1 --port 4173 --strictPort',
     url: baseURL,

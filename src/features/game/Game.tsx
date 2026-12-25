@@ -64,7 +64,7 @@ export default function Game({ offline }: { offline: string }) {
         <>
           {entry && `No. ${entry.number} · `}
           <time dateTime={dailyDay}>
-            {phase === 'won' ? dayAndMonth.format(day) : dailyDate.format(day) + ' UTC'}
+            {phase === 'won' ? dayAndMonth.format(day) : dailyDate.format(day)}
           </time>{' '}
           · {size}
           {/* After a win the name is the title. */}

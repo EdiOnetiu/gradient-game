@@ -167,7 +167,7 @@ export default function Victory({ play, fingerprint }: { play: Play; fingerprint
       {daily && after.solved.has(dailyDay) && (
         <>
           <Run summary={after} />
-          <p>The next one arrives at midnight UTC</p>
+          <p>The next one arrives at midnight</p>
         </>
       )}
       <Earned badges={play.earned} />

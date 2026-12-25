@@ -1,4 +1,5 @@
 import type { Badge } from './badgeRules';
+import { validDay } from './engine/daily';
 import { minimumMoves, classicScore } from './engine/classic';
 import {
   useCallback,
@@ -101,6 +102,7 @@ export function useGame() {
   // Read after every victory, also for the gallery. The summary keeps the best score from before it.
   const [after, setAfter] = useState(summary);
   const [earned, setEarned] = useState<readonly Badge[]>([]);
+  const [linked] = useState(() => new URL(location.href).searchParams.get('daily'));
   const date = useSyncExternalStore(watchClock, checkedDay);
   // A device set ahead may have opened a future day before the site was asked.
   const tooEarly = (attempt: Attempt | null) => !!date && (attempt?.puzzle.day ?? '') > date;
@@ -131,6 +133,8 @@ export function useGame() {
   const solvedToday = summary.solved.has(summary.today);
   const completedDaily = setup && daily && solvedToday;
   const savedToday = saved.Daily?.puzzle.day === summary.today;
+  // The day of a link to a Daily that has not begun here.
+  const opens = date && validDay(linked) && linked > date ? linked : null;
   const zen = mode === 'Zen';
   const moves = history.length;
   const target = zen ? 0 : minimumMoves(openingOf(puzzle));
@@ -418,6 +422,7 @@ export function useGame() {
     completedDaily,
     solvedToday,
     savedToday,
+    opens,
     cornersOnly,
     name,
     fact,

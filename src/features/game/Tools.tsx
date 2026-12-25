@@ -185,8 +185,8 @@ export default function Tools({
         <Group title="Ways to play">
           <Fold icon="calendar" title="Daily">
             <p>
-              One new puzzle for everyone each day at midnight UTC, scored like Classic. On Sundays
-              you see only the corners until you start.
+              One new puzzle each day at midnight, the same for everyone, scored like Classic. On
+              Sundays you see only the corners until you start.
             </p>
           </Fold>
           <Fold icon="star" title="Classic">
