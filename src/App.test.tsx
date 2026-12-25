@@ -853,12 +853,11 @@ test('Me shows the main numbers and the stats page all of them', () => {
 });
 
 test('the months in Stats have the names of the counted ones, also near midnight', () => {
-  // Late on the last evening of a month, which is already the next day in UTC, and the reverse.
+  // The day in UTC is already in the next month.
   vi.useFakeTimers({ now: new Date(2026, 10, 30, 23, 59) });
   try {
     recordDaily('2026-11-10');
     history.replaceState(null, '', '#me/stats');
-    // Only the name of the UTC day differs, whatever the clock of this computer.
     vi.spyOn(Date.prototype, 'toISOString').mockReturnValue('2026-12-01T04:59:00.000Z');
     render(<App />);
     expect(screen.getByRole('list', { name: 'Gradients solved' })).toHaveTextContent(

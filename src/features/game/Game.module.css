@@ -776,7 +776,8 @@ body {
 
 .count {
   display: flex;
-  gap: 16px;
+  max-width: 100%;
+  gap: 8px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -784,8 +785,10 @@ body {
   font-size: 0.875rem;
   line-height: 1.2;
 }
+/* Three digits fit, so a longer number never moves the board. */
 .count li {
-  min-width: 2.6em;
+  width: 3.6em;
+  min-width: 0;
 }
 .count b {
   display: block;
