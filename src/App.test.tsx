@@ -838,14 +838,16 @@ test('the hemisphere is kept from the first solve on and can be changed', () => 
   }
 });
 
-test('the color wheel in Stats names what is still pale', () => {
+test('the color wheel on the Colors page names what is still pale', () => {
   const { unmount } = render(<App />);
   unmount();
   record(beginAttempt('Classic', chapters[0]!.levels[0]!.puzzle));
-  history.replaceState(null, '', '#me/stats');
+  history.replaceState(null, '', '#me/facts');
   try {
-    render(<App />);
-    const wheel = screen.getByRole('heading', { name: 'Your colors' }).nextElementSibling!;
+    const { container } = render(<App />);
+    expect(screen.getByRole('heading', { name: 'Colors' })).toBeVisible();
+    const wheel = container.querySelector('svg circle[data-reached]')!.closest('svg')!
+      .parentElement!.parentElement!;
     const parts = [...wheel.querySelectorAll('circle')];
     const done = parts.filter((part) => part.getAttribute('data-reached') === 'true');
     expect(parts).toHaveLength(12);

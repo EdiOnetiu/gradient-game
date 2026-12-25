@@ -16,6 +16,8 @@ import { checkedDay, today, watchClock } from './clock';
 import { dailyOn } from './daily';
 import { useWakeLock } from './wakeLock';
 import { createGradient, sizes, type Choice, type Size } from './engine/generate';
+import type { Place } from './engine/atlas';
+import { newColors } from './found';
 import { seasonIn } from './engine/season';
 import { beginAttempt, gameReducer, initialState } from './engine/game';
 import { levelOf, openLevel } from './levels';
@@ -103,6 +105,7 @@ export function useGame() {
   // Read after every victory, also for the gallery. The summary keeps the best score from before it.
   const [after, setAfter] = useState(summary);
   const [earned, setEarned] = useState<readonly Badge[]>([]);
+  const [discovered, setDiscovered] = useState<readonly Place[]>([]);
   const [linked] = useState(() => new URL(location.href).searchParams.get('daily'));
   const date = useSyncExternalStore(watchClock, checkedDay);
   // A device set ahead may have opened a future day before the site was asked.
@@ -148,7 +151,9 @@ export function useGame() {
       setSaveFailed(failed);
       if (phase !== 'won') return;
       keepStorage();
-      setAfter(records(today()));
+      const latest = records(today());
+      setAfter(latest);
+      setDiscovered(newColors(puzzle, after.solves));
       setEarned(announceBadges());
     }),
   );
@@ -426,6 +431,7 @@ export function useGame() {
     summary,
     after,
     earned,
+    discovered,
     entry,
     phase,
     mode,

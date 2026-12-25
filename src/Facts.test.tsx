@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { expect, test, vi } from 'vitest';
 import Facts from './features/game/Facts';
 import { parsePuzzle } from './features/game/engine/puzzleId';
@@ -11,7 +11,7 @@ vi.mock('./features/game/daily', () => ({
 }));
 const piece = (day: string | undefined, one = puzzle) => ({ day, puzzle: one }) as Piece;
 
-test('Me shows the newest fact, the page all of them', () => {
+test('the newest fact comes first, and a button shows all of them', () => {
   // The last one was solved before the list changed, so its fact may be about other colors.
   const pieces = [
     piece('2026-01-01'),
@@ -19,11 +19,10 @@ test('Me shows the newest fact, the page all of them', () => {
     piece(undefined),
     piece('2026-01-04', other),
   ];
-  const { rerender } = render(<Facts pieces={pieces} full={false} />);
+  const { rerender } = render(<Facts pieces={pieces} />);
   expect(screen.getByRole('listitem')).toHaveTextContent('Name 2026-01-03Fact 2026-01-03');
-  expect(screen.getByRole('link', { name: 'See all 2' })).toHaveAttribute('href', '#me/facts');
-  rerender(<Facts pieces={pieces} full />);
+  fireEvent.click(screen.getByRole('button', { name: 'See all 2' }));
   expect(screen.getAllByRole('listitem')).toHaveLength(2);
-  rerender(<Facts pieces={[]} full={false} />);
+  rerender(<Facts pieces={[]} />);
   expect(screen.getByText('Solve a Daily to learn one')).toBeVisible();
 });

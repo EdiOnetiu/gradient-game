@@ -1976,6 +1976,32 @@ test('the picture on Me opens over the whole screen and can be saved', async ({ 
   await expect(small).toBeFocused();
 });
 
+test('a found color opens the first gradient that had it', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto('./');
+  const level = chapters[0]!.levels[0]!;
+  await store(page, [perfectSolve(level.id, 0)]);
+  await page.goto('./#me');
+  await page.reload();
+  await page.getByRole('link', { name: /colors? found$/ }).click();
+  await expect(page.getByRole('heading', { name: 'Colors' })).toBeVisible();
+  const group = page.locator('summary', { hasText: 'found' }).first();
+  await group.click();
+  const color = page.getByRole('region', { name: 'Your colors' }).getByRole('link').first();
+  await color.click();
+  const sheet = page.getByRole('dialog', { name: level.name });
+  await expect(sheet).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(sheet).toBeHidden();
+  // Back on the page, with its group still open.
+  await expect(color).toBeVisible();
+  await page.addStyleTag({ content: 'html {font-size: 200%}' });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  // The old address of the facts leads here too.
+  await page.goto('./#me/facts');
+  await expect(page.getByRole('region', { name: 'Color facts' })).toBeVisible();
+});
+
 test('drawings in Stats stay inside their tiles on a narrow phone', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 });
   await page.goto('./');

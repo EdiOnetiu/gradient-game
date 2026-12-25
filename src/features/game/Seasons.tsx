@@ -45,17 +45,15 @@ export default function Seasons({ play, full }: { play: Play; full: boolean }) {
   const now = seasonIn(Number(today.slice(5, 7)) - 1, south);
   if (!full)
     return (
-      <section aria-label="Seasons" className={styles.doors}>
-        <a href="#me/seasons">
-          <span aria-hidden="true">
-            <Page pieces={album[now]} />
-          </span>
-          <b>{titleOf(now)}</b>
-          <span>
-            {album[now].length} of {places}
-          </span>
-        </a>
-      </section>
+      <a href="#me/seasons">
+        <span aria-hidden="true">
+          <Page pieces={album[now]} />
+        </span>
+        <b>{titleOf(now)}</b>
+        <span>
+          {album[now].length} of {places}
+        </span>
+      </a>
     );
   const first = seasonNames.indexOf(now);
   return (

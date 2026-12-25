@@ -135,7 +135,7 @@ empties both, so save your progress to a file to keep a copy.
 days show their gradient. An older day does not extend the streak, except for one repair a week.
 **Me** shows the last seven days of the streak. After 7, 30 and 100 days in a row a special
 gradient opens. It stays, even when the streak ends. **Your picture** gets one tile for every
-gradient you solve and grows into a large color wheel of your own. **Color facts** keeps what you learned from every solved Daily. **Seasons** hangs one gradient for
+gradient you solve and grows into a large color wheel of your own. **Colors** is a map of the colors you have met at the corners of your gradients, each with a name, with the color wheel above it and below it the **color facts** you learned from every solved Daily. **Seasons** hangs one gradient for
 every day you play, on a page for each season with 24 places. Nothing there ends or gets lost. When a month is over, all its gradients hang together on one poster you can save. Below follow your **Stats**. After five solves they also say something **about you**: your player type, your duet swaps, where you often start, your color mood, your year in tiles, and more as you play. Zen counts
 toward solved gradients and tiles, never toward scores. **Badges** come with playing,
 most of them in three steps, and some stay hidden until you find them. **Masterpiece** fills
@@ -302,7 +302,7 @@ Use the production preview to test offline play. Development skips registration.
 
 [One hook](src/features/game/useGame.ts) holds the game and its actions. The start, playing
 and victory views only show it. `#me` opens a personal screen with the gallery, and
-`#me/<puzzle ID>` one gradient on it. `#me/gallery`, `#me/favorites`, `#me/calendar`, `#me/facts`,
+`#me/<puzzle ID>` one gradient on it. `#me/gallery`, `#me/favorites`, `#me/calendar`, `#me/colors`, `#me/seasons`,
 `#me/stats` and `#me/badges` show all of one part.
 
 ## Roadmap

@@ -1,10 +1,12 @@
+import { useState } from 'react';
 import { dailyOn } from './daily';
 import styles from './Game.module.css';
 import type { Piece } from './progress';
 import { Framed } from './Thumb';
 
-// The color facts of every solved Daily, newest first. Me shows the latest one.
-export default function Facts({ pieces, full }: { pieces: readonly Piece[]; full: boolean }) {
+// The color facts of every solved Daily, newest first. At first only the latest one.
+export default function Facts({ pieces }: { pieces: readonly Piece[] }) {
+  const [all, setAll] = useState(false);
   const earned = pieces
     .flatMap(({ day, puzzle }) => {
       const daily = day ? dailyOn(day) : null;
@@ -16,15 +18,17 @@ export default function Facts({ pieces, full }: { pieces: readonly Piece[]; full
     .sort((a, b) => b.day.localeCompare(a.day));
   return (
     <section aria-label="Color facts">
-      {!full && (
-        <div className={styles.part}>
-          <h3>Color facts</h3>
-          {earned.length > 1 && <a href="#me/facts">See all {earned.length}</a>}
-        </div>
-      )}
+      <div className={styles.part}>
+        <h3>Color facts</h3>
+        {earned.length > 1 && (
+          <button className={styles.quiet} aria-expanded={all} onClick={() => setAll(!all)}>
+            {all ? 'See the latest' : `See all ${earned.length}`}
+          </button>
+        )}
+      </div>
       {earned.length ? (
         <ul className={styles.facts}>
-          {(full ? earned : earned.slice(0, 1)).map(({ day, puzzle, name, fact }) => (
+          {(all ? earned : earned.slice(0, 1)).map(({ day, puzzle, name, fact }) => (
             <li key={day}>
               <div>
                 <Framed puzzle={puzzle} />

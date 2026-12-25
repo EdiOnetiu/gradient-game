@@ -1,6 +1,5 @@
 import { useMemo, type CSSProperties } from 'react';
 import About from './About';
-import { wheelOf } from './badgeRules';
 import styles from './Game.module.css';
 import Icon from './Icon';
 import type { records } from './progress';
@@ -19,43 +18,6 @@ const Chain = ({ days }: { days: number }) => (
     ))}
   </span>
 );
-
-const together = new Intl.ListFormat('en-GB');
-
-// The colors of the badge Around the Wheel.
-function Wheel({ solves }: { solves: ReturnType<typeof records>['solves'] }) {
-  const parts = useMemo(() => wheelOf(solves), [solves]);
-  const missing = parts.filter(({ done }) => !done).map(({ name }) => name.toLowerCase());
-  return (
-    <>
-      <h3>Your colors</h3>
-      <div className={styles.wide}>
-        <div className={styles.wheel}>
-          <svg viewBox="0 0 100 100" aria-hidden="true">
-            {parts.map(({ hue, done }, i) => (
-              <circle
-                key={hue}
-                cx="50"
-                cy="50"
-                r="42"
-                pathLength="12"
-                strokeDasharray="0.92 11.08"
-                transform={`rotate(${30 * i - 90} 50 50)`}
-                data-reached={done}
-                style={{ '--hue': `oklch(0.7 0.15 ${hue})` } as CSSProperties}
-              />
-            ))}
-          </svg>
-          <p>
-            <b>{parts.length - missing.length}</b> of {parts.length}
-            <span className={styles.spoken}> colors</span>
-          </p>
-        </div>
-        <p>{missing.length ? 'Still pale: ' + together.format(missing) : 'All twelve colors'}</p>
-      </div>
-    </>
-  );
-}
 
 function Bars({ rows }: { rows: { label: string; count: number }[] }) {
   const most = Math.max(1, ...rows.map(({ count }) => count));
@@ -207,7 +169,6 @@ export default function Stats({
           </Tile>
         )}
       </ul>
-      <Wheel solves={solves} />
       <About solves={solves} />
       {average !== null && (
         <>
