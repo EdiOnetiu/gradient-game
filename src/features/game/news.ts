@@ -5,7 +5,7 @@ export const news = [
     month: 'December 2026',
     lines: [
       'Me shows your picture, the colors you found and an album of the seasons.',
-      'Classic has a seventh chapter, Quiet Garden.',
+      'Classic has three new chapters: Quiet Garden, City Lights and Sweet Shop.',
       'Masterpiece, a badge for finishing every badge.',
       'Stats say something about you as a player.',
     ],

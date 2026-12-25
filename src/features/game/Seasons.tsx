@@ -11,7 +11,7 @@ import type { Play } from './useGame';
 
 // Such as “Winter”, then “Winter, page 2”.
 const titleOf = (season: Season, page: number) =>
-  season[0]!.toUpperCase() + season.slice(1) + (page > 1 ? ', page ' + page : '');
+  season[0]!.toUpperCase() + season.slice(1) + (page > 1 ? ', page\u00a0' + page : '');
 
 // Six by five places. With names each gradient is a link.
 export function Page<T extends Pick<Piece, 'puzzle'>>({

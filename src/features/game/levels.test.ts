@@ -27,6 +27,8 @@ test('the levels of released chapters never change', () => {
       3163535187,
       486689928,
       1189850255,
+      2610174183,
+      1153917376,
     ]
   `);
 });

@@ -1,0 +1,54 @@
+{
+  "name": "Sweet Shop",
+  "title": "Candy Maker",
+  "levels": [
+    {
+      "name": "Cotton Candy",
+      "id": "v3-4x4-fb8eb2f6dcfe9f82fe21d8fd-c-901"
+    },
+    {
+      "name": "Lemon Drops",
+      "id": "v3-4x4-d9fdd6fed7006fd984f27b54-c-902"
+    },
+    {
+      "name": "Candy Stripes",
+      "id": "v3-4x6-be1339ff96eeab87fd1afbfd-c-903"
+    },
+    {
+      "name": "Gummy Bears",
+      "id": "v3-5x5-32ad33feec131390f1ffa5e5-c-904"
+    },
+    {
+      "name": "Jelly Beans",
+      "id": "v3-5x5-23487aea66ce5deba45691ff-e-905"
+    },
+    {
+      "name": "Peach Rings",
+      "id": "v3-4x6-f49e01fadf5feb5aaffdadff-c-906"
+    },
+    {
+      "name": "Raspberry Macaron",
+      "id": "v3-5x5-a741baea89f892001ffcdb91-c-907"
+    },
+    {
+      "name": "Taffy Twist",
+      "id": "v3-6x6-8c0d61f7791f21a5e4f7c4ff-e-908"
+    },
+    {
+      "name": "Bubble Gum",
+      "id": "v3-5x5-ef5691f9b5fe438bf44ff1ff-c-909"
+    },
+    {
+      "name": "Grape Jelly",
+      "id": "v3-6x6-700486fe67ab2188fad1fba2-c-910"
+    },
+    {
+      "name": "Rainbow Sprinkles",
+      "id": "v3-6x6-e46336fbf92d7772fd07e2fd-c-911"
+    },
+    {
+      "name": "Shop Window",
+      "id": "v3-7x7-8d0f14fe6ec61a6fdc30e8ff-c-912"
+    }
+  ]
+}
