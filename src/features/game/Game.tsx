@@ -13,6 +13,7 @@ import Playing, { Counts } from './Playing';
 import Sides, { Print } from './Sides';
 import Start, { Challenge } from './Start';
 import Tools from './Tools';
+import { useNewVersion } from './newVersion';
 import { dimensions, useGame } from './useGame';
 import Victory, { Result } from './Victory';
 
@@ -44,6 +45,7 @@ export default function Game({ offline }: { offline: string }) {
   const fingerprint = phase === 'won' && turned === current;
 
   const screen = useScreen();
+  useNewVersion(screen === 'game' && phase === 'preview' && !challenge);
   // Leaving answers an open question with no.
   if (pending && pending.screen !== location.hash) play.dismiss();
   const level = mode === 'Classic' ? levelOf(puzzle.id) : undefined;

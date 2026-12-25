@@ -56,7 +56,8 @@ self.addEventListener('fetch', (event) => {
   url.hash = '';
   if (request.mode === 'navigate' && (url.href === scope || url.href === home)) {
     event.respondWith(
-      fetch(request).catch(async () => {
+      // Asks the server each time, because the browser would keep the last page for some minutes.
+      fetch(request, { cache: 'no-cache' }).catch(async () => {
         const page = await caches.match(home, { cacheName: name });
         if (!page) throw new Error('Offline page unavailable');
         return page;
