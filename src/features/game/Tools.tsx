@@ -88,7 +88,7 @@ export default function Tools({
       </header>
       <Sheet title="Settings" dialog={settings}>
         <Group title="How it looks">
-          <a href="#me" onClick={() => settings.current?.close()}>
+          <a href="#me/profile" onClick={() => settings.current?.close()}>
             <Icon name="person" />
             Name, picture and birthday
             <Icon name="forward" />
@@ -190,7 +190,7 @@ export default function Tools({
             </p>
           </Fold>
           <Fold icon="star" title="Classic">
-            <p>Solve a level to open the next one. Use fewer swaps to score up to 1,000 points.</p>
+            <p>Solve a level to open the next one. Use fewer swaps to score up to 1000 points.</p>
           </Fold>
           <Fold icon="shuffle" title="Zen">
             <p>
@@ -202,7 +202,7 @@ export default function Tools({
           {!zen && (
             <Fold icon="hint" title="How scoring works">
               <p>
-                Fewer swaps bring more points, up to 1,000. Each hint costs two extra swaps. Undone
+                Fewer swaps bring more points, up to 1000. Each hint costs two extra swaps. Undone
                 moves still count.
               </p>
             </Fold>

@@ -1,10 +1,11 @@
-import { useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { flushSync } from 'react-dom';
 import { badgesOf } from './badgeRules';
 import { chapters, isFinished } from './levels';
 import { createAfterglow } from './engine/afterglow';
 import styles from './Game.module.css';
 import { Group } from './Group';
-import { DayPicker } from './Birthday';
+import { AskBirthday, dayOf, DayPicker } from './Birthday';
 import { birthdayDate, birthdayParts } from './birthdays';
 import Icon from './Icon';
 import { cornersOf } from './storage';
@@ -32,7 +33,15 @@ export function Picture({ corners = standard }: { corners?: string | undefined }
 }
 
 // Everything here is optional. The children are the heading.
-export default function Profile({ play, children }: { play: Play; children: ReactNode }) {
+export default function Profile({
+  play,
+  edit,
+  children,
+}: {
+  play: Play;
+  edit: boolean;
+  children: ReactNode;
+}) {
   const { profile, changeProfile, after } = play;
   // A badge that was the title stays in the list, to go back to it.
   const [first] = useState(profile.title);
@@ -44,7 +53,20 @@ export default function Profile({ play, children }: { play: Play; children: Reac
   const chapter = chapters.find((one) => one.id === profile.title && open(one));
   const title = badge?.name ?? chapter?.title;
   const birthday = birthdayParts(profile.birthday);
+  const [chosen, choose] = useState(() => dayOf(after.today));
   const dialog = useRef<HTMLDialogElement>(null);
+  function setBirthday(birthday: string | undefined) {
+    flushSync(() => changeProfile({ birthday }));
+    // The button is gone, the day stays.
+    dialog.current?.querySelector('select')?.focus();
+  }
+  // Settings leads straight to the sheet.
+  useEffect(() => {
+    if (!edit) return;
+    const node = dialog.current;
+    node?.showModal();
+    return () => node?.close();
+  }, [edit]);
   return (
     <>
       <div className={styles.profile}>
@@ -59,7 +81,14 @@ export default function Profile({ play, children }: { play: Play; children: Reac
         </button>
       </div>
       <Streak summary={after} />
-      <Sheet title="Your profile" dialog={dialog}>
+      <Sheet
+        title="Your profile"
+        dialog={dialog}
+        onClose={() => {
+          // The event comes late: by then the sheet may be open again.
+          if (edit && !dialog.current?.open) location.replace('#me');
+        }}
+      >
         <Group title="Your name">
           <label>
             Nickname
@@ -74,25 +103,21 @@ export default function Profile({ play, children }: { play: Play; children: Reac
           </label>
           <p id="about-name">Optional, up to 20 characters. It stays on this device.</p>
         </Group>
-        {birthday && (
-          <Group title="Your birthday">
-            <DayPicker
-              {...birthday}
-              change={({ month, day }) => changeProfile({ birthday: birthdayDate(month, day) })}
-            />
-            <div className={styles.controls}>
-              <button
-                onClick={() => {
-                  changeProfile({ birthday: undefined });
-                  // This button goes away, the X stays.
-                  dialog.current?.querySelector('button')?.focus();
-                }}
-              >
-                Remove birthday
-              </button>
-            </div>
-          </Group>
-        )}
+        <Group title="Your birthday">
+          {birthday ? (
+            <>
+              <DayPicker
+                {...birthday}
+                change={({ month, day }) => changeProfile({ birthday: birthdayDate(month, day) })}
+              />
+              <div className={styles.controls}>
+                <button onClick={() => setBirthday(undefined)}>Remove birthday</button>
+              </div>
+            </>
+          ) : (
+            <AskBirthday chosen={chosen} choose={choose} save={setBirthday} />
+          )}
+        </Group>
         <Group title="Your title">
           {[
             { id: undefined, title: 'No title', name: '' },

@@ -285,9 +285,10 @@ body {
   gap: 0;
 }
 /* The link brings its own space. */
-.cards :is(.daily, .row):has(> .controls:last-child > .quiet:last-child),
-.daily:has(> .days) {
-  padding-bottom: 0;
+.cards :is(.daily, .row):has(> .controls:last-child > :is(.quiet, .older):last-child),
+.daily:has(> .days),
+.row:has(> .make) {
+  padding-bottom: 4px;
 }
 .daily > .controls:has(> .quiet) {
   gap: 0;
@@ -361,8 +362,7 @@ body {
 }
 /* A low window keeps the squares and the level. */
 @media (max-height: 720px) {
-  .path,
-  .cards .completion br {
+  .path {
     display: none;
   }
 }
@@ -527,10 +527,10 @@ body {
   font-weight: 400;
   list-style: none;
 }
-.group summary::-webkit-details-marker {
+:is(.group, .finish) summary::-webkit-details-marker {
   display: none;
 }
-.group summary::after {
+:is(.group, .finish) summary::after {
   content: '';
   flex: none;
   width: 8px;
@@ -541,7 +541,7 @@ body {
   rotate: 45deg;
   translate: 0 -2px;
 }
-.group [open] > summary::after {
+:is(.group, .finish) [open] > summary::after {
   rotate: 225deg;
   translate: 0 2px;
 }
@@ -732,6 +732,16 @@ body {
   padding-block: 12px;
   cursor: pointer;
   font-weight: 600;
+}
+.finish summary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  list-style: none;
+}
+.finish summary::after {
+  margin-inline: 0;
 }
 .sheet dl {
   display: grid;
@@ -942,6 +952,9 @@ body {
   max-width: 32rem;
   text-wrap: balance;
 }
+.opened > .facets {
+  margin-bottom: 8px;
+}
 .opened > .points {
   color: var(--ink);
 }
@@ -1053,6 +1066,12 @@ body {
   gap: 4px;
   max-width: 26rem;
   margin: 0 auto;
+}
+/* Six stand in two rows of three where one row is too narrow. */
+@media (max-width: 24rem) {
+  .actions:has(> :nth-child(6)) {
+    grid-template-columns: repeat(auto-fit, minmax(max(3.4rem, 30%), 1fr));
+  }
 }
 .actions :is(button, a) {
   display: grid;
@@ -1268,6 +1287,8 @@ body {
   color: var(--muted);
 }
 .profile button {
+  /* The word ends on the edge of the page. */
+  margin-inline-end: -8px;
   min-height: 44px;
   min-width: 44px;
   padding: 4px 8px;
@@ -1286,6 +1307,9 @@ body {
   display: flex;
   align-items: center;
   gap: 12px;
+}
+.sheet > .portrait {
+  margin-top: 12px;
 }
 .streak {
   margin: 16px 0 0;
@@ -1315,7 +1339,7 @@ body {
   min-height: 44px;
   padding-inline: 8px;
   color: inherit;
-  font-size: 0.875rem;
+  font-weight: 600;
 }
 .older svg {
   width: 18px;
@@ -1398,19 +1422,22 @@ body {
 }
 .dots {
   display: grid;
-  grid-template: repeat(3, 14px) / repeat(8, 14px);
+  grid-template-columns: repeat(8, minmax(0, 14px));
   gap: 4px;
+  width: 100%;
 }
 .dots i {
+  aspect-ratio: 1;
   border-radius: 4px;
 }
 .chain {
   display: flex;
+  width: 100%;
   min-height: 22px;
 }
 .chain i {
   box-sizing: border-box;
-  width: 26px;
+  flex: 0 1 26px;
   height: 18px;
   border: 3px solid currentcolor;
   border-radius: 9px;
@@ -1422,10 +1449,11 @@ body {
   display: flex;
   align-items: end;
   gap: 4px;
+  width: 100%;
   height: 100%;
 }
 .columns i {
-  width: 9px;
+  flex: 0 1 9px;
   border-radius: 3px;
   background: color-mix(in srgb, var(--edge) 55%, transparent);
 }

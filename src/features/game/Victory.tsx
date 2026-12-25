@@ -179,7 +179,7 @@ export default function Victory({ play, fingerprint }: { play: Play; fingerprint
             {moves} moves + {hints * 2} hint cost + {undos} undone = {moves + hints * 2 + undos}{' '}
             counted swaps.
           </p>
-          <p>Fewer counted swaps bring more points, up to 1,000.</p>
+          <p>Fewer counted swaps bring more points, up to 1000.</p>
         </details>
       )}
     </section>

@@ -42,15 +42,39 @@ export function DayPicker({ month, day, change }: Day & { change: (next: Day) =>
   );
 }
 
+// The month and day of a date such as 2026-12-25.
+export const dayOf = (date: string): Day => ({
+  month: Number(date.slice(5, 7)) - 1,
+  day: Number(date.slice(8)),
+});
+
+// Asks for the birthday. Nothing is kept before the button.
+export function AskBirthday({
+  chosen,
+  choose,
+  save,
+}: {
+  chosen: Day;
+  choose: (next: Day) => void;
+  save: (birthday: string) => void;
+}) {
+  const { month, day } = chosen;
+  return (
+    <>
+      <DayPicker {...chosen} change={choose} />
+      <button className={styles.quiet} onClick={() => save(birthdayDate(month, day))}>
+        {birthdayName(month, day)} is my birthday
+      </button>
+    </>
+  );
+}
+
 // The player's own birthday, asked for once. Later it is changed in the profile.
 export default function Birthday({ play }: { play: Play }) {
   const { today, gallery } = play.after;
   const own = birthdayParts(play.profile.birthday);
   const link = useRef<HTMLAnchorElement>(null);
-  const [chosen, choose] = useState({
-    month: Number(today.slice(5, 7)) - 1,
-    day: Number(today.slice(8)),
-  });
+  const [chosen, choose] = useState(() => dayOf(today));
   const { month, day } = own ?? chosen;
   const puzzle = birthdayPuzzle(month, day);
   // Also after a shuffle, which changes only the end of the ID.
@@ -77,17 +101,15 @@ export default function Birthday({ play }: { play: Play }) {
         ) : (
           <div>
             <p>Every day of the year has a gradient of its own. When is your birthday?</p>
-            <DayPicker {...chosen} change={choose} />
-            <button
-              className={styles.quiet}
-              onClick={() => {
-                flushSync(() => play.changeProfile({ birthday: birthdayDate(month, day) }));
+            <AskBirthday
+              chosen={chosen}
+              choose={choose}
+              save={(birthday) => {
+                flushSync(() => play.changeProfile({ birthday }));
                 // The button is gone.
                 link.current?.focus();
               }}
-            >
-              {birthdayName(month, day)} is my birthday
-            </button>
+            />
           </div>
         )}
       </div>

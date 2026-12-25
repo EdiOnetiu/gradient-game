@@ -134,7 +134,7 @@ export default function Stats({
         <div className={styles.part}>
           <h3>Stats</h3>
           <a href="#me/stats">
-            More<span className={styles.spoken}> stats</span>
+            See all<span className={styles.spoken}> stats</span>
           </a>
         </div>
         <ul className={styles.wall}>
