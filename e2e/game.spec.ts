@@ -1242,6 +1242,16 @@ test('a birthday opens its own gradient, which keeps the date as its name', asyn
   await expect(page.getByRole('link', { name: /^29 February, Shared, 5×5/ })).toBeVisible();
 });
 
+test('a title that is not earned is locked', async ({ page }) => {
+  await page.goto('./#me');
+  await page.getByRole('button', { name: 'Edit profile' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Your profile' });
+  await expect(dialog.getByRole('radio', { name: 'No title' })).toBeEnabled();
+  await expect(dialog.getByRole('radio', { name: 'Mist Painter' })).toBeDisabled();
+  // Its row shows a lock in place of the circle.
+  await expect(dialog.locator('label', { hasText: 'Mist Painter' }).locator('svg')).toBeVisible();
+});
+
 test('the last level ends without a dead button', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('./');

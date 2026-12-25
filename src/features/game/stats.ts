@@ -6,9 +6,10 @@ export type StatSolve = Pick<Piece, 'mode' | 'puzzle' | 'score' | 'hints' | 'hom
 
 const ranges = [
   ['1000', 1000],
-  ['900–999', 900],
-  ['800–899', 800],
-  ['Below', 0],
+  ['750–999', 750],
+  ['500–749', 500],
+  ['250–499', 250],
+  ['Below 250', 0],
 ] as const;
 
 // Zen keeps no score, so it counts only for gradients, sizes and tiles.

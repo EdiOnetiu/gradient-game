@@ -13,6 +13,7 @@ import { Picture } from './Profile';
 import { cornersOf, type Piece } from './progress';
 import type { Puzzle } from './engine/puzzleId';
 import { Framed } from './Thumb';
+import Select from './Select';
 import { Sheet } from './Sheet';
 import type { Play } from './useGame';
 
@@ -254,7 +255,7 @@ function Filter({
         </fieldset>
       )}
       <div>
-        <select
+        <Select
           aria-label="Color"
           value={chosen.color}
           onChange={({ target }) => setChosen({ ...chosen, color: target.value })}
@@ -263,8 +264,8 @@ function Filter({
           {families.map((family) => (
             <option key={family}>{family}</option>
           ))}
-        </select>
-        <select
+        </Select>
+        <Select
           aria-label="Date"
           value={chosen.month}
           onChange={({ target }) => setChosen({ ...chosen, month: target.value })}
@@ -275,7 +276,7 @@ function Filter({
               {monthName.format(Date.parse(month + '-01'))}
             </option>
           ))}
-        </select>
+        </Select>
       </div>
       <p role="status">
         {shown.length === pieces.length

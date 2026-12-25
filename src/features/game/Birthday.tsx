@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { birthdayName, birthdayOf, birthdayPuzzle, daysIn } from './birthdays';
 import { openingOf } from './engine/puzzleId';
 import styles from './Game.module.css';
+import Select from './Select';
 import { Framed } from './Thumb';
 import type { Play } from './useGame';
 
@@ -12,7 +13,7 @@ type Day = { month: number; day: number };
 export function DayPicker({ month, day, change }: Day & { change: (next: Day) => void }) {
   return (
     <div className={styles.picker}>
-      <select
+      <Select
         aria-label="Day"
         value={day}
         onChange={({ target }) => change({ month, day: Number(target.value) })}
@@ -20,8 +21,8 @@ export function DayPicker({ month, day, change }: Day & { change: (next: Day) =>
         {Array.from({ length: daysIn(month) }, (_, i) => (
           <option key={i}>{i + 1}</option>
         ))}
-      </select>
-      <select
+      </Select>
+      <Select
         aria-label="Month"
         value={month}
         onChange={({ target }) => {
@@ -34,7 +35,7 @@ export function DayPicker({ month, day, change }: Day & { change: (next: Day) =>
             {name}
           </option>
         ))}
-      </select>
+      </Select>
     </div>
   );
 }

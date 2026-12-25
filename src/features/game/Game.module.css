@@ -5,8 +5,19 @@
   --muted: light-dark(#545c6c, #c4c6cc);
   --panel: light-dark(#f1f3f6, #292a2f);
   --edge: light-dark(#767b87, #93959d);
+  --locked: light-dark(#666d7c, #93959d);
   --accent: light-dark(#272636, #eeeef1);
   --on-accent: light-dark(white, #222327);
+  /* The room inside every card and sheet. */
+  --pad: 16px;
+  /* The room below the last thing on a page. */
+  --foot: max(16px, env(safe-area-inset-bottom));
+}
+/* On the Home Screen of a phone, the bar of the system is right below. */
+@media (display-mode: standalone) and (pointer: coarse) {
+  :root {
+    --foot: calc(32px + env(safe-area-inset-bottom));
+  }
 }
 
 body {
@@ -17,13 +28,13 @@ body {
 .container {
   container-type: inline-size;
   /* Six 44px targets plus five 4px gaps on Hard. */
-  --board: clamp(284px, 100svh - 19.5rem, 36rem);
+  --board: clamp(284px, 100svh - 18.5rem - var(--foot), 36rem);
   /* The room between groups and inside one. A low window has less to give. */
   --gap: clamp(14px, 2.9svh, 26px);
   --near: clamp(8px, 1.2svh, 11px);
   max-width: var(--board);
   margin: auto;
-  padding: clamp(8px, 1.6svh, 24px) 12px max(16px, env(safe-area-inset-bottom));
+  padding: clamp(8px, 1.6svh, 24px) 12px var(--foot);
   text-align: center;
   overflow-wrap: anywhere;
   line-height: 1.45;
@@ -172,7 +183,7 @@ body {
 .daily {
   background: var(--panel);
   border-radius: 16px;
-  padding: clamp(14px, 2.2svh, 20px);
+  padding: var(--pad);
 }
 /* A page of a calendar beside the board. */
 .today {
@@ -241,7 +252,7 @@ body {
   gap: 12px;
   background: var(--panel);
   border-radius: 16px;
-  padding: clamp(10px, 1.8svh, 18px) clamp(14px, 2.2svh, 20px);
+  padding: var(--pad);
   text-align: left;
 }
 .row {
@@ -424,8 +435,10 @@ body {
   max-width: 100%;
   max-height: 90svh;
   overscroll-behavior: contain;
+  /* A scroll bar would cut into the round corners. */
+  scrollbar-width: none;
   border-radius: 24px;
-  padding: 20px;
+  padding: var(--pad);
   text-align: left;
 }
 .sheet {
@@ -434,7 +447,10 @@ body {
   margin: auto auto 0;
   box-shadow: 0 -4px 18px #0002;
   border-radius: 24px 24px 0 0;
-  padding-bottom: max(24px, env(safe-area-inset-bottom));
+  padding-bottom: calc(8px + var(--foot));
+}
+.sheet::-webkit-scrollbar {
+  display: none;
 }
 .confirm {
   width: min(calc(100% - 24px), 24rem);
@@ -464,8 +480,8 @@ body {
 }
 .group > div {
   background: var(--panel);
-  border-radius: 14px;
-  padding: 4px 16px;
+  border-radius: 16px;
+  padding: 4px var(--pad);
 }
 .group > div > a,
 .rows button {
@@ -633,9 +649,22 @@ body {
 .select {
   position: relative;
 }
-.sheet label .select select {
+.select select,
+.sheet input[type='text'] {
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: 44px;
+  padding: 4px 12px;
+  border: 1px solid var(--edge);
+  border-radius: 12px;
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+}
+.select select {
   appearance: none;
-  padding-inline: 14px 40px;
+  width: 100%;
+  padding-inline: 12px 36px;
 }
 .select svg {
   position: absolute;
@@ -651,8 +680,8 @@ body {
   /* Safari would select the title and then drag the text instead. */
   -webkit-user-select: none;
   user-select: none;
-  margin: -20px -20px 0;
-  padding: 8px 20px 0;
+  margin: calc(-1 * var(--pad)) calc(-1 * var(--pad)) 0;
+  padding: 8px var(--pad) 0;
   touch-action: none;
 }
 .grip::before {
@@ -679,17 +708,6 @@ body {
   .sheet [role='switch']:checked::before {
     background: HighlightText;
   }
-}
-.sheet :is(select, input[type='text']) {
-  box-sizing: border-box;
-  min-width: 0;
-  height: 44px;
-  padding: 0 12px;
-  border: 1px solid var(--edge);
-  border-radius: 10px;
-  background: var(--paper);
-  color: var(--ink);
-  font: inherit;
 }
 .sheet input[type='text'] {
   /* The name keeps its room. */
@@ -844,7 +862,7 @@ body {
 }
 /* The last thing on the start screen. */
 .tip {
-  padding: 16px;
+  padding: var(--pad);
   border-radius: 16px;
   background: var(--panel);
 }
@@ -871,7 +889,7 @@ body {
 /* Keeps the place of a part that has nothing yet. */
 .empty {
   margin: 0;
-  padding: 20px 16px;
+  padding: var(--pad);
   border: 1px dashed var(--edge);
   border-radius: 16px;
   color: var(--muted);
@@ -1062,7 +1080,7 @@ body {
 
 .difficulty {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   border: 0;
   min-width: 0;
   padding: 4px;
@@ -1075,6 +1093,9 @@ body {
 .sheet .difficulty {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
   margin-top: 12px;
+}
+.sheet .difficulty span {
+  flex: 1;
 }
 .print canvas {
   display: block;
@@ -1231,7 +1252,7 @@ body {
 }
 .streak {
   margin: 16px 0 0;
-  padding: 12px;
+  padding: var(--pad);
   background: var(--panel);
   border-radius: 16px;
   font-weight: 600;
@@ -1308,7 +1329,7 @@ body {
 .wall li,
 .wide {
   box-sizing: border-box;
-  padding: 16px;
+  padding: var(--pad);
   border-radius: 16px;
   background: var(--panel);
   color: var(--muted);
@@ -1738,7 +1759,7 @@ body {
   display: flex;
   align-items: center;
   gap: 16px;
-  padding: 16px;
+  padding: var(--pad);
   border-radius: 16px;
   background: var(--panel);
 }
@@ -1800,7 +1821,7 @@ body {
   flex-wrap: wrap;
   gap: 12px;
   align-items: center;
-  padding: 12px;
+  padding: var(--pad);
   background: var(--panel);
   border-radius: 16px;
   text-align: left;
@@ -1817,17 +1838,6 @@ body {
   margin: 0;
 }
 
-.filter select,
-.picker select {
-  min-height: 44px;
-  max-width: 100%;
-  padding: 4px 8px;
-  border: 1px solid var(--muted);
-  border-radius: 12px;
-  background: var(--paper);
-  color: inherit;
-  font: inherit;
-}
 .birthday a {
   display: inline-block;
   padding-block: 12px 8px;
@@ -1847,7 +1857,7 @@ body {
 .chapters .closed {
   background: var(--panel);
   border-radius: 16px;
-  padding: 12px 16px;
+  padding: var(--pad);
 }
 .chapters li :is(button, p) {
   box-sizing: border-box;
@@ -1988,8 +1998,9 @@ body {
   display: block;
   color: var(--muted);
 }
-.group label:has(:disabled) {
-  color: var(--muted);
+.group label:has(:disabled),
+.group label:has(:disabled) small {
+  color: var(--locked);
   cursor: default;
 }
 
