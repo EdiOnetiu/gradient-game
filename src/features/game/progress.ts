@@ -426,12 +426,15 @@ export function challengeFromUrl(url: URL, today: string): Game | null {
   return puzzle && beginAttempt('Shared', puzzle);
 }
 
+// Only looks. Loading them all may also move a waiting Daily to its place.
+export const savedGame = (mode: Mode) => unsaved[mode] ?? restore(mode, read(attemptPrefix + mode));
+
 // A Daily dated after today waits for its day. Then it takes the free place of the saved Daily.
 export function loadAttempts() {
   setAsideEarly();
   const games: Partial<Record<Mode, Game>> = {};
   for (const mode of [...modes, 'Shared'] as const) {
-    const game = unsaved[mode] ?? restore(mode, read(attemptPrefix + mode));
+    const game = savedGame(mode);
     if (game && (game.puzzle.day ?? '') <= today()) games[mode] = game;
   }
   const arrived = games.Daily ? null : arrivedAttempt();

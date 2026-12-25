@@ -3,7 +3,7 @@ import { Earned } from './Badges';
 import { nameOfPuzzle } from './Gallery';
 import { factsOf } from './engine/fingerprint';
 import { chapterOf, chapters, isFinished, levelAfter, levelOf, openLevel } from './levels';
-import type { Artwork } from './progress';
+import { savedGame, type Artwork } from './progress';
 import Poster from './Poster';
 import Favorite from './Favorite';
 import styles from './Game.module.css';
@@ -88,8 +88,11 @@ export default function Victory({ play, fingerprint }: { play: Play; fingerprint
   const level = classic ? levelOf(puzzle.id) : undefined;
   const next = classic ? levelAfter(puzzle.id, after.best) : undefined;
   // After a Daily the way leads on to Classic: an unfinished level, or else the next one.
-  const waiting = play.saved.Classic && levelOf(play.saved.Classic.puzzle.id);
-  const onward = daily ? (waiting ?? openLevel(after.best)) : undefined;
+  // Another tab may have changed the saved one, which also brings a new `after`.
+  const unfinished = daily ? savedGame('Classic') : null;
+  const onward = daily
+    ? ((unfinished && levelOf(unfinished.puzzle.id)) ?? openLevel(after.best))
+    : undefined;
   const chapter = level && chapterOf(level);
   // The last level of a chapter closes it.
   const closes = chapter?.levels.at(-1) === level && !!chapter && isFinished(chapter, after.best);
