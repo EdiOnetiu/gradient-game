@@ -148,6 +148,14 @@ const icons = {
       <path d="M15 3v5a1 1 0 0 0 1 1h5M8 13h.01M16 13h.01M10 16s.8 1 2 1c1.300 0 2-1 2-1" />
     </>
   ),
+  mix: (
+    <>
+      <rect width="7" height="7" x="3" y="3" rx="1" />{' '}
+      <rect width="7" height="7" x="14" y="3" rx="1" />
+      <rect width="7" height="7" x="14" y="14" rx="1" />{' '}
+      <rect width="7" height="7" x="3" y="14" rx="1" />
+    </>
+  ),
   hash: <path d="M4 9h16M4 15h16M10 3 8 21M16 3l-2 18" />,
   home: (
     <>

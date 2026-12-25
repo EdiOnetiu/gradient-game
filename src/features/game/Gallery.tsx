@@ -9,6 +9,7 @@ import Favorite from './Favorite';
 import Full from './Full';
 import styles from './Game.module.css';
 import Icon from './Icon';
+import Mix from './Mix';
 import Points from './Points';
 import { cornersOf } from './storage';
 import { type Piece } from './progress';
@@ -88,6 +89,7 @@ export function Opened({
   const [fingerprint, setFingerprint] = useState(false);
   const [notice, setNotice] = useState('');
   const [wide, setWide] = useState(false);
+  const [mixing, setMixing] = useState(false);
   const name = nameOf(piece, play.after.names);
   useLayoutEffect(() => {
     const node = dialog.current!;
@@ -140,6 +142,30 @@ export function Opened({
         score={zen ? null : score}
         fingerprint={fingerprint}
         favorite={<Favorite play={play} id={puzzle.id} short />}
+        more={
+          <>
+            <button aria-label="Full screen" onClick={() => setWide(true)}>
+              <Icon name="full" />
+              Full
+            </button>
+            <button
+              aria-label="Use as my picture"
+              onClick={() => {
+                play.changeProfile({ corners: cornersOf(puzzle.id) });
+                setNotice('This is your picture now.');
+              }}
+            >
+              <Icon name="person" />
+              Picture
+            </button>
+            {play.after.gallery.length > 1 && (
+              <button aria-label="Mix with another gradient" onClick={() => setMixing(true)}>
+                <Icon name="mix" />
+                Mix
+              </button>
+            )}
+          </>
+        }
       >
         {day && (
           <a href={'?daily=' + day} aria-label="Play again">
@@ -147,20 +173,6 @@ export function Opened({
             Again
           </a>
         )}
-        <button aria-label="Full screen" onClick={() => setWide(true)}>
-          <Icon name="full" />
-          Full
-        </button>
-        <button
-          aria-label="Use as my picture"
-          onClick={() => {
-            play.changeProfile({ corners: cornersOf(puzzle.id) });
-            setNotice('This is your picture now.');
-          }}
-        >
-          <Icon name="person" />
-          Picture
-        </button>
       </Share>
       {!givenName(piece) && (
         <label>
@@ -179,6 +191,17 @@ export function Opened({
         </label>
       )}
       <p aria-live="polite">{notice}</p>
+      {mixing && (
+        <Mix
+          first={{ puzzle, name }}
+          others={play.after.gallery.flatMap((other) =>
+            other.puzzle.id === puzzle.id
+              ? []
+              : [{ puzzle: other.puzzle, name: nameOf(other, play.after.names) }],
+          )}
+          close={() => setMixing(false)}
+        />
+      )}
       {wide && <Full puzzle={puzzle} close={() => setWide(false)} />}
     </Sheet>
   );

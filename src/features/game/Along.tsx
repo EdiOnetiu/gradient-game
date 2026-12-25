@@ -5,6 +5,7 @@ import type { Puzzle } from './engine/puzzleId';
 import styles from './Game.module.css';
 import { Group } from './Group';
 import Icon from './Icon';
+import { Return } from './Sheet';
 
 // What a solved gradient can become outside the game.
 export const views = {
@@ -224,14 +225,9 @@ export default function AlongView({
   puzzle: Puzzle;
   back: () => void;
 }) {
-  const button = useRef<HTMLButtonElement>(null);
-  useEffect(() => button.current?.focus(), []);
   return (
     <>
-      <button ref={button} className={styles.back} aria-label="Back to Share" onClick={back}>
-        <Icon name="back" />
-        <span>Share</span>
-      </button>
+      <Return onClick={back}>Back to Share</Return>
       {view === 'codes' ? <Codes puzzle={puzzle} /> : <Picture puzzle={puzzle} view={view} />}
     </>
   );
