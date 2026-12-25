@@ -1,0 +1,389 @@
+import { expect, test } from '@playwright/test';
+import dailyList from '../src/features/game/daily.json' with { type: 'json' };
+import { dailyFor } from '../src/features/game/engine/daily';
+import { pastIntro, solvedColors, perfectSolve, store } from './helpers';
+
+test.beforeEach(pastIntro);
+
+test('start, swap two tiles and reset the gradient', async ({ page, hasTouch }) => {
+  await page.goto('./?puzzle=v3-6x6-35236fda346627c1c9ffd572-c-0', {
+    waitUntil: 'domcontentloaded',
+  });
+  const tiles = page.getByRole('grid').getByRole('button');
+  const colors = () =>
+    tiles.evaluateAll((nodes) => nodes.map((node) => getComputedStyle(node).backgroundColor));
+
+  const action = hasTouch ? 'tap' : 'click';
+  const start = page.getByRole('button', { name: /Play shared puzzle/ });
+  const shuffle = page.getByRole('button', { name: 'Shuffle Tiles' });
+  await expect(shuffle).toHaveCount(0);
+  await start[action]();
+  await expect(shuffle).toHaveCount(0);
+  await expect(page.getByText('Total swaps: 0', { exact: true })).toBeVisible();
+  await expect(tiles).toHaveCount(36);
+  const original = await solvedColors(page, 'Shared');
+  expect(new Set(original).size).toBe(36);
+  const shuffled = await colors();
+  expect([...shuffled].sort()).toEqual([...original].sort());
+  for (const i of [0, 5, 30, 35]) expect(shuffled[i]).toBe(original[i]);
+
+  const corner = tiles.first();
+  await expect(corner).toBeDisabled();
+  await corner.scrollIntoViewIfNeeded();
+  const box = await corner.boundingBox();
+  if (!box) throw new Error('Locked corner missing');
+  const x = box.x + box.width / 2,
+    y = box.y + box.height / 2;
+  if (hasTouch) await page.touchscreen.tap(x, y);
+  else await page.mouse.click(x, y);
+  if (hasTouch) {
+    for (let i = 1; i < 35; i++) {
+      if (i === 5 || i === 30) continue;
+      const tile = tiles.nth(i);
+      await tile.tap();
+      await expect(tile).toHaveAttribute('aria-pressed', 'true');
+      await tile.tap();
+      await expect(tile).toHaveAttribute('aria-pressed', 'false');
+    }
+    const viewport = page.viewportSize()!;
+    await page.setViewportSize({ width: viewport.width, height: 300 });
+    await tiles.nth(1).scrollIntoViewIfNeeded();
+    const top = await page.evaluate(() => scrollY);
+    await tiles.nth(34).scrollIntoViewIfNeeded();
+    expect(await page.evaluate(() => scrollY)).toBeGreaterThan(top);
+    await expect(page.getByText('Total swaps: 0', { exact: true })).toBeVisible();
+    await page.setViewportSize(viewport);
+  }
+  await tiles.nth(2)[action]();
+  await tiles.nth(3)[action]();
+  await expect(page.getByText('Total swaps: 1', { exact: true })).toBeVisible();
+  expect((await colors()).slice(2, 4)).toEqual([shuffled[3], shuffled[2]]);
+
+  await tiles.nth(2)[action]();
+  await page.getByText('More', { exact: true })[action]();
+  await expect(shuffle).toBeEnabled();
+  await shuffle[action]();
+  await page.getByText('Confirm shuffle')[action]();
+  await expect(page.getByText('Total swaps: 0', { exact: true })).toBeVisible();
+  await tiles.nth(3)[action]();
+  await expect(page.getByText('Total swaps: 0', { exact: true })).toBeVisible();
+  await page.getByText('More', { exact: true })[action]();
+  await page.getByRole('button', { name: 'Back to start' })[action]();
+  await expect(page.getByRole('button', { name: 'Continue shared puzzle 6×6' })).toBeFocused();
+  await expect(shuffle).toHaveCount(0);
+});
+
+test('board and controls fit without horizontal scrolling', async ({ page }) => {
+  await page.goto('./');
+  const tiles = page.getByRole('grid').getByRole('button');
+  await expect(tiles).toHaveCount(36);
+  for (const viewport of [
+    { width: 320, height: 568 },
+    { width: 1366, height: 768 },
+  ]) {
+    await page.setViewportSize(viewport);
+    await page.evaluate(() => document.fonts.ready);
+    await expect(page.getByRole('grid')).toBeInViewport({ ratio: 1 });
+    const action = page.getByRole('button', { name: 'Start Daily' });
+    await expect(action).toBeInViewport({ ratio: 1 });
+    const start = await action.boundingBox();
+    expect(start?.height).toBeGreaterThanOrEqual(50);
+    for (const radio of await page.getByRole('radio').all()) {
+      expect((await radio.boundingBox())?.height).toBeGreaterThanOrEqual(48);
+    }
+  }
+  // Every mode is in view on a common phone.
+  await page.setViewportSize({ width: 360, height: 672 });
+  await expect(page.getByRole('button', { name: 'Start Zen' })).toBeInViewport({ ratio: 1 });
+  for (const width of [320, 360, 390, 412, 768, 1280]) {
+    await page.setViewportSize({ width, height: 640 });
+    const bounds = await page.getByRole('button').evaluateAll((nodes) =>
+      nodes.map((node) => {
+        const { left, right, width, height } = node.getBoundingClientRect();
+        const tile = !!node.closest('[role=gridcell]');
+        return { left, right, width, height, tile };
+      }),
+    );
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+      width,
+    );
+    for (const box of bounds) {
+      expect(box.left).toBeGreaterThanOrEqual(0);
+      expect(box.right).toBeLessThanOrEqual(width);
+      // The board on the start screen is only a picture of the Daily.
+      if (!box.tile) expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
+      if (box.tile) expect(Math.abs(box.width - box.height)).toBeLessThan(1);
+    }
+  }
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.addStyleTag({ content: 'html {font-size: 200%}' });
+  await page.evaluate(() => document.fonts.ready);
+  const start = page.getByRole('button', { name: 'Start Daily' });
+  const stackedWidth = (await start.boundingBox())!.width;
+  for (const radio of await page.getByRole('radio').all()) {
+    expect((await radio.boundingBox())!.width).toBeGreaterThanOrEqual(80);
+  }
+  await start.click();
+  for (const name of ['Undo', 'Redo', 'Hint', 'More']) {
+    const button = page.getByRole('button', { name, exact: true });
+    expect((await button.boundingBox())!.width).toBeGreaterThanOrEqual(stackedWidth);
+  }
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  const tile = tiles.nth(1);
+  await tile.scrollIntoViewIfNeeded();
+  // The picked tile grows without moving the others, also when picked by keyboard.
+  const next = tiles.nth(2);
+  const before = await next.boundingBox();
+  await tile.click();
+  expect(await next.boundingBox()).toEqual(before);
+  await next.click();
+  for (const other of [4, 6, 7, 8]) await tiles.nth(other).click();
+  await page.getByText('More', { exact: true }).click();
+  await page.getByRole('button', { name: 'Restart' }).click();
+  await expect(page.getByRole('button', { name: 'Cancel' })).toBeFocused();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('button', { name: 'Restart' })).toBeFocused();
+});
+
+test('a sheet is as wide as the board', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'A sheet fills a phone.');
+  await page.setViewportSize({ width: 1366, height: 900 });
+  await page.goto('./');
+  await page.getByRole('button', { name: 'Start Daily' }).click();
+  const board = await page.getByRole('grid').boundingBox();
+  await page.getByRole('button', { name: 'Settings' }).click();
+  const sheet = await page.getByRole('dialog').boundingBox();
+  expect([sheet!.x, sheet!.width]).toEqual([board!.x, board!.width]);
+});
+
+test('resizing and theme changes preserve the attempt', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' });
+  await page.goto('./');
+  await page.getByRole('button', { name: 'Start Classic' }).click();
+  const tiles = page.getByRole('grid').getByRole('button');
+  await tiles.nth(2).click();
+  await tiles.nth(5).click();
+  await tiles.nth(1).click();
+  const colors = () =>
+    tiles.evaluateAll((nodes) => nodes.map((node) => getComputedStyle(node).backgroundColor));
+  const before = await colors();
+  const surface = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+  const light = await surface();
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await expect.poll(surface).not.toBe(light);
+  for (const [width, height] of [
+    [320, 640],
+    [640, 320],
+    [1280, 720],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    expect(await colors()).toEqual(before);
+    await expect(tiles.nth(1)).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByText('Total swaps: 1', { exact: true })).toBeVisible();
+  }
+});
+
+for (const [mode, level, size] of [
+  ['Classic', 'level 1', 4],
+  ['Zen', '5×5', 5],
+  ['Zen', '6×6', 6],
+  ['Daily', 'Daily', 6],
+] as const) {
+  const title = mode === 'Daily' ? mode : mode + ' ' + level;
+  test('solve ' + title + ' and return to its card', async ({ page, hasTouch }) => {
+    if (mode === 'Daily') await page.clock.setFixedTime(new Date('2026-12-21T23:59:59Z'));
+    await page.goto('./');
+    const tiles = page.getByRole('grid').getByRole('button');
+    const colors = () =>
+      tiles.evaluateAll((nodes) => nodes.map((node) => getComputedStyle(node).backgroundColor));
+    if (mode === 'Daily')
+      await expect(page.getByText('21 December', { exact: true })).toBeVisible();
+    const choice = page.getByRole('radio', { name: new RegExp(level) });
+    if (mode === 'Zen') await choice.check();
+    await page.setViewportSize(
+      hasTouch ? { width: 390, height: 664 } : { width: 1280, height: 720 },
+    );
+    const start = page.getByRole('button', { name: 'Start ' + mode });
+    const key = (name: string) => page.keyboard.press(name);
+    // Daily waits for the date check.
+    await expect(start).toBeEnabled();
+    if (hasTouch) await start.tap();
+    else await start.press('Enter');
+    await expect(page.getByRole('button', { name: 'Undo' })).toBeVisible();
+    await expect(tiles).toHaveCount(size * size);
+    const target = await solvedColors(page, mode);
+    let current = 1;
+    async function select(position: number) {
+      if (hasTouch) return tiles.nth(position).tap();
+      while (Math.floor(current / size) !== Math.floor(position / size)) {
+        const down = current < position;
+        await key(down ? 'ArrowDown' : 'ArrowUp');
+        current += down ? size : -size;
+      }
+      while (current !== position) {
+        const right = current < position;
+        await key(right ? 'ArrowRight' : 'ArrowLeft');
+        current += right ? 1 : -1;
+      }
+      await key('Space');
+    }
+    let moves = 0;
+    for (const [position, color] of target.entries()) {
+      const match = (await colors()).indexOf(color);
+      if (match === position) continue;
+      expect(match).toBeGreaterThan(position);
+      await select(position);
+      await select(match);
+      moves++;
+    }
+    expect(moves).toBeGreaterThan(0);
+    await expect(page.getByRole('status')).toContainText(
+      mode === 'Zen' ? 'Solved!' : `Restored in ${moves} swaps`,
+    );
+    await expect(page.getByRole('status')).toBeInViewport({ ratio: 1 });
+    if (mode === 'Daily')
+      await expect(page.getByRole('status').getByText('21 December')).toBeVisible();
+    expect(await colors()).toEqual(target);
+    await expect(page.getByRole('grid').locator('svg')).toHaveCount(0);
+    await expect(page.getByText('Score breakdown')).toHaveCount(mode === 'Zen' ? 0 : 1);
+    const reset = page.getByRole('button', { name: 'Back to start' });
+    const fresh = page.getByRole('button', { name: 'New gradient' });
+    await expect(fresh).toHaveCount(mode === 'Zen' ? 1 : 0);
+    // One main button over the width, then a row of small ones.
+    const buttons = page.getByRole('region', { name: 'Completed puzzle' }).getByRole('button');
+    const boxes = await buttons.evaluateAll((nodes) =>
+      nodes.map((node) => node.getBoundingClientRect().toJSON() as DOMRect),
+    );
+    const row = boxes.slice(1, 6);
+    expect(new Set(row.map(({ y }) => Math.round(y))).size).toBe(1);
+    expect(Math.min(...row.map(({ width }) => width))).toBeGreaterThanOrEqual(44);
+    expect(boxes[0]!.width).toBeGreaterThan(4 * row[0]!.width);
+    if (hasTouch) await reset.tap();
+    else {
+      await key('Tab');
+      // Past the switch between gradient and fingerprint.
+      await key('Tab');
+      if (mode !== 'Zen') {
+        await expect(
+          page.getByRole('button', { name: mode === 'Daily' ? 'Classic · Level 1' : 'Next level' }),
+        ).toBeFocused();
+        await key('Tab');
+      }
+      if (mode === 'Zen') {
+        await expect(fresh).toBeFocused();
+        await key('Tab');
+      }
+      await expect(page.getByRole('button', { name: 'Play again' })).toBeFocused();
+      await key('Tab');
+      await expect(reset).toBeFocused();
+      await key('Enter');
+    }
+    const replay = page.getByRole('button', { name: 'Replay Daily' });
+    await expect(mode === 'Daily' ? replay : start).toBeFocused();
+    if (mode === 'Zen') {
+      await expect(choice).toBeChecked();
+      // The card shows the gradient just solved.
+      const picture = page.getByRole('region', { name: 'Zen' }).locator('i');
+      expect(
+        await picture.evaluateAll((all) => all.map((one) => getComputedStyle(one).backgroundColor)),
+      ).toEqual(target);
+    } else if (mode === 'Daily') {
+      await page.reload();
+      await expect(replay).toBeVisible();
+      await expect(page.getByRole('grid')).toHaveCSS('gap', '0px');
+      await expect(page.getByText(/Best: 1000$/)).toBeVisible();
+      await expect(page.getByRole('region', { name: 'Your week' })).toContainText(
+        'Monday 21 December, solved',
+      );
+      // The week and the fact take the place of the Zen card.
+      await page.setViewportSize({ width: 360, height: 672 });
+      await expect(page.getByRole('button', { name: 'Start Classic' })).toBeInViewport({
+        ratio: 1,
+      });
+      await page.setViewportSize({ width: 320, height: 640 });
+      await page.addStyleTag({ content: 'html {font-size: 200%}' });
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+      await expect(replay).toHaveAccessibleDescription(
+        /Completed today.*1 day played · 1-day streak/,
+      );
+      expect(await colors()).toEqual(target);
+    }
+  });
+}
+
+test('the title leads to the start screen from everywhere and keeps the game', async ({ page }) => {
+  await page.goto('./');
+  const title = page.getByRole('link', { name: 'Gradient Game' });
+  await expect(title).toHaveCount(0);
+  await page.getByRole('button', { name: 'Start Classic' }).click();
+  await page.getByText('Hint', { exact: true }).click();
+  const pair = page.getByRole('button', { name: /hinted/ });
+  await pair.first().click();
+  await pair.last().click();
+  await title.click();
+  const resume = page.getByRole('button', { name: /^Continue Classic/ });
+  await expect(resume).toBeFocused();
+  await resume.click();
+  await expect(page.getByText('Total swaps: 1')).toBeVisible();
+  // Also from Me, with the game still open behind it.
+  await page.getByRole('link', { name: 'Me', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Me', exact: true })).toBeFocused();
+  await title.click();
+  await expect(resume).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Gradient Game' })).toBeFocused();
+  // And from a shared puzzle that is not started.
+  await page.goto('./?puzzle=v3-5x5-35236fda346627c1c9ffd572-c-42');
+  await title.click();
+  await expect(resume).toBeVisible();
+  await expect(page).toHaveURL(/\/$/);
+});
+
+for (const viewport of [
+  { width: 390, height: 780 },
+  { width: 320, height: 568 },
+  { width: 740, height: 340 },
+])
+  test(`the own gradient stays in view at ${viewport.width}×${viewport.height}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(viewport);
+    await page.goto('./');
+    await page.getByRole('button', { name: 'Make your own' }).click();
+    const sheet = page.getByRole('dialog', { name: 'Make your own' });
+    const play = sheet.getByRole('link', { name: /^Play/ });
+    // The sheet still slides up at first.
+    await sheet.evaluate((node) => Promise.all(node.getAnimations().map((one) => one.finished)));
+    const color = sheet.getByLabel('Bottom right');
+    await color.scrollIntoViewIfNeeded();
+    const before = await play.boundingBox();
+    await color.fill('#ffd573');
+    await sheet.getByLabel('Top right').fill('#f7f000');
+    await expect(sheet.getByText('Some colors were changed', { exact: false })).toBeInViewport();
+    await expect(sheet.locator('canvas')).toBeInViewport({ ratio: 1 });
+    // The text beside it moves nothing.
+    expect(await play.boundingBox()).toEqual(before);
+    const title = (await sheet.getByRole('heading', { name: 'Make your own' }).boundingBox())!;
+    expect(before!.y).toBeGreaterThanOrEqual(title.y + title.height);
+    // The choices keep room below it.
+    const low = (await color.boundingBox())!;
+    expect(low.y).toBeGreaterThan(before!.y + before!.height);
+  });
+
+test('days, streak and a day to catch up leave every mode in view', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-12-25T12:00:00Z'));
+  await page.setViewportSize({ width: 360, height: 672 });
+  await page.goto('./');
+  const solves = ['2026-12-21', '2026-12-22', '2026-12-24'].map((day, i) => ({
+    ...perfectSolve(dailyFor(day, dailyList)!.id, i),
+    mode: 'Daily',
+    day,
+    on: day,
+    at: Date.parse(day + 'T12:00Z'),
+  }));
+  await store(page, solves);
+  await page.reload();
+  await expect(page.getByText('3 days played · 1-day streak')).toBeVisible();
+  await expect(page.getByRole('link', { name: 'You can still solve 23 December' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Start Zen' })).toBeInViewport({ ratio: 1 });
+});

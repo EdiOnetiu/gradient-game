@@ -1,0 +1,389 @@
+import { expect, test } from '@playwright/test';
+import { pastIntro, chapters, perfectSolve, store, solveLevel } from './helpers';
+
+test.beforeEach(pastIntro);
+
+test('a gallery of 1000 solves opens a piece and returns to the same place', async ({ page }) => {
+  const solves = Array.from({ length: 1000 }, (_, seed) =>
+    perfectSolve('v3-6x6-35236fda346627c1c9ffd572-c-' + seed, seed),
+  );
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('./');
+  await store(page, solves);
+  await page.reload();
+  await page.getByRole('link', { name: 'Me' }).click();
+  const pieces = page.getByRole('listitem').getByRole('link');
+  await expect(pieces).toHaveCount(6);
+  await page.getByRole('link', { name: 'See all 1000 in Gallery' }).click();
+  await expect(page.getByRole('heading', { name: 'Gallery' })).toBeFocused();
+  await expect(pieces).toHaveCount(1000);
+  // Newest first.
+  await expect(pieces.first()).toHaveAttribute('href', '#me/gallery/' + solves[999]!.id);
+  const piece = pieces.nth(600);
+  await piece.scrollIntoViewIfNeeded();
+  const top = () => page.evaluate(() => Math.round(scrollY));
+  const before = await top();
+  expect(before).toBeGreaterThan(500);
+  for (const leave of ['Back', 'Escape']) {
+    await piece.click();
+    const dialog = page.getByRole('dialog');
+    await expect(dialog.getByRole('img', { name: 'Restored gradient' })).toBeVisible();
+    await dialog.getByRole('radio', { name: 'Fingerprint' }).check();
+    const print = dialog.getByRole('img', { name: 'Swap fingerprint' });
+    await expect(print).toBeVisible();
+    const turn = () =>
+      print.evaluate((node) => getComputedStyle(node.parentElement!).animationName);
+    expect(await turn()).not.toBe('none');
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    expect(await turn()).toBe('none');
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    // The setting in the game does the same.
+    await page.getByRole('main').evaluate((node) => (node.dataset.reduced = 'true'));
+    expect(await turn()).toBe('none');
+    await page.getByRole('main').evaluate((node) => (node.dataset.reduced = 'false'));
+    // Only the colors, from edge to edge, and back to the piece.
+    await dialog.getByRole('button', { name: 'Full screen' }).click();
+    const wide = page.getByRole('dialog', { name: 'Full screen' });
+    // The window can grow with it.
+    await expect
+      .poll(() =>
+        wide.locator('canvas').evaluate((node) => {
+          const { x, y, width, height } = node.getBoundingClientRect();
+          return [x, y, width - innerWidth, height - innerHeight];
+        }),
+      )
+      .toEqual([0, 0, 0, 0]);
+    // Not on iPhone.
+    const [full, able] = await page.evaluate(() => [
+      !!document.fullscreenElement,
+      !!document.documentElement.requestFullscreen,
+    ]);
+    expect(full).toBe(able);
+    await page.keyboard.press(leave === 'Back' ? 'Enter' : 'Escape');
+    await expect(wide).toBeHidden();
+    await expect.poll(() => page.evaluate(() => !!document.fullscreenElement)).toBe(false);
+    await expect(dialog.getByRole('button', { name: 'Full screen' })).toBeVisible();
+    if (leave === 'Back') await page.goBack();
+    else await page.keyboard.press('Escape');
+    await expect(dialog).toHaveCount(0);
+    await expect(page).toHaveURL(/#me\/gallery$/);
+    await expect.poll(async () => Math.abs((await top()) - before)).toBeLessThan(2);
+    await expect(piece).toBeFocused();
+  }
+  // Closing after a reload adds no extra step for Back.
+  await piece.click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await page.reload();
+  await page.getByRole('button', { name: /^Close/ }).click();
+  await expect(page).toHaveURL(/#me\/gallery$/);
+  await page.goBack();
+  await expect(page.getByRole('heading', { name: 'Me', exact: true })).toBeFocused();
+  await page.goBack();
+  await expect(page.getByRole('button', { name: 'Start Classic' })).toBeVisible();
+  // Opened by its address, a piece closes to the gallery too.
+  await page.goto('./#me/' + solves[5]!.id);
+  await page.reload();
+  await page.getByRole('button', { name: /^Close/ }).click();
+  await expect(page).toHaveURL(/#me$/);
+});
+
+test('the gradients of a streak fill their place on Me', async ({ page }) => {
+  await page.goto('./');
+  await page.evaluate(() =>
+    localStorage.setItem('gradient-game.seen.v1', JSON.stringify({ gradients: [7, 30, 100] })),
+  );
+  await page.goto('./#me');
+  await page.reload();
+  const pictures = page.getByRole('region', { name: 'Your days' }).locator('canvas');
+  await expect(pictures).toHaveCount(3);
+  for (const picture of await pictures.all())
+    expect((await picture.boundingBox())!.width).toBeGreaterThan(80);
+});
+
+test('the link above a page leads back to the place on Me', async ({ page }) => {
+  await page.goto('./#me');
+  const all = page.getByRole('link', { name: /^See all badges/ });
+  await all.scrollIntoViewIfNeeded();
+  const place = await page.evaluate(() => scrollY);
+  await all.click();
+  const back = page.getByRole('link', { name: 'Back to Me' });
+  expect(Math.round((await back.boundingBox())!.height)).toBeGreaterThanOrEqual(44);
+  await back.click();
+  await expect(page).toHaveURL(/#me$/);
+  await expect.poll(() => page.evaluate(() => scrollY)).toBe(place);
+  // Opened by its address there is no step back to take.
+  await page.goto('./#me/stats');
+  await page.reload();
+  await page.getByRole('link', { name: 'Back to Me' }).click();
+  await expect(page).toHaveURL(/#me$/);
+  await page.goto('./#classic');
+  await page.getByRole('link', { name: 'Back to Start' }).click();
+  await expect(page.getByRole('button', { name: 'Start Daily' })).toBeVisible();
+});
+
+test('the own birthday is asked for once, stays on Me and is always perfect', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto('./#me');
+  const birthday = page.getByRole('region', { name: 'Birthday gradient' });
+  // Nothing can be saved before both parts are chosen.
+  await expect(birthday.getByLabel('Day')).toHaveValue('');
+  await expect(birthday.getByRole('button', { name: 'is my birthday' })).toBeDisabled();
+  await birthday.getByLabel('Month').selectOption('January');
+  await expect(birthday.getByRole('button', { name: 'is my birthday' })).toBeDisabled();
+  await birthday.getByLabel('Day').selectOption('31');
+  await birthday.getByLabel('Month').selectOption('February');
+  await expect(birthday.getByLabel('Day')).toHaveValue('29');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  await birthday.getByRole('button', { name: '29 February is my birthday' }).click();
+  await expect(birthday.getByLabel('Day')).toHaveCount(0);
+  const play = birthday.getByRole('link', { name: 'Play your gradient' });
+  await expect(play).toBeFocused();
+  await play.click();
+  await expect(page.getByRole('heading', { name: 'Birthday · 29 February' })).toBeVisible();
+  await page.getByRole('button', { name: /^Play shared puzzle/ }).click();
+  // Hints and an undone move cost nothing.
+  await page.getByText('Hint', { exact: true }).click();
+  const pair = page.getByRole('button', { name: /hinted/ });
+  await pair.first().click();
+  await pair.last().click();
+  await page.getByText('Undo', { exact: true }).click();
+  await solveLevel(page, 'Shared');
+  await expect(page.getByRole('status').getByText('Perfect', { exact: true })).toBeVisible();
+  await expect(page.getByText('Your birthday gradient is always perfect.')).toBeVisible();
+  await page.goto('./#me');
+  await expect(page.getByRole('link', { name: /^29 February, Shared, 5×5/ })).toBeVisible();
+  await expect(birthday.getByRole('link', { name: 'Play again' })).toBeVisible();
+  // A mistake is changed in the profile.
+  await page.getByRole('button', { name: 'Edit profile' }).click();
+  await page.getByRole('dialog').getByLabel('Day').selectOption('28');
+  await expect(page.getByRole('dialog').getByLabel('Day')).toHaveValue('28');
+  await page.getByRole('dialog').getByRole('button', { name: 'Remove birthday' }).click();
+  const profile = page.getByRole('dialog', { name: 'Your profile' });
+  await expect(profile.getByLabel('Day')).toBeFocused();
+  // It can also be chosen here.
+  await profile.getByLabel('Month').selectOption('February');
+  await profile.getByLabel('Day').selectOption('28');
+  await profile.getByRole('button', { name: '28 February is my birthday' }).click();
+  await expect(profile.getByLabel('Day')).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(birthday.getByText('28 February', { exact: true })).toBeVisible();
+  await expect(birthday.getByRole('link', { name: 'Play your gradient' })).toBeVisible();
+});
+
+test('a win turns between its gradient and its fingerprint', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto('./');
+  await page.getByRole('button', { name: 'Start Classic' }).click();
+  await solveLevel(page);
+  const print = page.getByRole('img', { name: 'Swap fingerprint' });
+  await expect(print).toHaveCount(0);
+  const sides = page.getByRole('group', { name: 'Show' });
+  const bar = (await sides.boundingBox())!;
+  // Both halves fill the switch.
+  for (const half of await sides.locator('label > span').all())
+    expect((await half.boundingBox())!.width).toBeGreaterThan(bar.width / 2 - 10);
+  await page.getByRole('radio', { name: 'Fingerprint' }).check();
+  await expect(print).toBeInViewport();
+  const facts = page.getByRole('region', { name: 'Your fingerprint' });
+  await expect(facts.getByRole('listitem')).toHaveText([
+    /swaps?$/,
+    /longest$/,
+    /busiest tile$/,
+    /duet swaps?$/,
+  ]);
+  // Save takes the side on show.
+  const file = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Save as PNG' }).click();
+  expect((await file).suggestedFilename()).toMatch(/-fingerprint\.png$/);
+  // The next game starts with its gradient again.
+  await page.getByRole('button', { name: 'Play again' }).click();
+  await solveLevel(page);
+  await expect(print).toHaveCount(0);
+  await page.goto('./#me/gallery');
+  const picture = page.getByRole('region', { name: 'Gallery' }).getByRole('link').locator('path');
+  await expect(picture).toHaveCount(0);
+  await page.getByRole('radio', { name: 'Fingerprints' }).check();
+  await expect(picture.first()).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
+
+test('a title that is not earned is locked', async ({ page }) => {
+  await page.goto('./#me');
+  await page.getByRole('button', { name: 'Edit profile' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Your profile' });
+  await expect(dialog.getByRole('radio', { name: 'No title' })).toBeEnabled();
+  await expect(dialog.getByRole('radio', { name: 'Mist Painter' })).toBeDisabled();
+  // Its row shows a lock in place of the circle.
+  await expect(dialog.locator('label', { hasText: 'Mist Painter' }).locator('svg')).toBeVisible();
+});
+
+test('older days open from the Daily card, by keyboard and back', async ({ page }) => {
+  await page.goto('./');
+  await page.getByRole('link', { name: 'Older days' }).click();
+  await expect(page.getByRole('heading', { name: 'Calendar' })).toBeVisible();
+  const today = page.locator('[aria-current=date] a');
+  await today.focus();
+  await page.keyboard.press('ArrowLeft');
+  const before = page.getByRole('grid').locator('a:focus');
+  await expect(before).toHaveAttribute('href', /^\?daily=/);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('button', { name: /Play shared Daily/ })).toBeVisible();
+  await page.goBack();
+  await expect(page.getByRole('heading', { name: 'Calendar' })).toBeVisible();
+});
+
+test('Back from a part of Me returns to the same place', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 664 });
+  await page.goto('./');
+  await store(page, [perfectSolve('v3-6x6-35236fda346627c1c9ffd572-c-1', 1)]);
+  await page.goto('./#me');
+  await page.reload();
+  const top = () => page.evaluate(() => Math.round(scrollY));
+  for (const part of ['calendar', 'stats', 'badges']) {
+    const link = page.locator(`main a[href="#me/${part}"]`);
+    await link.scrollIntoViewIfNeeded();
+    await link.evaluate((node) => node.scrollIntoView({ block: 'center' }));
+    const before = await top();
+    expect(before).toBeGreaterThan(0);
+    await link.click();
+    await expect(page.getByRole('heading', { level: 2, name: part })).toBeFocused();
+    await expect.poll(top).toBe(0);
+    if (part === 'badges') {
+      await page.reload();
+      await expect(page.getByRole('heading', { level: 2, name: part })).toBeVisible();
+    }
+    await page.goBack();
+    await expect.poll(top).toBe(before);
+  }
+});
+
+test('stats and badges fit a narrow screen and a badge opens by keyboard', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto('./#me/stats');
+  await expect(page.getByText('Your numbers begin with your first solve')).toBeVisible();
+  await store(page, [perfectSolve(chapters[0]!.levels[0]!.id, 0)]);
+  await page.reload();
+  await expect(page.getByRole('region', { name: 'Stats' })).toContainText('1 gradient solved');
+  await page.goto('./#me/badges');
+  await expect(page.getByText('1 badge earned')).toBeVisible();
+  const badge = page.getByRole('button', { name: /^Perfect Match, step 1 of 3/ });
+  await badge.focus();
+  await page.keyboard.press('Enter');
+  const opened = page.getByRole('dialog', { name: 'Perfect Match' });
+  await expect(opened).toBeVisible();
+  // The rule has the width beside the picture.
+  const rule = await opened.getByText(/^Solve a gradient with 1000 points/).boundingBox();
+  expect(rule!.width).toBeGreaterThan(150);
+  await page.keyboard.press('Escape');
+  await expect(badge).toBeFocused();
+  await page.addStyleTag({ content: 'html {font-size: 200%}' });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
+
+test('after five solves Stats says something about the player', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto('./#me/stats');
+  const solves = chapters[0]!.levels.slice(0, 5).map(({ id }, i) => perfectSolve(id, i));
+  await store(page, solves.slice(1));
+  await page.reload();
+  await expect(page.getByText('4 gradients solved')).toBeVisible();
+  const about = page.getByRole('heading', { name: 'About you' });
+  await expect(about).toBeHidden();
+  await store(page, solves);
+  await page.reload();
+  await expect(about).toBeVisible();
+  const tiles = about.locator('xpath=following-sibling::ul[1]').getByRole('listitem');
+  await expect(tiles.filter({ hasText: 'Careful Observer' })).toBeVisible();
+  await expect(
+    tiles.filter({ hasText: /^\d+ duet swaps: one swap, two tiles home/ }),
+  ).toBeVisible();
+  await expect(tiles.filter({ hasText: 'in your best round' })).toBeVisible();
+  await expect(tiles.filter({ hasText: 'where you often start' })).toBeVisible();
+  await expect(tiles.filter({ hasText: 'your favorite time to play' })).toBeVisible();
+  const boldest = tiles.filter({ hasText: /far, your boldest swap$/ });
+  // A 4×6 board is narrower than the 52px of a square one.
+  expect((await boldest.locator('canvas').boundingBox())!.width).toBeGreaterThan(30);
+  await expect(tiles.filter({ hasText: 'your tiles have traveled' })).toBeVisible();
+  // These need more solves.
+  await expect(tiles.filter({ hasText: /lucky day|see best|last ten|twelve months/ })).toHaveCount(
+    0,
+  );
+  await page.addStyleTag({ content: 'html {font-size: 200%}' });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
+
+test('the picture on Me opens over the whole screen and can be saved', async ({ page }) => {
+  await page.goto('./');
+  await store(
+    page,
+    chapters[0]!.levels.slice(0, 7).map(({ id }, i) => perfectSolve(id, i)),
+  );
+  await page.goto('./#me');
+  await page.reload();
+  const small = page.getByRole('button', { name: 'Your picture, 7 tiles' });
+  // Three by three with square tiles.
+  const box = (await small.locator('canvas').boundingBox())!;
+  expect(box.width / box.height).toBeCloseTo(1, 1);
+  // Safari gives a button no focus when it is tapped.
+  await small.press('Enter');
+  const wide = page.getByRole('dialog', { name: 'Full screen' });
+  const saved = page.waitForEvent('download');
+  await wide.getByRole('button', { name: 'Save' }).click();
+  expect((await saved).suggestedFilename()).toBe('gradient-game-your-picture.png');
+  await expect(wide).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(wide).toBeHidden();
+  await expect(small).toBeFocused();
+});
+
+test('a found color opens the first gradient that had it', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto('./');
+  const level = chapters[0]!.levels[0]!;
+  await store(page, [perfectSolve(level.id, 0)]);
+  await page.goto('./#me');
+  await page.reload();
+  await page.getByRole('link', { name: /colors? found$/ }).click();
+  await expect(page.getByRole('heading', { name: 'Colors' })).toBeVisible();
+  const group = page.locator('summary', { hasText: 'found' }).first();
+  await group.click();
+  const color = page.getByRole('region', { name: 'Your colors' }).getByRole('link').first();
+  await color.click();
+  const sheet = page.getByRole('dialog', { name: level.name });
+  await expect(sheet).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(sheet).toBeHidden();
+  // Back on the page, with its group still open.
+  await expect(color).toBeVisible();
+  await page.addStyleTag({ content: 'html {font-size: 200%}' });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  // The old address of the facts leads here too.
+  await page.goto('./#me/facts');
+  await expect(page.getByRole('region', { name: 'Color facts' })).toBeVisible();
+});
+
+test('drawings in Stats stay inside their tiles on a narrow phone', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto('./');
+  // Enough solves to fill every drawing.
+  const levels = chapters.flatMap((chapter) => chapter.levels).slice(0, 24);
+  await store(
+    page,
+    levels.map(({ id }, i) => perfectSolve(id, i)),
+  );
+  await page.goto('./#me/stats');
+  await page.reload();
+  const tiles = page.getByRole('region', { name: 'Stats' }).locator('li:has(> [aria-hidden])');
+  await expect(tiles.first()).toBeVisible();
+  const out = await tiles.evaluateAll(
+    (all) =>
+      all.filter((tile) => {
+        const edge = tile.getBoundingClientRect().right;
+        return [...tile.querySelectorAll('*')].some((x) => x.getBoundingClientRect().right > edge);
+      }).length,
+  );
+  expect(out).toBe(0);
+});
