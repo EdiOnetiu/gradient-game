@@ -19,7 +19,7 @@ names to the game. Keep fonts on the same origin.
 
 Prefer online navigation so an updated site is visible on the next visit.
 The game also asks for a newer version when it opens and when the player comes
-back to it. It reloads by itself only on the start screen, while nothing is open,
+back to it. It reloads by itself on every screen but the board, while nothing is open,
 unsaved or touched since. If navigation fails, serve the cached game entry for the root or index page.
 The browser retains the original URL so challenge links still work.
 Match static files by their explicit build URLs. Never cache arbitrary

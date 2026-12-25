@@ -455,6 +455,10 @@ body {
   /* What gets the focus is not hidden behind the title. */
   scroll-padding-top: 5rem;
 }
+/* Safari gives the whole sheet the focus after a tap. That needs no ring. */
+.sheet:focus-visible {
+  outline: none;
+}
 .sheet::-webkit-scrollbar {
   display: none;
 }
@@ -720,11 +724,12 @@ body {
   user-select: none;
   /* Stays in place while the content scrolls below it. */
   position: sticky;
-  top: 0;
+  /* One pixel further up, where a thin line of the content would show. */
+  top: -1px;
   z-index: 4;
   background: var(--paper);
-  margin: 0 calc(-1 * var(--pad));
-  padding: 8px var(--pad) 0;
+  margin: -1px calc(-1 * var(--pad)) 0;
+  padding: 9px var(--pad) 0;
   touch-action: none;
 }
 .grip::before {
@@ -2811,10 +2816,14 @@ button.back span {
 }
 .codes {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8em), 1fr));
+  /* In the places the corners have in the gradient. */
+  grid-template-columns: 1fr 1fr;
   gap: 8px;
 }
 .codes button {
+  /* With very large text the code moves below its color. */
+  flex-wrap: wrap;
+  min-width: 0;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -2826,6 +2835,7 @@ button.back span {
   background: var(--panel);
   color: inherit;
   font: inherit;
+  font-size: min(1rem, 8vw);
   font-variant-numeric: tabular-nums;
   cursor: pointer;
 }
