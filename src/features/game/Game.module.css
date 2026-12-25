@@ -552,6 +552,33 @@ body {
 .group details > div {
   padding-bottom: 12px;
 }
+.group details > div > a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: inherit;
+}
+.group details ul:not([class]) {
+  margin: 0;
+  padding-inline-start: 20px;
+}
+.group details ul:not([class]) li + li {
+  margin-top: 8px;
+}
+.sample {
+  max-width: 260px;
+  margin: 12px auto;
+  text-align: center;
+}
+.sample canvas {
+  display: block;
+  width: 100%;
+  border-radius: 8px;
+  image-rendering: pixelated;
+}
+.sample .album {
+  margin: 0;
+}
 /* A thin line between rows. */
 .group :is(a, label, details, .rows button) + :is(label, details, button),
 .group * + details,
@@ -795,6 +822,7 @@ body {
   min-width: 24px;
   min-height: 40px;
   color: white;
+  forced-color-adjust: none;
 }
 .sheet .controls {
   margin-top: 10px;

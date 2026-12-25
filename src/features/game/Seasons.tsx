@@ -11,20 +11,23 @@ import type { Play } from './useGame';
 
 const titleOf = (season: Season) => season[0]!.toUpperCase() + season.slice(1);
 
-// Six by four places. The full page links to each gradient.
-function Page({ pieces, play }: { pieces: readonly Piece[]; play?: Play }) {
+// Six by four places. With names each gradient is a link.
+export function Page<T extends Pick<Piece, 'puzzle'>>({
+  pieces,
+  nameIt,
+}: {
+  pieces: readonly T[];
+  nameIt?: (piece: T) => string;
+}) {
   return (
-    <ul className={styles.album} role={play ? undefined : 'presentation'}>
+    <ul className={styles.album} role={nameIt ? undefined : 'presentation'}>
       {Array.from({ length: places }, (_, i) => {
         const piece = pieces[i];
         return (
           <li key={i} aria-hidden={!piece || undefined}>
             {piece &&
-              (play ? (
-                <a
-                  href={'#me/seasons/' + piece.puzzle.id}
-                  aria-label={nameOf(piece, play.after.names)}
-                >
+              (nameIt ? (
+                <a href={'#me/seasons/' + piece.puzzle.id} aria-label={nameIt(piece)}>
                   <Framed puzzle={piece.puzzle} />
                 </a>
               ) : (
@@ -70,7 +73,7 @@ export default function Seasons({ play, full }: { play: Play; full: boolean }) {
                 {pieces.length} of {places}
               </span>
             </div>
-            <Page pieces={pieces} play={play} />
+            <Page pieces={pieces} nameIt={(piece) => nameOf(piece, play.after.names)} />
             {pieces.length === places && (
               <PosterButton
                 label="See the poster"

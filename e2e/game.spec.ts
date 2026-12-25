@@ -1564,7 +1564,7 @@ test('theme, pattern and motion preferences survive reload and Help returns focu
   );
   await button('Help').focus();
   await page.keyboard.press('Enter');
-  const help = page.getByRole('dialog', { name: 'How to play' });
+  const help = page.getByRole('dialog', { name: 'Help' });
   await expect(help).toHaveCSS('animation-name', 'none');
   await help.getByText('Keyboard shortcuts').click();
   await expect(help.getByText('Move between tiles')).toBeVisible();
@@ -1682,15 +1682,39 @@ test('stats and badges fit a narrow screen and a badge opens by keyboard', async
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
 
+test('Help opens one row at a time and leads to the pages', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto('./');
+  await page.getByRole('button', { name: 'Help', exact: true }).click();
+  const help = page.getByRole('dialog', { name: 'Help' });
+  await expect(help.getByText('Swap 3 and 2')).toBeVisible();
+  const open = help.locator('details[open]');
+  await expect(open).toHaveCount(0);
+  await help.locator('summary', { hasText: 'Fingerprint' }).click();
+  await help.locator('summary', { hasText: 'Colors' }).click();
+  await expect(open).toHaveCount(1);
+  await page.addStyleTag({ content: 'html {font-size: 200%}' });
+  await open.evaluate(() =>
+    document.querySelectorAll('dialog details').forEach((row) => {
+      row.removeAttribute('name');
+      (row as HTMLDetailsElement).open = true;
+    }),
+  );
+  expect(await help.evaluate((node) => node.scrollWidth - node.clientWidth)).toBe(0);
+  await help.getByRole('link', { name: 'See your colors' }).click();
+  await expect(help).toBeHidden();
+  await expect(page.getByRole('heading', { name: 'Colors' })).toBeVisible();
+});
+
 test('a sheet closes when pulled down or when tapped outside', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 700 });
   await page.goto('./');
   const open = page.getByRole('button', { name: 'Help', exact: true });
-  const sheet = page.getByRole('dialog', { name: 'How to play' });
+  const sheet = page.getByRole('dialog', { name: 'Help' });
   const pull = async (distance: number, steps: number) => {
     // The opening animation moves the title.
     await sheet.evaluate((node) => Promise.all(node.getAnimations().map((one) => one.finished)));
-    const box = (await sheet.getByRole('heading', { name: 'How to play' }).boundingBox())!;
+    const box = (await sheet.getByRole('heading', { name: 'Help' }).boundingBox())!;
     await page.mouse.move(box.x + 20, box.y + 10);
     await page.mouse.down();
     await page.mouse.move(box.x + 20, box.y + 10 + distance, { steps });

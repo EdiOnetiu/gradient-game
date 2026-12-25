@@ -146,7 +146,6 @@ export default function Game({ offline }: { offline: string }) {
       <Tools
         offline={offline}
         options={options}
-        zen={zen}
         change={play.change}
         screen={screen}
         home={screen === 'game' && play.setup ? undefined : play.goHome}

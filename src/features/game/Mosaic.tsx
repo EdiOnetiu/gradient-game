@@ -23,7 +23,7 @@ function paint(canvas: HTMLCanvasElement | null, { width, height, tiles }: Drawi
 }
 
 // One pixel per tile, scaled up by CSS.
-const Canvas = ({ drawing }: { drawing: Drawing }) => (
+export const Canvas = ({ drawing }: { drawing: Drawing }) => (
   <canvas
     ref={(node) => {
       if (node?.getContext('2d')) paint(node, drawing);

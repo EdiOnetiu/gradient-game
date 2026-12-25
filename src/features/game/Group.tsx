@@ -12,18 +12,20 @@ export function Group({ title, children }: { title: string; children: ReactNode 
   );
 }
 
-// A row that opens.
+// A row that opens. Of the rows with one name only one is open at a time.
 export function Fold({
   icon,
   title,
+  name,
   children,
 }: {
   icon: ComponentProps<typeof Icon>['name'];
   title: string;
+  name?: string;
   children: ReactNode;
 }) {
   return (
-    <details>
+    <details name={name}>
       <summary>
         <Icon name={icon} />
         {title}

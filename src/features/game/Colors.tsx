@@ -42,7 +42,7 @@ function Wheel({ parts }: { parts: ReturnType<typeof wheelOf> }) {
 
 // Every place of the map, a hue across: the bright ones, the soft ones and the grays, each with
 // light at the top. Colors not found yet are very pale.
-const ColorMap = ({ found }: { found: { has: (place: Place) => boolean } }) => (
+export const ColorMap = ({ found }: { found: { has: (place: Place) => boolean } }) => (
   <svg className={styles.map} viewBox="0 0 24 13" preserveAspectRatio="none" aria-hidden="true">
     {places.map((one) => {
       const { hue, row, bright } = layoutOf(one);
