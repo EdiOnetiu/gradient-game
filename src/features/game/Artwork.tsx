@@ -58,14 +58,11 @@ export function artwork(
   });
   return canvas;
 }
-export function filename({ puzzle, history }: Artwork) {
-  return (
-    'gradient-' +
-    (dailyTitle(puzzle) ?? puzzle.id) +
-    (history.length ? '-fingerprint' : '') +
-    '.png'
-  );
+export function filename({ puzzle, history }: Artwork, name = dailyTitle(puzzle) ?? puzzle.id) {
+  return 'gradient-' + name + (history.length ? '-fingerprint' : '') + '.png';
 }
+// Without the Daily's name, because a friend may not have solved it yet.
+export const sharedName = (item: Artwork) => filename(item, item.puzzle.id);
 export const download = (item: Artwork) => saveCanvas(() => artwork(item), filename(item));
 // Drawing can fail too, so it happens in here.
 export function saveCanvas(draw: () => HTMLCanvasElement, name: string) {
@@ -82,13 +79,13 @@ export function saveCanvas(draw: () => HTMLCanvasElement, name: string) {
 }
 
 // Resolves to a message for the player, or to nothing once shared or cancelled.
-export async function shareArtwork(item: Artwork, title: string) {
+export async function shareCanvas(draw: () => HTMLCanvasElement, name: string, title: string) {
   try {
     // toBlob waits until the browser is idle, and by then it may refuse to share.
-    const url = artwork(item).toDataURL('image/png');
+    const url = draw().toDataURL('image/png');
     if (url === 'data:,') throw Error('PNG unavailable');
     const blob = await (await fetch(url)).blob();
-    const files = [new File([blob], filename(item), { type: 'image/png' })];
+    const files = [new File([blob], name, { type: 'image/png' })];
     if (navigator.canShare({ files })) {
       await navigator.share({ files, title });
       return '';
@@ -96,7 +93,7 @@ export async function shareArtwork(item: Artwork, title: string) {
   } catch (error) {
     if (error instanceof DOMException && error.name === 'AbortError') return '';
   }
-  return 'Image sharing unavailable. Use Download PNG instead.';
+  return 'Image sharing unavailable. Save the picture instead.';
 }
 
 // With `film` a fingerprint can draw itself again.
