@@ -1869,6 +1869,34 @@ body {
   background: currentcolor;
   forced-color-adjust: none;
 }
+/* Three quiet marks: under a level, and with words in the sheet of a gradient. */
+.chapters .steps {
+  justify-content: center;
+  margin-top: 6px;
+}
+.marks {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0 14px;
+}
+.marks span::before {
+  content: '';
+  display: inline-block;
+  box-sizing: border-box;
+  width: 8px;
+  height: 8px;
+  margin-inline-end: 6px;
+  border: 1px solid currentcolor;
+  border-radius: 50%;
+}
+.marks [data-reached='true']::before {
+  background: currentcolor;
+  forced-color-adjust: none;
+}
+.marks [data-reached='false'] {
+  color: var(--locked);
+}
 /* An open badge: what it asks for, how far you are, and its steps. */
 .portrait .medal {
   flex: 0 0 72px;
@@ -2295,7 +2323,7 @@ body {
   padding: 0;
   border: 0;
   border-radius: 12px;
-  background: var(--panel);
+  background: none;
   overflow: hidden;
   cursor: pointer;
 }
