@@ -99,7 +99,10 @@ export default function Transfer({ refresh }: { refresh: () => void }) {
           </button>
           <button onClick={() => input.current?.click()}>
             <Icon name="upload" />
-            Open a progress file
+            <span>
+              Open a progress file
+              <small>Adds to your progress. Your solves here stay.</small>
+            </span>
           </button>
           <input
             ref={input}
