@@ -143,7 +143,7 @@ gradient you solve and grows into a large color wheel of your own. **Colors** is
 every day you play, on pages of 30 places for each season. A full page is followed by a new one. Nothing there ends or gets lost. When a month is over, all its gradients hang together on one poster you can save, at the end of **Days**. **Finds** has your colors, your **Stats** and your badges. After five solves the stats also say something **about you**: your player type, your duet swaps, where you often start, your color mood, your year in tiles, and more as you play. Zen counts
 toward solved gradients and tiles, never toward scores. **Badges** come with playing,
 most of them in three steps, and some stay hidden until you find them. **Masterpiece** fills
-tile by tile and is done when every badge is. The wall shows how far you are with each. Select one to see its rule, your progress, when you reached each step and, for a set such as hues or chapters, what is still missing. You can use it as the title below your
+tile by tile and is done when the badges in its picture are. A badge added later is an extra. The wall shows how far you are with each. Select one to see its rule, your progress, when you reached each step and, for a set such as hues or chapters, what is still missing. You can use it as the title below your
 name or put it on your shelf. At the end, **Birthday gradient** asks once for your
 birthday and keeps its gradient there. Your own birthday always counts as perfect, and only its first solve counts toward badges.
 The day and month stay on your device and in your progress file. **Edit** changes them.

@@ -89,6 +89,23 @@ const cases: Record<string, [steps: number[], make: (n: number) => Solve[]]> = {
       daily(nth(7 * 30 + 6), true),
     ],
   ],
+  'good-company': [
+    [1, 5, 20],
+    (n) => [
+      ...many(n - 1, () => solve({ mode: 'Shared' })),
+      // The same one twice counts once.
+      ...many(n ? 2 : 0, () => solve({ mode: 'Shared', puzzle: shapeOnce })),
+      solve(),
+    ],
+  ],
+  'four-seasons': [
+    [2, 3, 4],
+    // Two games in each season, and the last days of winter are in the next year.
+    (n) =>
+      ['2026-12-31', '2027-03-01', '2027-08-31', '2027-11-30']
+        .slice(0, n)
+        .flatMap((on) => many(2, () => solve({ on }))),
+  ],
   'way-home': [[500, 2500, 10000], (n) => [solve({ home: n - 1 }), solve({ home: 1 })]],
   'the-long-way': [
     [3],
@@ -273,7 +290,12 @@ test('Masterpiece needs the last step of all 28 badges it was made for, and stay
     repaired: 30,
   };
   const [done, ...rest] = badgesOf(all);
-  expect(rest.filter(({ step, steps }) => step < steps.length).map(({ id }) => id)).toEqual([]);
+  // The badges added later are extras.
+  expect(rest.filter(({ step, steps }) => step < steps.length).map(({ id }) => id)).toEqual([
+    'good-company',
+    'early-bird',
+    'welcome-back',
+  ]);
   expect(done).toMatchObject({ step: 1, parts: { star: true } });
   expect(isBadge('masterpiece')).toBe(true);
   // What was earned stays, also when the hours are different in another place.
@@ -291,12 +313,35 @@ test('Masterpiece needs the last step of all 28 badges it was made for, and stay
   expect(almost!.parts!.tiles.every(Boolean)).toBe(true);
 });
 
-test('there are 28 badges and Masterpiece, six secret and last, and Zen never counts as scored', () => {
+test('an early solve and a return after 30 days', () => {
+  const at = (hour: number, minute = 0) => new Date(2027, 2, 5, hour, minute).getTime();
+  expect(stepOf('early-bird', [solve({ at: at(4, 59) }), solve({ at: at(7) })])).toBe(0);
+  for (const moment of [at(5), at(6, 59)])
+    expect(stepOf('early-bird', [solve({ at: moment })])).toBe(1);
+  const played = (...days: string[]) => days.map((on) => solve({ on }));
+  expect(stepOf('welcome-back', played('2027-01-01'))).toBe(0);
+  // 29 and then 30 whole days without a game, in any order.
+  expect(stepOf('welcome-back', played('2027-01-31', '2027-01-01'))).toBe(0);
+  expect(stepOf('welcome-back', played('2027-02-01', '2027-01-01'))).toBe(1);
+  expect(stepOf('welcome-back', played('2027-01-01', '2027-01-15', '2027-02-01'))).toBe(0);
+});
+
+test('the names of the seasons follow the hemisphere', () => {
+  const all = summary([solve({ on: '2027-01-10' })]);
+  const done = (south: boolean) =>
+    partsOf(badge('four-seasons', all), { ...all, south }).flatMap((part) =>
+      part.done ? [part.name] : [],
+    );
+  expect(done(false)).toEqual(['Winter']);
+  expect(done(true)).toEqual(['Summer']);
+});
+
+test('there are 32 badges and Masterpiece, eight secret and last, and Zen never counts as scored', () => {
   const [, ...badges] = badgesOf(summary([solve({ mode: 'Zen' })]));
-  expect(badges).toHaveLength(28);
-  expect(badges.map(({ secret }) => secret).lastIndexOf(false)).toBe(21);
+  expect(badges).toHaveLength(32);
+  expect(badges.map(({ secret }) => secret).lastIndexOf(false)).toBe(23);
   expect(badges.filter(({ step }) => step)).toEqual([]);
-  expect(new Set(badges.map(({ corners }) => corners)).size).toBe(28);
+  expect(new Set(badges.map(({ corners }) => corners)).size).toBe(32);
 });
 
 const summary = (solves: Solve[], best = {}) => ({ solves, best, repaired: 0 });

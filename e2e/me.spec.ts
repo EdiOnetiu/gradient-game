@@ -684,3 +684,18 @@ test('two players compare through a link, and one who has not played gets an inv
   await expect(main).toContainText('This link is not complete.');
   await context.close();
 });
+
+test('badges that older solves have earned come without a note', async ({ page }) => {
+  await page.goto('./');
+  await store(page, [perfectSolve(chapters[0]!.levels[0]!.id, 0)]);
+  await page.reload();
+  await page.getByRole('button', { name: /^(Start|Play|Continue) Classic/ }).click();
+  await solveLevel(page);
+  await expect(page.getByRole('region', { name: 'Completed puzzle' })).toBeVisible();
+  // A win after a long break brings its own badge, and names none from before.
+  const card = page.getByRole('link', { name: /^New badge/ });
+  await expect(card).toContainText('Welcome Back');
+  await expect(card).not.toContainText('Perfect Match');
+  await page.goto('./#me/badges');
+  await expect(page.getByRole('button', { name: /^Perfect Match, step 1/ })).toBeVisible();
+});

@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import { badgeIds } from './badgeRules';
-import { compareLink, comparePrefix, readSide, type Side } from './compare';
+import { compareLink, comparePrefix, knows, readSide, type Side } from './compare';
 import { linkIn } from './copied';
 
 const side: Side = {
@@ -9,6 +9,7 @@ const side: Side = {
   title: 'night-owl',
   numbers: [49, 6, 87, 34, 61, 1000],
   badges: new Set(['masterpiece', 'collector', 'night-owl']),
+  known: badgeIds.length,
 };
 const hashOf = (one: Side) => new URL(compareLink(one)).hash;
 
@@ -23,11 +24,12 @@ test('a link brings the same side back and nothing goes to the server', () => {
 
 // Released links count on the places in this list. New badges go to its end.
 test('the badges keep their places', () => {
-  expect(badgeIds.slice(0, 29).join(' ')).toBe(
+  expect(badgeIds.slice(0, 33).join(' ')).toBe(
     'masterpiece perfect-match big-picture own-eyes no-second-thoughts corner-reader clean-run day-by-day ' +
       'collector regular full-month mended every-shape time-traveler storyteller quiet-mind ' +
       'pattern-reader around-the-wheel special-day the-long-way old-friend same-time-next-year star-collector grand-tour ' +
-      'whole-weekend way-home night-owl so-close full-palette',
+      'whole-weekend way-home night-owl so-close full-palette ' +
+      'good-company four-seasons early-bird welcome-back',
   );
 });
 
@@ -59,6 +61,10 @@ test('wrong values do not come through', () => {
   const { hash } = new URL(compareLink(side));
   for (const lost of [1, 4, 12]) expect(readSide(hash.slice(0, -lost))).toBeNull();
   expect(change('name', 'a'.repeat(30))?.name).toHaveLength(20);
+  // A link from before cannot tell for newer badges.
+  const before = change('badges', '1'.repeat(29))!;
+  expect(knows(before, 'full-palette')).toBe(true);
+  expect(knows(before, 'good-company')).toBe(false);
   // A later version may know more badges.
   expect(change('badges', '1'.repeat(40))?.badges.size).toBe(badgeIds.length);
   expect(readSide('#compare/')).toBeNull();
