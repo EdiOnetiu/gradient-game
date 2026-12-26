@@ -86,6 +86,9 @@ test('progress moves through a file, and a reset asks first', async ({ page }) =
   await imported({ 'gradient-game.mood.v1': 'cool' });
   await expect(page.getByText('Done. This file has no new solves.')).toBeVisible();
   await expect(warm).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('button', { name: 'Open a progress file' })).toContainText(
+    'Your solves here stay.',
+  );
   await input.setInputFiles('package.json');
   await expect(page.getByText(/Nothing was changed/)).toBeVisible();
   await input.setInputFiles(file);

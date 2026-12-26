@@ -179,7 +179,7 @@
   height: 22px;
   accent-color: var(--accent);
 }
-.group label small {
+:is(.group label, .rows) small {
   display: block;
   color: var(--muted);
 }
