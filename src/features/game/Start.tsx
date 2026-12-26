@@ -10,6 +10,7 @@ import styles from './Game.module.css';
 import Icon from './Icon';
 import { friendFromUrl } from './saved/friend';
 import Install from './Install';
+import { CopyHere, OpenCopied } from './Copied';
 import { Mini } from './Thumb';
 import Own from './Own';
 import { cardButton, label, type Play } from './useGame';
@@ -67,16 +68,19 @@ export function Challenge({ play }: { play: Play }) {
   if (!challenge) return null;
   const friend = friendFromUrl(new URL(location.href), challenge.puzzle);
   return (
-    <div inert={pending !== null} className={styles.controls}>
-      {friend && <p>Your friend’s fingerprint waits for you at the end.</p>}
-      <button className={styles.start} onClick={(e) => request('challenge', e.currentTarget)}>
-        Play shared {daily ? 'Daily' : 'puzzle'} · {label(challenge)}
-      </button>
-      <Continue play={play} mode={challenge.mode}>
-        Keep my game ·
-      </Continue>
-      <button onClick={backToStart}>Back to start</button>
-    </div>
+    <>
+      <div inert={pending !== null} className={styles.controls}>
+        {friend && <p>Your friend’s fingerprint waits for you at the end.</p>}
+        <button className={styles.start} onClick={(e) => request('challenge', e.currentTarget)}>
+          Play shared {daily ? 'Daily' : 'puzzle'} · {label(challenge)}
+        </button>
+        <Continue play={play} mode={challenge.mode}>
+          Keep my game ·
+        </Continue>
+        <button onClick={backToStart}>Back to start</button>
+      </div>
+      <CopyHere />
+    </>
   );
 }
 
@@ -314,6 +318,7 @@ export default function Start({ play, children }: { play: Play; children: ReactN
       <Row play={play} mode="Zen" />
       {saved.Shared && <Row play={play} mode="Shared" />}
       <Install tip />
+      <OpenCopied />
     </div>
   );
 }
