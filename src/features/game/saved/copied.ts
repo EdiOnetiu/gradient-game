@@ -5,8 +5,12 @@ import { today } from './clock';
 // link. Links to other sites, and those that would open nothing, do not count.
 export function linkIn(text: string) {
   for (const [found] of text.matchAll(/https?:\/\/\S+/g)) {
-    if (!URL.canParse(found)) continue;
-    const url = new URL(found);
+    let url;
+    try {
+      url = new URL(found);
+    } catch {
+      continue;
+    }
     if (url.origin !== location.origin || url.pathname !== location.pathname) continue;
     if (challengeFromUrl(url, today())) return url.pathname + url.search;
   }

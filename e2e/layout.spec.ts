@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import dailyList from '../src/features/game/daily.json' with { type: 'json' };
 import { dailyFor } from '../src/features/game/engine/daily';
-import { chapters, pastIntro, solvedColors, perfectSolve, store } from './helpers';
+import { chapters, pastIntro, solvedColors, solveLevel, perfectSolve, store } from './helpers';
 
 test.beforeEach(pastIntro);
 
@@ -495,5 +495,114 @@ test('choosing for Zen at the end of the page never moves it', async ({ page }) 
   for (const name of ['Warm', 'Warm']) {
     await page.getByRole('button', { name }).click();
     expect(await page.evaluate(() => scrollY)).toBe(place);
+  }
+});
+
+test('the page behind a sheet stays in place', async ({ page, isMobile }) => {
+  await page.setViewportSize({ width: 700, height: 500 });
+  await page.goto('./');
+  const own = page.getByRole('button', { name: 'Make your own', exact: true });
+  await own.scrollIntoViewIfNeeded();
+  const place = () =>
+    own.evaluate((node) => {
+      const { x, y } = node.getBoundingClientRect();
+      return [x, y, scrollY];
+    });
+  const before = await place();
+  expect(before[2]).toBeGreaterThan(50);
+  await own.click();
+  const sheet = page.getByRole('dialog', { name: 'Make your own' });
+  await expect(sheet).toBeVisible();
+  expect(await place()).toEqual(before);
+  // Opened with a mouse or a finger, so no ring. The first key brings it.
+  const close = sheet.getByRole('button', { name: 'Close Make your own' });
+  await expect(close).toBeFocused();
+  await expect(close).toHaveCSS('outline-style', 'none');
+  const title = (await sheet.getByRole('heading', { name: 'Make your own' }).boundingBox())!;
+  // The dimmed page first, then the choices, which scroll themselves, and the title.
+  for (const y of [10, 400, 10, title.y + 10])
+    for (const way of [-300, 900, 900]) {
+      if (isMobile) break;
+      await page.mouse.move(title.x + 10, y);
+      await page.mouse.wheel(0, way);
+      await page.waitForTimeout(100);
+    }
+  if (!isMobile) expect(await sheet.evaluate((node) => node.scrollTop)).toBeGreaterThan(0);
+  expect(await place()).toEqual(before);
+  // Whether a finger that moves there would scroll something.
+  const held = (y: number, selector?: string) =>
+    sheet.evaluate(
+      (node, [y, selector]) => {
+        const target = selector ? node.querySelector(selector)! : node;
+        const event = new Event('touchmove', { bubbles: true, cancelable: true });
+        const touches = [{ target, clientX: 50, clientY: y }];
+        target.dispatchEvent(Object.assign(event, { touches }));
+        return event.defaultPrevented;
+      },
+      [y, selector] as const,
+    );
+  expect(await held(10)).toBe(true);
+  expect(await held(400, 'h3')).toBe(false);
+  await page.setViewportSize({ width: 700, height: 1600 });
+  expect(await held(1400, 'h3')).toBe(true);
+  await page.setViewportSize({ width: 700, height: 500 });
+  await page.keyboard.press('Shift');
+  await expect(page.locator('[data-pointer]')).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await expect(sheet).toBeHidden();
+});
+
+test('a wheel over a text field in a sheet does not move the page', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'A phone has no wheel');
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.goto('./');
+  await page.getByRole('button', { name: 'Start Classic' }).click();
+  await solveLevel(page);
+  await page.getByRole('button', { name: 'Share', exact: true }).click();
+  await page.getByRole('button', { name: 'Greeting card' }).click();
+  const words = page.getByLabel('Your words');
+  const { x, y } = (await words.boundingBox())!;
+  const before = await page.evaluate(() => scrollY);
+  await page.mouse.move(x + 20, y + 10);
+  for (const way of [-300, 300, 300]) {
+    await page.mouse.wheel(0, way);
+    await page.waitForTimeout(100);
+    expect(await page.evaluate(() => scrollY)).toBe(before);
+  }
+});
+
+test('a list over an open gradient scrolls up and down', async ({ page, isMobile }) => {
+  await page.setViewportSize({ width: 900, height: 600 });
+  await page.goto('./');
+  await store(
+    page,
+    chapters.flatMap(({ levels }) => levels).map(({ id }, i) => perfectSolve(id, i)),
+  );
+  await page.goto('./#me/gallery');
+  await page.reload();
+  await page.getByRole('region', { name: 'Gallery' }).getByRole('link').first().click();
+  await page.getByRole('button', { name: 'Mix with another gradient' }).click();
+  const list = page.getByRole('dialog', { name: 'Mix with' });
+  await expect(list.getByRole('listitem').first()).toBeVisible();
+  // On a tall screen the gradient below has nothing to scroll.
+  for (const height of [600, 1100]) {
+    await page.setViewportSize({ width: 412, height });
+    const prevented = await list
+      .getByRole('listitem')
+      .first()
+      .evaluate((target) => {
+        const event = new Event('touchmove', { bubbles: true, cancelable: true });
+        const touches = [{ target, clientX: 50, clientY: 500 }];
+        target.dispatchEvent(Object.assign(event, { touches }));
+        return event.defaultPrevented;
+      });
+    expect(prevented).toBe(false);
+    if (isMobile) continue;
+    const top = () => list.evaluate((node) => node.scrollTop);
+    await page.mouse.move(200, height - 100);
+    await page.mouse.wheel(0, 500);
+    await expect.poll(top).toBeGreaterThan(100);
+    await page.mouse.wheel(0, -900);
+    await expect.poll(top).toBe(0);
   }
 });

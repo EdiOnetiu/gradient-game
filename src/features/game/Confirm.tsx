@@ -1,4 +1,5 @@
 import styles from './Game.module.css';
+import { useHold } from './Sheet';
 import type { Play } from './useGame';
 
 const warning = {
@@ -8,6 +9,7 @@ const warning = {
 
 export default function Confirm({ play }: { play: Play }) {
   const { pending, phase, savedToday, moves, confirm, cancelButton, cancel, perform } = play;
+  useHold(confirm, !!pending);
   if (!pending) return null;
   const { action, mode, replaces, level } = pending;
   // Otherwise the game at risk is the saved one, which another tab may have stored.

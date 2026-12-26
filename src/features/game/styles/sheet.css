@@ -446,6 +446,9 @@
   outline: 3px solid var(--accent);
   outline-offset: 1px;
 }
+[data-pointer] .grip button:focus-visible {
+  outline: none;
+}
 /* A heading only takes the focus to be read out. */
 .container :is(h1, h2)[tabindex='-1'] {
   outline: none;

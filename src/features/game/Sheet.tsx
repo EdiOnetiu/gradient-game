@@ -1,11 +1,4 @@
-import {
-  useEffect,
-  useRef,
-  type MouseEvent,
-  type PointerEvent,
-  type ReactNode,
-  type RefObject,
-} from 'react';
+import { useEffect, useRef, type PointerEvent, type ReactNode, type RefObject } from 'react';
 import Icon from './Icon';
 import styles from './Game.module.css';
 
@@ -19,6 +12,47 @@ export function Return({ onClick, children }: { onClick: () => void; children: s
       <span>{children}</span>
     </button>
   );
+}
+
+type Point = { target: EventTarget | null; clientX: number; clientY: number };
+function isOutside(node: HTMLElement, { target, clientX: x, clientY: y }: Point) {
+  if (target !== node) return false;
+  const { left, right, top, bottom } = node.getBoundingClientRect();
+  return x < left || x > right || y < top || y > bottom;
+}
+
+// A finger or a wheel would scroll the page behind an open dialog from any place that does not
+// scroll itself. React listens too late to stop that.
+export function useHold(dialog: RefObject<HTMLDialogElement | null>, shown = true) {
+  useEffect(() => {
+    const node = dialog.current;
+    if (!shown || !node) return;
+    const hold = (event: TouchEvent | WheelEvent) => {
+      const touch = 'touches' in event;
+      const point = touch ? event.touches[0] : event;
+      // A sheet can lie inside another one, and only the upper one counts.
+      if (!point || !node.open || (point.target as Element).closest('dialog') !== node) return;
+      // Two fingers and the wheel with a key zoom. A page that is zoomed in moves freely.
+      if (event.ctrlKey || (touch && event.touches.length > 1) || visualViewport!.scale > 1) return;
+      // Firefox turns a wheel to the page once the sheet is at its end.
+      const scrolls = (area: Element) => {
+        const rest = area.scrollHeight - area.clientHeight;
+        if (rest <= 0 || touch) return rest > 0;
+        return event.deltaY < 0 ? area.scrollTop > 0 : area.scrollTop < rest - 1;
+      };
+      // A text field scrolls by itself, and a finger also selects in it.
+      const field = (point.target as Element).closest('textarea, input[type=text]');
+      if (field && (touch || (field.matches('textarea') && scrolls(field)))) return;
+      if (!scrolls(node) || isOutside(node, point)) event.preventDefault();
+    };
+    node.addEventListener('touchmove', hold, { passive: false });
+    // Chromium does not let a dialog itself stop a wheel over the dimmed page.
+    document.addEventListener('wheel', hold, { passive: false });
+    return () => {
+      node.removeEventListener('touchmove', hold);
+      document.removeEventListener('wheel', hold);
+    };
+  }, [dialog, shown]);
 }
 
 // Slides up from below. Closes with X, Escape, a tap outside or by pulling its top down.
@@ -37,11 +71,7 @@ export function Sheet({
   const pull = useRef<{ y: number; at: number } | null>(null);
   const outside = useRef(false);
 
-  function isOutside({ target, clientX: x, clientY: y }: MouseEvent) {
-    if (target !== dialog.current) return false;
-    const { left, right, top, bottom } = dialog.current!.getBoundingClientRect();
-    return x < left || x > right || y < top || y > bottom;
-  }
+  useHold(dialog);
 
   function release({ currentTarget, clientY, timeStamp, type }: PointerEvent) {
     const node = currentTarget.closest('dialog')!;
@@ -64,10 +94,10 @@ export function Sheet({
       aria-label={title}
       className={styles.sheet}
       onClose={onClose}
-      onPointerDown={(event) => (outside.current = isOutside(event))}
+      onPointerDown={(event) => (outside.current = isOutside(dialog.current!, event))}
       onClick={(event) => {
         // Only a tap that begins and ends outside closes, not selecting text.
-        if (outside.current && isOutside(event)) dialog.current?.close();
+        if (outside.current && isOutside(dialog.current!, event)) dialog.current?.close();
       }}
     >
       <div
