@@ -470,3 +470,30 @@ test('sections and sheets keep the same sizes and distances everywhere', async (
     await page.keyboard.press('Escape');
   }
 });
+
+test('choosing for Zen at the end of the page never moves it', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 640 });
+  await page.goto('./');
+  await expect(page.getByRole('button', { name: 'Make your own' })).toBeVisible();
+  await page.evaluate(() => {
+    scrollTo(0, document.documentElement.scrollHeight);
+    // Safari may lay out the page in the middle of a change. A page that is shorter then moves.
+    const { removeChild } = Node.prototype;
+    Node.prototype.removeChild = function <T extends Node>(child: T) {
+      const removed = removeChild.call(this, child) as T;
+      document.documentElement.getBoundingClientRect();
+      scrollBy(0, 0);
+      return removed;
+    };
+  });
+  const place = await page.evaluate(() => scrollY);
+  expect(place).toBeGreaterThan(0);
+  for (const name of [/^7×7/, /^Any/, /^4×4/]) {
+    await page.getByRole('radio', { name }).check({ force: true });
+    expect(await page.evaluate(() => scrollY)).toBe(place);
+  }
+  for (const name of ['Warm', 'Warm']) {
+    await page.getByRole('button', { name }).click();
+    expect(await page.evaluate(() => scrollY)).toBe(place);
+  }
+});
