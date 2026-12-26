@@ -43,8 +43,7 @@ const many = <T>(count: number, make: (i: number) => T): T[] =>
   Array.from({ length: count }, (_, i) => make(i));
 const nth = (n: number) => addDays(firstDay, n);
 const stepOf = (id: string, solves: Solve[], news: Partial<BadgeSummary> = {}) =>
-  badgesOf({ solves, best: {}, longest: 0, repaired: 0, ...news }).find((one) => one.id === id)!
-    .step;
+  badgesOf({ solves, best: {}, repaired: 0, ...news }).find((one) => one.id === id)!.step;
 
 const sundays = many(500, (i) => daily(nth(i))).filter(
   ({ day }) => new Date(day!).getUTCDay() === 0,
@@ -129,7 +128,7 @@ test('Day by Day counts the days played, with gaps and in any mode', () => {
     expect(stepOf('day-by-day', days(needed - 1))).toBe(i);
     expect(stepOf('day-by-day', days(needed))).toBe(i + 1);
     // Steps from the time when it counted the streak stay.
-    expect(stepOf('day-by-day', [], { longest: needed })).toBe(i + 1);
+    expect(stepOf('day-by-day', days(1), { earned: { 'day-by-day': i + 1 } })).toBe(i + 1);
   });
 });
 
@@ -224,9 +223,7 @@ test('a real game with two extra swaps comes so close', () => {
 
 test('hues count from the corners, and the game has all twelve', () => {
   const reached = (solves: Solve[]) =>
-    badgesOf({ solves, best: {}, longest: 0, repaired: 0 }).find(
-      ({ id }) => id === 'around-the-wheel',
-    )!;
+    badgesOf({ solves, best: {}, repaired: 0 }).find(({ id }) => id === 'around-the-wheel')!;
   expect(reached([]).count).toBe(0);
   const all = [
     ...chapters.flatMap(({ levels }) => levels.map(({ puzzle }) => puzzle)),
@@ -273,7 +270,6 @@ test('Masterpiece needs the last step of all 28 badges it was made for, and stay
   const all = {
     solves: every,
     best: Object.fromEntries(levels.map(({ puzzle }) => [puzzle.id, 1000])),
-    longest: 800,
     repaired: 30,
   };
   const [done, ...rest] = badgesOf(all);
@@ -303,7 +299,7 @@ test('there are 28 badges and Masterpiece, six secret and last, and Zen never co
   expect(new Set(badges.map(({ corners }) => corners)).size).toBe(28);
 });
 
-const summary = (solves: Solve[], best = {}) => ({ solves, best, longest: 0, repaired: 0 });
+const summary = (solves: Solve[], best = {}) => ({ solves, best, repaired: 0 });
 const badge = (id: string, all: BadgeSummary) => badgesOf(all).find((one) => one.id === id)!;
 
 test('a step has the date of the solve that reached it', () => {

@@ -34,6 +34,7 @@ import {
 } from './saved/attempts';
 import {
   isSouth,
+  saveSouth,
   keepStorage,
   saveIntro,
   preferences,
@@ -164,7 +165,7 @@ export function useGame() {
       keepStorage();
       const latest = records(today());
       setAfter(latest);
-      setDiscovered(newColors(puzzle, after.solves));
+      setDiscovered(newColors(puzzle, after.solves, latest.solves));
       setEarned(announceBadges());
     }),
   );
@@ -373,6 +374,7 @@ export function useGame() {
     setProfile(savedProfile());
     setOptions(preferences());
     setFreeSize(preferredSize());
+    setMood(preferredMood());
     if (phase === 'preview') setSaved(loadAttempts());
   }
 
@@ -418,6 +420,13 @@ export function useGame() {
     const next = pressed === mood ? undefined : pressed;
     saveMood(next);
     setMood(next);
+  }
+
+  // Moves the gradients of all years to the other seasons.
+  function turnSeasons() {
+    const south = !after.south;
+    saveSouth(south);
+    setAfter({ ...records(today()), south });
   }
 
   function favorite(id: string, on: boolean) {
@@ -495,6 +504,7 @@ export function useGame() {
     chooseSize,
     mood,
     chooseMood,
+    turnSeasons,
     showHint,
     // A game or a solve may arrive from a level page, a file or another tab.
     intro: intro && !Object.keys(saved).length && !after.solves.length,

@@ -9,7 +9,7 @@ import { chapters, isDone } from '../levels/levels';
 import type { records } from './progress';
 
 type Summary = ReturnType<typeof records>;
-export type BadgeSummary = Pick<Summary, 'solves' | 'best' | 'longest' | 'repaired'> &
+export type BadgeSummary = Pick<Summary, 'solves' | 'best' | 'repaired'> &
   // Steps reached before stay, also in another time zone, where the hours are different.
   Partial<Pick<Summary, 'earned'>>;
 type Solve = Summary['solves'][number];
@@ -63,7 +63,7 @@ function mostOften(values: readonly string[]) {
 }
 
 // Everything the rules count, in the order the solves were made.
-function countsOf({ solves, best, longest, repaired }: BadgeSummary) {
+function countsOf({ solves, best, repaired }: BadgeSummary) {
   const ordered = [...solves].sort(
     (a, b) => a.at - b.at || (a.puzzle.id < b.puzzle.id ? -1 : 1) || a.score - b.score,
   );
@@ -80,8 +80,8 @@ function countsOf({ solves, best, longest, repaired }: BadgeSummary) {
     noUndo: scored.filter(({ undos }) => undos === 0).length,
     sundays: onTime.filter(isSunday).length,
     cleanRun: cleanRun(scored),
-    // A repaired streak can be longer than the days played. What it earned before stays earned.
-    played: Math.max(longest, distinct(solves.map(({ on, at }) => on ?? localDay(at)))),
+    // Not the streak, because a repair makes it longer than the days played.
+    played: distinct(solves.map(({ on, at }) => on ?? localDay(at))),
     different: distinct(solves.map(({ puzzle }) => puzzle.id)),
     weeks: distinct(onTime.map((day) => weekOf(day)[0])),
     months: fullMonths(days),
@@ -484,8 +484,8 @@ export function datesOf({ id, steps, step }: Badge, solves: readonly Solve[], to
     const daily = until.flatMap(({ mode, day, at, late }) =>
       mode === 'Daily' && day ? [{ day, at, late }] : [],
     );
-    const { best: longest, repaired } = streakOf(daily, today);
-    const counts = countsOf({ solves: until, best, longest, repaired });
+    const { repaired } = streakOf(daily, today);
+    const counts = countsOf({ solves: until, best, repaired });
     return key ? counts[key] : Number(isComplete(finishedOf(counts, {})));
   };
   // Counts only grow, so halving finds the solve. A step kept from before may have none.

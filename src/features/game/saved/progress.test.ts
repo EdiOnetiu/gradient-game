@@ -26,6 +26,8 @@ import {
   saveAttempt,
   waitingAttempt,
 } from './attempts';
+import { albumOf } from './album';
+import { badgesOf } from './badgeRules';
 import { addProgress, exportProgress, otherProfile, readProgress } from './saveFile';
 
 beforeEach(() => localStorage.clear());
@@ -176,6 +178,37 @@ test('records every mode once in the agreed format and clears the unfinished gam
   const alphabet = '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ-_';
   expect(stored()[0].swaps).toBe(history.map(([x, y]) => alphabet[x]! + alphabet[y]!).join(''));
   expect(swaps).toMatch(/^([0-9a-z]{2})+$/);
+});
+
+test('a repaired week makes the streak longer but adds no day to Day by Day', () => {
+  // Monday, then Tuesday and Wednesday on Wednesday, and the rest on time.
+  finish(daily('2026-12-14'), '2026-12-14');
+  finish(daily('2026-12-15', '2026-12-16'), '2026-12-16T10:00Z');
+  finish(daily('2026-12-16'), '2026-12-16T11:00Z');
+  for (const day of ['17', '18', '19', '20']) finish(daily('2026-12-' + day), '2026-12-' + day);
+  const step = (today: string) =>
+    badgesOf(records(today)).find(({ id }) => id === 'day-by-day')!.step;
+  expect(records('2026-12-20')).toMatchObject({ longest: 7, repaired: 1, played: 6 });
+  expect(step('2026-12-20')).toBe(0);
+  finish(daily('2026-12-21'), '2026-12-21');
+  expect(step('2026-12-21')).toBe(1);
+});
+
+test('a solve with an impossible date is left out and breaks nothing', () => {
+  finish(classic, '2026-12-20');
+  const { on, ...solve } = stored()[0];
+  expect(on).toBe('2026-12-20');
+  // Older solves know only the moment.
+  localStorage.setItem('gradient-game.solve.v1.old', JSON.stringify(solve));
+  const far = { ...solve, at: Date.UTC(100000, 0, 1) };
+  localStorage.setItem('gradient-game.solve.v1.far', JSON.stringify(far));
+  const { solves } = records('2026-12-20');
+  expect(solves).toHaveLength(2);
+  expect(albumOf(solves, false).winter[0]).toHaveLength(1);
+  const file = JSON.parse(exportProgress()!);
+  expect(Object.keys(file.entries)).not.toContain('gradient-game.solve.v1.far');
+  file.entries['gradient-game.solve.v1.far'] = far;
+  expect(readProgress(JSON.stringify(file))).toMatch(/Nothing was changed\.$/);
 });
 
 test('best scores belong to one puzzle ID', () => {
