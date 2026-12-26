@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { albumOf, places } from '../saved/album';
 import { seasonIn, seasonNames, type Season } from '../engine/season';
-import { nameOf } from './Gallery';
+import { nameOf, openHere } from './Gallery';
 import styles from '../Game.module.css';
 import { PosterButton } from '../Poster';
 import type { Piece } from '../saved/progress';
@@ -21,7 +21,11 @@ export function Page<T extends Pick<Piece, 'puzzle'>>({
   nameIt?: (piece: T) => string;
 }) {
   return (
-    <ul className={styles.album} role={nameIt ? undefined : 'presentation'}>
+    <ul
+      className={styles.album}
+      role={nameIt ? undefined : 'presentation'}
+      onClick={nameIt && openHere}
+    >
       {Array.from({ length: places }, (_, i) => {
         const piece = pieces[i];
         return (

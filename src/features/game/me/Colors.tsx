@@ -2,6 +2,7 @@ import { useMemo, type CSSProperties } from 'react';
 import { wheelOf } from '../saved/badgeRules';
 import { layoutOf, places, type Place } from '../engine/atlas';
 import Facts from './Facts';
+import { openHere } from './Gallery';
 import { colorsFound } from '../saved/found';
 import styles from '../Game.module.css';
 import type { Play } from '../useGame';
@@ -124,7 +125,7 @@ export default function Colors({ play }: { play: Play }) {
                   {name}
                   <span>{colors.length} found</span>
                 </summary>
-                <ul>
+                <ul onClick={openHere}>
                   {colors.map(([place, { puzzle }]) => (
                     <li key={place.place}>
                       <a href={'#me/colors/' + puzzle.id}>

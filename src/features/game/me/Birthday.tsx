@@ -89,6 +89,8 @@ export default function Birthday({ play }: { play: Play }) {
   const own = birthdayParts(play.profile.birthday);
   const link = useRef<HTMLAnchorElement>(null);
   const [chosen, choose] = useState(noDay);
+  // After it is removed, the question begins empty.
+  if (own && chosen !== noDay) choose(noDay);
   // Before a choice, the gradient of today is an example.
   const { month, day } = own ?? (isDay(chosen) ? chosen : dayOf(today));
   const puzzle = birthdayPuzzle(month, day);

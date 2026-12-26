@@ -54,6 +54,24 @@ test.each(['spring', 'summer', 'autumn', 'winter'] as Season[])(
 );
 
 // On a slow phone the search finds nothing in time.
+test.each(['spring', 'summer', 'autumn', 'winter'] as Season[])(
+  'prepared gradients follow %s up to 6×6',
+  (season) => {
+    const random = randomDraws(5);
+    // Few gradients have three corners of summer.
+    const least = season === 'summer' ? 2 : 3;
+    for (let i = 0; i < 60; i++) {
+      const { id } = prepared(sizes[i % (sizes.length - 1)]!, i, random, season);
+      const labs = id
+        .split('-')[2]!
+        .match(/.{6}/g)!
+        .map((hex) =>
+          toOklab(hex.match(/../g)!.map((byte) => parseInt(byte, 16)) as unknown as Color),
+        );
+      expect(fitsLook(labs, season, least), id).toBe(true);
+    }
+  },
+);
 test.each(moods)('enough prepared gradients follow the %s mood up to 6×6', (mood) => {
   const random = randomDraws(9);
   for (const size of sizes.slice(0, -1)) {

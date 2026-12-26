@@ -15,6 +15,7 @@ import styles from './Game.module.css';
 import { Group } from './Group';
 import Icon from './Icon';
 import { Return } from './Sheet';
+import type { Play } from './useGame';
 
 // What a solved gradient can become outside the game. Only a solved Daily has the first one.
 export const views = {
@@ -34,6 +35,24 @@ export type DailyResult = {
   streak: number;
   player: string | undefined;
 };
+
+// Of a solved Daily, right after the win and later in the gallery.
+export const resultOf = (
+  { profile, after }: Play,
+  daily: { number: number } | null | undefined,
+  { day, history, score }: { day?: string; history: Artwork['history']; score: number | null },
+): DailyResult | undefined =>
+  daily && day && score !== null
+    ? {
+        number: daily.number,
+        day,
+        history,
+        score,
+        // An older day says nothing about the streak of today.
+        streak: day === after.today ? after.streak : 0,
+        player: profile.name?.trim(),
+      }
+    : undefined;
 
 // The gradient and its place in the middle of a square with the given side.
 function fitted(puzzle: Puzzle, side: number, history: Artwork['history'] = []) {

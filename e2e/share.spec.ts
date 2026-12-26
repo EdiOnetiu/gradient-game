@@ -473,4 +473,13 @@ test('a solved Daily becomes a picture with its number, score and name', async (
     sheet.getByRole('button', { name: 'Save' }).click(),
   ]);
   expect(picture.suggestedFilename()).toMatch(/^gradient-game-daily-\d+\.png$/);
+  // Later it waits in the gallery.
+  await page.goto('./#me');
+  await page.reload();
+  await page.getByRole('region', { name: 'Gallery' }).getByRole('listitem').first().click();
+  await page.getByRole('button', { name: 'Share', exact: true }).click();
+  await page.getByRole('button', { name: 'Daily picture' }).click();
+  await expect(
+    page.getByRole('img', { name: /^Daily picture: Daily No\. \d+, 25 December 2026, .* Mika$/ }),
+  ).toBeVisible();
 });

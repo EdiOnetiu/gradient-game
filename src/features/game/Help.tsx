@@ -168,7 +168,7 @@ export default function Help({ dialog }: { dialog: RefObject<HTMLDialogElement |
             Solved, without hints, perfect. They add up over all your solves of a gradient with a
             score.
           </p>
-          {picture(<Marks count={2} />)}
+          {picture(<Marks reached={[true, true, false]} />)}
         </Fold>
       </Group>
       <Group title="Your days">
