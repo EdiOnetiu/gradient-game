@@ -196,6 +196,14 @@
 .sheet .group [role='switch']:not(:checked) {
   background: var(--paper);
 }
+/* The same space on all four sides of a picture. */
+.group > div > .portrait:first-child {
+  margin: 0;
+  padding-block: calc(var(--pad) - 4px);
+}
+.group .portrait p {
+  margin: 0;
+}
 /* In line with the fields above it. */
 .group > div > .quiet {
   padding-inline: 0;

@@ -149,8 +149,7 @@ export default function Profile({
           <div className={styles.portrait}>
             <Picture corners={profile.corners} />
             <p>
-              For another picture, open a gradient in your gallery and choose{' '}
-              <b>Use as my picture</b>.
+              For another picture, open a gradient in your gallery and choose <b>Picture</b>.
             </p>
           </div>
           {profile.corners && (

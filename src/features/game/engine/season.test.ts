@@ -54,26 +54,23 @@ test.each(['spring', 'summer', 'autumn', 'winter'] as Season[])(
 );
 
 // On a slow phone the search finds nothing in time.
-test.each(moods.filter((mood) => mood !== 'any'))(
-  'enough prepared gradients follow the %s mood up to 6×6',
-  (mood) => {
-    const random = randomDraws(9);
-    for (const size of sizes.slice(0, -1)) {
-      const ids = new Set<string>();
-      for (let i = 0; i < 60; i++) {
-        const corners = prepared(size, i, random, mood).id.split('-')[2]!.match(/.{6}/g)!;
-        const labs = corners.map((hex) =>
-          toOklab(hex.match(/../g)!.map((byte) => parseInt(byte, 16)) as unknown as Color),
-        );
-        expect(fitsLook(labs, mood, 3), size + corners.join()).toBe(true);
-        ids.add(corners.sort().join());
-      }
-      expect(ids.size, size).toBeGreaterThan(12);
+test.each(moods)('enough prepared gradients follow the %s mood up to 6×6', (mood) => {
+  const random = randomDraws(9);
+  for (const size of sizes.slice(0, -1)) {
+    const ids = new Set<string>();
+    for (let i = 0; i < 60; i++) {
+      const corners = prepared(size, i, random, mood).id.split('-')[2]!.match(/.{6}/g)!;
+      const labs = corners.map((hex) =>
+        toOklab(hex.match(/../g)!.map((byte) => parseInt(byte, 16)) as unknown as Color),
+      );
+      expect(fitsLook(labs, mood, 3), size + corners.join()).toBe(true);
+      ids.add(corners.sort().join());
     }
-  },
-);
+    expect(ids.size, size).toBeGreaterThan(12);
+  }
+});
 
-test.each(moods.filter((mood) => mood !== 'any'))(
+test.each(moods)(
   'every board in the %s mood is clean, and all but the largest fit it',
   (mood) => {
     const random = randomDraws(7);

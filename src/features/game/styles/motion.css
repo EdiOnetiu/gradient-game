@@ -1,4 +1,12 @@
 @media (forced-colors: active) {
+  .moods [aria-pressed='true'] span {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+  }
+  .moods i {
+    forced-color-adjust: none;
+  }
   .controls button:focus-visible {
     outline-color: Highlight;
   }

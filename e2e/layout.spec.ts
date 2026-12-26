@@ -146,6 +146,22 @@ test('board and controls fit without horizontal scrolling', async ({ page }) => 
   await expect(page.getByRole('button', { name: 'Restart' })).toBeFocused();
 });
 
+test('the moods of Zen stand in one row on the smallest phone', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 700 });
+  await page.goto('./');
+  const moods = page.getByRole('group', { name: 'Mood for a new Zen game' }).getByRole('button');
+  await expect(moods).toHaveText(['Soft', 'Warm', 'Cool']);
+  const boxes = await moods.evaluateAll((all) =>
+    all.map((one) => one.getBoundingClientRect().toJSON()),
+  );
+  expect(new Set(boxes.map(({ top }) => top)).size).toBe(1);
+  for (const { height } of boxes) expect(height).toBeGreaterThanOrEqual(44);
+  await moods.first().press('Space');
+  await expect(moods.first()).toHaveAttribute('aria-pressed', 'true');
+  await moods.first().press('Space');
+  await expect(moods.first()).toHaveAttribute('aria-pressed', 'false');
+});
+
 test('a sheet is as wide as the board', async ({ page, isMobile }) => {
   test.skip(isMobile, 'A sheet fills a phone.');
   await page.setViewportSize({ width: 1366, height: 900 });
@@ -284,7 +300,7 @@ for (const [mode, level, size] of [
     if (mode === 'Zen') {
       await expect(choice).toBeChecked();
       // The card shows the gradient just solved.
-      const picture = page.getByRole('region', { name: 'Zen' }).locator('i');
+      const picture = page.getByRole('region', { name: 'Zen' }).locator('i:not([data-mood])');
       expect(
         await picture.evaluateAll((all) => all.map((one) => getComputedStyle(one).backgroundColor)),
       ).toEqual(target);

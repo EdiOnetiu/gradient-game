@@ -2,6 +2,7 @@ import { beforeEach, expect, test, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import App from '../App';
 import { loadAttempts } from '../features/game/saved/attempts';
+import { exportProgress, readProgress } from '../features/game/saved/saveFile';
 import { fresh, boardTiles, find, begin, solve } from './helpers';
 
 beforeEach(fresh);
@@ -59,25 +60,41 @@ test('native sharing respects cancellation and falls back to copying an unscored
   }
 });
 
-test('the mood of Zen is remembered and colors the next games', () => {
+test('a mood of Zen colors the next games until it is cleared', () => {
   const { unmount } = render(<App />);
-  const mood = () => screen.getByLabelText('Mood for a new Zen game');
-  expect(mood()).toHaveValue('any');
-  fireEvent.change(mood(), { target: { value: 'night' } });
+  const mood = (name: string) => screen.getByRole('button', { name });
+  const pressed = () => screen.queryAllByRole('button', { pressed: true }).length;
+  expect(pressed()).toBe(0);
+  fireEvent.click(mood('Soft'));
+  fireEvent.click(mood('Warm'));
   unmount();
   render(<App />);
-  expect(mood()).toHaveValue('night');
+  expect(mood('Warm')).toHaveAttribute('aria-pressed', 'true');
+  expect(pressed()).toBe(1);
   begin('Zen');
   const corners = loadAttempts().Zen!.puzzle.id.split('-')[2]!.match(/.{6}/g)!;
-  const light = corners.filter((hex) => parseInt(hex.slice(2, 4), 16) > 150);
-  expect(light.length).toBeLessThan(2);
+  const red = corners.filter(
+    (hex) => parseInt(hex.slice(0, 2), 16) > parseInt(hex.slice(2, 4), 16),
+  );
+  expect(red.length).toBeGreaterThan(2);
+  fireEvent.click(find('Back to start'));
+  fireEvent.click(mood('Warm'));
+  expect(pressed()).toBe(0);
+  expect(localStorage.getItem('gradient-game.mood.v1')).toBeNull();
+});
+
+test('a mood that is gone chooses nothing, and its file stays valid', () => {
+  localStorage.setItem('gradient-game.mood.v1', '"night"');
+  render(<App />);
+  expect(screen.queryAllByRole('button', { pressed: true })).toHaveLength(0);
+  expect(readProgress(exportProgress()!)).toEqual({ 'gradient-game.mood.v1': 'night' });
 });
 
 test('Any starts Zen in a random size, also after a win', () => {
   const random = vi.spyOn(Math, 'random').mockReturnValue(0);
   try {
     render(<App />);
-    fireEvent.click(screen.getByRole('radio', { name: /^Any/ }));
+    fireEvent.click(screen.getByRole('radio', { name: /^Any Random/ }));
     expect(localStorage.getItem('gradient-game.size.v3')).toBe('"any"');
     const { tiles, target } = begin('Zen');
     expect(tiles).toHaveLength(16);

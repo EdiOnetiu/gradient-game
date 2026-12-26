@@ -110,8 +110,8 @@ export function saveSize(size: Choice) {
 }
 
 export const moodFrom = (value: unknown): Mood | undefined => moods.find((mood) => mood === value);
-export const preferredMood = () => moodFrom(read(moodKey)) ?? 'any';
-export const saveMood = (mood: Mood) => write(moodKey, mood);
+export const preferredMood = () => moodFrom(read(moodKey));
+export const saveMood = (mood: Mood | undefined) => write(moodKey, mood ?? null);
 
 export const saveIntro = () => write(introKey, true);
 

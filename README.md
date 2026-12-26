@@ -93,7 +93,7 @@ last saved. **Start over** deletes your solves, or everything, after a question.
 If browser storage is blocked or full, play can continue without saving.
 
 Zen comes in 4×4 (Easy), 4×6 and 5×5 (Medium), 6×6 and 7×7 (Hard). The start screen remembers
-the size and the mood of the colors, Soft, Warm, Cool, Night or Any, and shows the Zen gradient you solved last. Every game
+the size and, if you choose one, the mood of the colors, Soft, Warm or Cool, and shows the Zen gradient you solved last. Every game
 gets a new random gradient with colors that can be told apart. If your device needs too long to
 find one, and always for 7×7, the game takes a prepared gradient, turned or mirrored.
 Its [puzzle ID](docs/adr/0005-self-contained-puzzle-ids.md) holds the colors, so a link
@@ -125,7 +125,7 @@ picture you chose. A perfect score hangs in a frame made of its four corner colo
 
 The name of the game at the top always leads to the start screen and keeps your game. The round picture at the top opens **Me** with your name, your streak and your **Gallery**.
 Name and picture are optional and stay on your device. **Edit** changes the name, and
-**Use as my picture** in an open gradient changes the picture. Every gradient you restore
+**Picture** in an open gradient changes the picture. Every gradient you restore
 hangs there once, newest first. A better replay takes its place. **See all** opens
 the full gallery, where you can choose a mode, a color and a month. A gradient without a name
 goes by its colors until you give it one. The switch above the gallery shows
