@@ -143,6 +143,39 @@
   max-width: clamp(8.5rem, 100svh - 34rem, 100%);
   margin-inline: auto 0;
 }
+/* The word stands below the picture, and the picture belongs to the button. */
+.today .reverse {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 0;
+  padding: 8px 0 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: var(--small);
+  cursor: pointer;
+}
+.today .reverse:focus-visible {
+  outline: none;
+}
+.reverse:focus-visible::before {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+  border-radius: 9px;
+}
+.reverse svg {
+  width: 16px;
+  height: 16px;
+}
+.reverse::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
 .today .lock {
   width: 14px;
   height: 14px;

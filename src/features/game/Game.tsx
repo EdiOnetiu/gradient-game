@@ -6,6 +6,7 @@ import Chapters from './Chapters';
 import { reasonFor } from './engine/reason';
 import { levelOf } from './levels/levels';
 import Confirm from './Confirm';
+import Icon from './Icon';
 import styles from './Game.module.css';
 import Intro from './Intro';
 import Me, { useScreen } from './me/Me';
@@ -14,6 +15,7 @@ import Sides, { Print } from './Sides';
 import Start, { Challenge } from './Start';
 import Tools from './Tools';
 import { useNewVersion } from './newVersion';
+import type { Artwork } from './saved/attempts';
 import { dimensions, useGame } from './useGame';
 import Victory, { Result } from './Victory';
 
@@ -40,11 +42,18 @@ export default function Game({ offline }: { offline: string }) {
     if (phase === 'won') status.current?.scrollIntoView?.({ block: 'nearest' });
   }, [phase]);
 
-  // The solved game whose fingerprint is on show. The next one starts with its gradient again.
-  const [turned, setTurned] = useState<typeof current | null>(null);
-  const fingerprint = phase === 'won' && turned === current;
-
   const screen = useScreen();
+  // What can turn to its fingerprint: a win, or today's Daily on the start screen with its solve
+  // from the gallery. Another one, or the same after leaving, starts with its gradient again.
+  const [turned, setTurned] = useState<Artwork | null>(null);
+  const today =
+    completedDaily && screen === 'game'
+      ? play.summary.gallery.find((piece) => piece.puzzle.id === puzzle.id)
+      : undefined;
+  const solved = phase === 'won' ? current : today;
+  if (turned && turned !== solved) setTurned(null);
+  const fingerprint = !!turned && turned === solved;
+
   // A game waits on the board while Me covers it, and only the player says which one to keep if
   // another tab has saved one too. A win that is recorded may go when it is not on screen.
   const idle = phase === 'preview' || (phase === 'won' && screen !== 'game');
@@ -102,10 +111,25 @@ export default function Game({ offline }: { offline: string }) {
       perfect={play.score === 1000}
       arriving={play.arriving}
       settle={play.settle}
+      turn={
+        // One without swaps has no fingerprint.
+        today &&
+        today.history.length > 0 && (
+          <button
+            className={styles.reverse}
+            aria-label="Fingerprint of today’s Daily"
+            aria-pressed={fingerprint}
+            onClick={() => setTurned(fingerprint ? null : today)}
+          >
+            <Icon name="turn" />
+            Fingerprint
+          </button>
+        )
+      }
     >
       {fingerprint && (
         <div className={styles.over}>
-          <Preview item={current} film />
+          <Preview item={turned} film={!today} />
         </div>
       )}
     </Board>
