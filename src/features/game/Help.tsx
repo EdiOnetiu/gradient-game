@@ -97,7 +97,7 @@ export default function Help({ dialog }: { dialog: RefObject<HTMLDialogElement |
   return (
     <Sheet title="Help" dialog={dialog}>
       <Goal />
-      <Group title="How to play">
+      <Group title="Game modes">
         <Fold name="help" icon="calendar" title="Daily">
           <p>
             One new gradient each day at midnight, the same for everyone. On Sundays you see only
@@ -116,18 +116,8 @@ export default function Help({ dialog }: { dialog: RefObject<HTMLDialogElement |
             a mood shows less there.
           </p>
         </Fold>
-        <Fold name="help" icon="person" title="Play with a friend">
-          <p>
-            Share a gradient you solved, and your fingerprint can travel in the link. Once your
-            friend has solved it too, they see both side by side: two ways to the same picture.
-          </p>
-          <p>
-            You can also compare your numbers and badges. The link is on Me under Finds. On an
-            iPhone or iPad, the game on the Home Screen opens a copied link at the end of its start
-            screen.
-          </p>
-          {link('#me/finds', 'See your finds')}
-        </Fold>
+      </Group>
+      <Group title="While you play">
         <Fold name="help" icon="hint" title="Hints, undo and restart">
           <p>
             A hint shows two tiles to swap. Restart repeats the opening, and Shuffle draws another
@@ -149,6 +139,29 @@ export default function Help({ dialog }: { dialog: RefObject<HTMLDialogElement |
             <dt>Escape</dt>
             <dd>Cancel or close</dd>
           </dl>
+        </Fold>
+      </Group>
+      <Group title="With a friend">
+        <Fold name="help" icon="person" title="Play with a friend">
+          <p>
+            Share a gradient you solved, and your fingerprint can travel in the link. Once your
+            friend has solved it too, they see both side by side: two ways to the same picture.
+          </p>
+        </Fold>
+        <Fold name="help" icon="share" title="Compare with a friend">
+          <p>
+            On Me under Finds, choose Compare with a friend and share the link. Your friend opens it
+            and sees your numbers and badges beside their own. With Send yours back, you see theirs
+            too.
+          </p>
+          {link('#me/finds', 'See your finds')}
+        </Fold>
+        <Fold name="help" icon="home" title="Open a copied link">
+          <p>
+            An iPhone or iPad opens every link in the browser, not in the game on your Home Screen.
+            So copy the link, open the game there and choose Open a copied link at the end of the
+            start screen.
+          </p>
         </Fold>
       </Group>
       <Group title="After a gradient">
