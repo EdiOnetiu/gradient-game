@@ -1,4 +1,5 @@
 import { useEffect, useRef, type ReactNode } from 'react';
+import { useHold } from '../Sheet';
 import styles from '../Game.module.css';
 
 // Nothing but the colors, over the whole screen. A tap or any key closes it.
@@ -13,6 +14,7 @@ export default function Full({
   close: () => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
+  useHold(dialog);
   useEffect(() => {
     const node = dialog.current!;
     // Browsers refuse full screen for a dialog, so the page takes it and the dialog opens on top.

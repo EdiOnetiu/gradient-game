@@ -170,6 +170,9 @@ export default function Game({ offline }: { offline: string }) {
       data-reduced={options.reduced}
       data-phase={phase}
       data-mode={mode}
+      // Safari shows a focus ring in a sheet that a finger opened. Only the keyboard needs one.
+      onPointerDownCapture={({ currentTarget }) => (currentTarget.dataset.pointer = '')}
+      onKeyDownCapture={({ currentTarget }) => delete currentTarget.dataset.pointer}
     >
       <Tools
         offline={offline}
