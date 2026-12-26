@@ -129,15 +129,14 @@
   background: color-mix(in srgb, var(--muted) 30%, var(--panel));
 }
 .masterpiece > :last-child {
-  grid-area: 3 / 2 / auto / span 3;
-  border-radius: 8px;
+  grid-area: 3 / 3;
   color: #171625;
 }
 .masterpiece > :last-child:not([style]) {
   color: var(--muted);
 }
 .masterpiece svg {
-  width: 28%;
+  width: 84%;
   min-width: 0;
   height: auto;
 }
@@ -228,8 +227,10 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  align-content: center;
   gap: 0 12px;
   min-height: 52px;
+  padding: 8px 0;
   font-weight: 600;
 }
 .ladder li + li {
@@ -237,6 +238,14 @@
 }
 .ladder li > span {
   margin-inline-start: auto;
+  color: var(--muted);
+  font-size: var(--small);
+  font-weight: 400;
+}
+/* The name of a gradient can be long, so it stands below. */
+.ladder small {
+  flex-basis: 100%;
+  padding-inline-start: 32px;
   color: var(--muted);
   font-size: var(--small);
   font-weight: 400;

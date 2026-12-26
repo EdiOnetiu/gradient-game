@@ -170,7 +170,7 @@ const rules: Rule[] = [
 // ones, because nobody should know about the others. They come from the solves alone.
 export function oopsOf(solves: readonly Piece[], profile: Profile) {
   if (!oopsOn) return [];
-  const found = new Map<string, number>();
+  const found = new Map<string, Piece>();
   const scores = new Map<string, number>();
   let last: number | undefined;
   for (const solve of [...solves].sort((a, b) => a.at - b.at)) {
@@ -184,17 +184,18 @@ export function oopsOf(solves: readonly Piece[], profile: Profile) {
       last,
       before: scores.get(puzzle.id) ?? 0,
     };
-    for (const [id, , , , , , earns] of rules) if (!found.has(id) && earns(game)) found.set(id, at);
+    for (const [id, , , , , , earns] of rules)
+      if (!found.has(id) && earns(game)) found.set(id, solve);
     if (!scored) continue;
     last = score;
     scores.set(puzzle.id, score);
   }
   return rules.flatMap(([id, name, rule, line, corners, symbol], i) => {
-    const at = found.get(id);
-    if (at === undefined) return [];
+    const solve = found.get(id);
+    if (!solve) return [];
     // Crooked on purpose, to one side and the other in turn.
     const tilt = i % 2 ? 4 : -5;
-    return [{ id, name, rule, line, corners: corners.replaceAll(' ', ''), symbol, at, tilt }];
+    return [{ id, name, rule, line, corners: corners.replaceAll(' ', ''), symbol, solve, tilt }];
   });
 }
 export type Oops = ReturnType<typeof oopsOf>[number];

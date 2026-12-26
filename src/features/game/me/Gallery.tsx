@@ -46,6 +46,11 @@ export const nameOf = (piece: Piece, names: ReadonlyMap<string, string>) =>
 export const nameOfPuzzle = (puzzle: Puzzle, names: ReadonlyMap<string, string>) =>
   ownName(puzzle) ?? (names.get(puzzle.id)?.trim() || colorName(puzzle.colors, puzzle.width));
 
+// A badge says when it was earned, and with which gradient. A birthday gradient is named by its
+// date, which must not read like a second one.
+export const earnedWith = (piece: Piece, names: ReadonlyMap<string, string>) =>
+  `Earned ${localDate.format(piece.at)} on ${birthdayOf(piece.puzzle.id) && !dailyOf(piece) ? 'the gradient of ' : ''}${nameOf(piece, names)}`;
+
 const Hung = memo(function Hung({
   piece,
   name,

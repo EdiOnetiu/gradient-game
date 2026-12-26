@@ -374,12 +374,16 @@ const rules: Rule[] = [
   ],
 ];
 
-// Masterpiece is made of these for good. A badge added later is an extra.
+// Masterpiece is made of these 32 for good. A badge added after 1.0 is an extra and says so, so
+// that nobody loses a finished one.
 const open =
   'perfect-match big-picture own-eyes no-second-thoughts corner-reader clean-run day-by-day ' +
   'collector regular full-month mended time-traveler every-shape storyteller quiet-mind ' +
-  'pattern-reader around-the-wheel special-day star-collector grand-tour whole-weekend way-home';
-const hidden = 'the-long-way old-friend same-time-next-year night-owl so-close full-palette';
+  'pattern-reader around-the-wheel special-day star-collector grand-tour whole-weekend way-home ' +
+  'good-company four-seasons';
+const hidden =
+  'the-long-way old-friend same-time-next-year night-owl so-close full-palette ' +
+  'early-bird welcome-back';
 const partsOfMasterpiece = [open, hidden].map((ids) =>
   ids.split(' ').map((id) => rules.find(([known]) => known === id)!),
 );
@@ -431,8 +435,8 @@ export function badgesOf(summary: BadgeSummary) {
       id: masterpiece,
       name: 'Masterpiece',
       rule: complete
-        ? 'You finished every step of the badges in this picture.'
-        : 'Finish every step of the badges in this picture. Some are still hidden.',
+        ? 'You finished every step of all 32 badges, the eight secret ones too.'
+        : 'Finish every step of all 32 badges. Eight are secret.',
       unit: 'badge',
       steps: [1],
       secret: false,
@@ -526,8 +530,12 @@ export function partsOf({ id }: Badge, { solves, best, south }: BadgeSummary): P
   }
 }
 
-// When each reached step was reached: the first solve after which the count was high enough.
-export function datesOf({ id, steps, step }: Badge, solves: readonly Solve[], today: string) {
+// What reached each reached step: the first solve after which the count was high enough.
+export function reachedBy<T extends Solve>(
+  { id, steps, step }: Badge,
+  solves: readonly T[],
+  today: string,
+) {
   const ordered = [...solves].sort((a, b) => a.at - b.at);
   const key = rules.find(([known]) => known === id)?.[4];
   const countAfter = (length: number) => {
@@ -554,6 +562,6 @@ export function datesOf({ id, steps, step }: Badge, solves: readonly Solve[], to
       if (countAfter(middle) >= needed) high = middle;
       else low = middle + 1;
     }
-    return ordered[low - 1]?.at;
+    return ordered[low - 1];
   });
 }
