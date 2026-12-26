@@ -29,6 +29,7 @@ import {
   savedProfile,
   isSouth,
   saveSouth,
+  southKey,
   seenKey,
   savedSeen,
   saveSeen,
@@ -65,6 +66,7 @@ export function announceBadges() {
   return news;
 }
 
+const latest = Date.UTC(9999, 11, 31);
 const isCount = (value: unknown) => Number.isSafeInteger(value) && Number(value) >= 0;
 
 export function parseSolve(saved: any) {
@@ -74,8 +76,8 @@ export function parseSolve(saved: any) {
     ![...modes, 'Shared'].includes(mode) ||
     (mode === 'Daily' ? !validDay(day) : day !== undefined) ||
     ![at, hints, undos].every(isCount) ||
-    // The latest time a date can hold.
-    at > 8.64e15 ||
+    // A later year has more than four digits, which no date here can hold.
+    at >= latest ||
     typeof late !== 'boolean' ||
     typeof patterns !== 'boolean'
   )
@@ -190,14 +192,14 @@ export function rememberDays() {
   if (day) rememberDay(day);
 }
 
-// Reports solves, favorites, the profile and saved games changed by another tab, or while this page was kept for
-// the Back button.
+// Reports solves, favorites, the profile, the hemisphere and saved games changed by another tab,
+// or while this page was kept for the Back button.
 export function watchProgress(report: () => void) {
   const changed = ({ key }: StorageEvent) => {
     if (
       key === null ||
-      [solvePrefix, attemptPrefix, favoritePrefix, namePrefix, profileKey].some((prefix) =>
-        key.startsWith(prefix),
+      [solvePrefix, attemptPrefix, favoritePrefix, namePrefix, profileKey, southKey].some(
+        (prefix) => key.startsWith(prefix),
       )
     )
       report();
@@ -289,6 +291,7 @@ export function records(today: string) {
     names,
     since,
     today,
+    south: isSouth(),
   };
 }
 

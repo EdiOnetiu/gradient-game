@@ -18,8 +18,10 @@ test('each color leads to the first gradient that had it', () => {
 });
 
 test('a win names only the colors that are new', () => {
-  expect(newColors(first.puzzle, [])).toHaveLength(4);
-  expect(newColors(second.puzzle, [first])).toHaveLength(1);
+  expect(newColors(first.puzzle, [], [first])).toHaveLength(4);
+  expect(newColors(second.puzzle, [first], [first, second])).toHaveLength(1);
   // A replay finds nothing.
-  expect(newColors(first.puzzle, [second, first])).toEqual([]);
+  expect(newColors(first.puzzle, [second, first], [second, first])).toEqual([]);
+  // Neither does a solve that could not be stored.
+  expect(newColors(second.puzzle, [first], [first])).toEqual([]);
 });

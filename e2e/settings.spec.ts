@@ -68,6 +68,23 @@ test('progress moves through a file, and a reset asks first', async ({ page }) =
   expect(await page.evaluate(() => Object.keys(localStorage))).toEqual(['gradient-game.intro.v1']);
   await page.getByRole('button', { name: 'Settings', exact: true }).click();
   const input = page.getByLabel('Progress file');
+  const imported = (entries: object) =>
+    input.evaluate(
+      (node: HTMLInputElement, text) => {
+        const chosen = new DataTransfer();
+        chosen.items.add(new File([text], 'progress.json'));
+        node.files = chosen.files;
+        node.dispatchEvent(new Event('change', { bubbles: true }));
+      },
+      JSON.stringify({ app: 'gradient-game', version: 1, entries }),
+    );
+  const warm = page.getByRole('button', { name: 'Warm', includeHidden: true });
+  await imported({ 'gradient-game.mood.v1': 'warm', 'gradient-game.south.v1': true });
+  await expect(warm).toHaveAttribute('aria-pressed', 'true');
+  // The own choice stays.
+  await imported({ 'gradient-game.mood.v1': 'cool' });
+  await expect(page.getByText('Done. This file has no new solves.')).toBeVisible();
+  await expect(warm).toHaveAttribute('aria-pressed', 'true');
   await input.setInputFiles('package.json');
   await expect(page.getByText(/Nothing was changed/)).toBeVisible();
   await input.setInputFiles(file);

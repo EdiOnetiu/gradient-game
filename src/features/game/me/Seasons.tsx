@@ -1,11 +1,10 @@
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { albumOf, places } from '../saved/album';
 import { seasonIn, seasonNames, type Season } from '../engine/season';
 import { nameOf } from './Gallery';
 import styles from '../Game.module.css';
 import { PosterButton } from '../Poster';
 import type { Piece } from '../saved/progress';
-import { isSouth, saveSouth } from '../saved/storage';
 import { Framed } from '../Thumb';
 import type { Play } from '../useGame';
 
@@ -44,8 +43,7 @@ export function Page<T extends Pick<Piece, 'puzzle'>>({
 
 // In full all pages, the current season and the newest page first. On Me only a tile with the current one.
 export default function Seasons({ play, full }: { play: Play; full: boolean }) {
-  const { solves, today } = play.after;
-  const [south, setSouth] = useState(isSouth);
+  const { solves, today, south } = play.after;
   const album = useMemo(() => albumOf(solves, south), [solves, south]);
   const now = seasonIn(Number(today.slice(5, 7)) - 1, south);
   if (!full) {
@@ -91,13 +89,7 @@ export default function Seasons({ play, full }: { play: Play; full: boolean }) {
         ))}
       <p className={styles.hemisphere}>
         Seasons of the {south ? 'south' : 'north'}
-        <button
-          className={styles.quiet}
-          onClick={() => {
-            saveSouth(!south);
-            setSouth(!south);
-          }}
-        >
+        <button className={styles.quiet} onClick={play.turnSeasons}>
           Change
           <span className={styles.spoken}> to the {south ? 'north' : 'south'}</span>
         </button>

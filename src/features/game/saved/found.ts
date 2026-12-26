@@ -14,8 +14,12 @@ export function colorsFound<T extends Solve>(solves: readonly T[]) {
   return found;
 }
 
-// The colors of a gradient that no solve before had.
-export function newColors(puzzle: Solve['puzzle'], before: readonly Solve[]) {
-  const found = colorsFound(before);
-  return placesOf(puzzle).filter((place) => !found.has(place));
+// The colors of a gradient that the solves have only now. None if its solve was not stored.
+export function newColors(
+  puzzle: Solve['puzzle'],
+  before: readonly Solve[],
+  after: readonly Solve[],
+) {
+  const [old, found] = [colorsFound(before), colorsFound(after)];
+  return placesOf(puzzle).filter((place) => !old.has(place) && found.has(place));
 }

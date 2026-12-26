@@ -241,3 +241,23 @@ test('the screen stays on during a game and may turn off after it', async () => 
     vi.unstubAllGlobals();
   }
 });
+
+test('a win announces only colors that were stored', () => {
+  const save = Storage.prototype.setItem;
+  const full = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (name, value) {
+    if (name.startsWith('gradient-game.solve')) throw Error('full');
+    save.call(localStorage, name, value);
+  });
+  render(<App />);
+  const { tiles, target } = begin('Classic');
+  solve(tiles, target);
+  expect(screen.getByRole('alert')).toHaveTextContent('couldn’t save your progress');
+  expect(screen.queryByText(/new colors/)).toBeNull();
+  full.mockRestore();
+  fireEvent.click(find('Play again'));
+  solve(boardTiles(), target);
+  expect(screen.getByText('4 new colors')).toBeVisible();
+  fireEvent.click(find('Play again'));
+  solve(boardTiles(), target);
+  expect(screen.queryByText(/new colors/)).toBeNull();
+});

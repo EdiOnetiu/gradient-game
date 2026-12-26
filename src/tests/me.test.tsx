@@ -167,6 +167,25 @@ test('the hemisphere is kept from the first solve on and can be changed', () => 
   }
 });
 
+test('the hemisphere follows another tab', () => {
+  record(beginAttempt('Zen', chapters[0]!.levels[0]!.puzzle));
+  localStorage.setItem('gradient-game.south.v1', 'false');
+  history.replaceState(null, '', '/#me/seasons');
+  try {
+    render(<App />);
+    const filled = () => screen.getByText('1 of 30').previousSibling!.textContent;
+    const before = filled();
+    expect(screen.getByText('Seasons of the north')).toBeVisible();
+    localStorage.setItem('gradient-game.south.v1', 'true');
+    fireEvent(window, new StorageEvent('storage', { key: 'gradient-game.south.v1' }));
+    expect(screen.getByText('Seasons of the south')).toBeVisible();
+    // The day played hangs in the other season.
+    expect(filled()).not.toBe(before);
+  } finally {
+    history.replaceState(null, '', '/');
+  }
+});
+
 test('the color wheel on the Colors page names what is still to find', () => {
   const { unmount } = render(<App />);
   unmount();
