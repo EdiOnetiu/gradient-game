@@ -6,7 +6,7 @@ import type { Puzzle } from './puzzleId';
 // Two hues make one part of the color wheel. A place never changes, only its name may.
 const steps = [0.35, 0.48, 0.6, 0.72, 0.85];
 const perHue = 2 * (steps.length + 1);
-export const hueCount = 24;
+const hueCount = 24;
 
 export type Place = { place: number; name: string; color: string };
 const known = new Map(atlas.map((one) => [one.place, one]));

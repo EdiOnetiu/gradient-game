@@ -24,6 +24,15 @@ export function writeLine(
   ctx.fillText(text, x, y, most);
 }
 
+export function paper(width: number, height: number) {
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) throw Error('Canvas unavailable');
+  return { canvas, ctx };
+}
+
 // The longer side is `pixels` wide. `drawn` lines are on it, the last one maybe in part.
 export function artwork(
   { puzzle, history }: Artwork,

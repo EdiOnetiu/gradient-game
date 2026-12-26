@@ -1,5 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { artwork, filename, saveCanvas, shareCanvas, sharedName, writeLine } from './Artwork';
+import {
+  artwork,
+  filename,
+  paper,
+  saveCanvas,
+  shareCanvas,
+  sharedName,
+  writeLine,
+} from './Artwork';
 import { hex } from './engine/generate';
 import type { Artwork } from './saved/attempts';
 import type { Puzzle } from './engine/puzzleId';
@@ -26,15 +34,6 @@ export type DailyResult = {
   streak: number;
   player: string | undefined;
 };
-
-function paper(width: number, height: number) {
-  const canvas = document.createElement('canvas');
-  canvas.width = width;
-  canvas.height = height;
-  const ctx = canvas.getContext('2d');
-  if (!ctx) throw Error('Canvas unavailable');
-  return { canvas, ctx };
-}
 
 // The gradient and its place in the middle of a square with the given side.
 function fitted(puzzle: Puzzle, side: number, history: Artwork['history'] = []) {
