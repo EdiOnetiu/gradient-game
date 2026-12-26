@@ -54,6 +54,8 @@ export default function Profile({
   const title = badge?.name ?? chapter?.title;
   const birthday = birthdayParts(profile.birthday);
   const [chosen, choose] = useState(noDay);
+  // After it is removed, the question begins empty.
+  if (birthday && chosen !== noDay) choose(noDay);
   const dialog = useRef<HTMLDialogElement>(null);
   function setBirthday(birthday: string | undefined) {
     flushSync(() => changeProfile({ birthday }));

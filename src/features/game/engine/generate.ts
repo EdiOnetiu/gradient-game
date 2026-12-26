@@ -1,9 +1,9 @@
 import { blend, chroma, toOklab, toRgb, type Color, type Corners } from './gradient';
 import { parsePuzzle, type Puzzle } from './puzzleId';
-import { fitsLook, type Look, type Mood, type Season } from './season';
+import { fitsLook, moods, type Look, type Mood, type Season } from './season';
 import prepared6 from './zen-6x6.json';
 import prepared7 from './zen-7x7.json';
-import moods from './zen-moods.json';
+import moodGradients from './zen-moods.json';
 
 export const sizes = ['4x4', '4x6', '5x5', '6x6', '7x7'] as const;
 export type Size = (typeof sizes)[number];
@@ -124,7 +124,7 @@ function search(
 // A gradient found beforehand, turned or mirrored.
 const turns = ['0123', '1032', '2301', '3210', '0213', '2031', '1302', '3120'];
 export function prepared(size: Size, seed: number, random: () => number, look?: Look): Puzzle {
-  const all = size === '7x7' ? prepared7 : look ? [...prepared6, ...moods] : prepared6;
+  const all = size === '7x7' ? prepared7 : look ? [...prepared6, ...moodGradients] : prepared6;
   const labs = (corners: string) =>
     corners.match(/../g)!.reduce<number[][]>((found, byte, i) => {
       if (i % 3 === 0) found.push([]);
@@ -140,8 +140,10 @@ export function prepared(size: Size, seed: number, random: () => number, look?: 
       ),
     );
   // The 49 tiles of the largest board need colors from all around the circle, so often only some
-  // of its corners can follow the look. Enough gradients must be left, so that few come twice.
-  const list = (look && [4, 3, 2, 1].map(fitting).find(({ length }) => length >= 20)) || all;
+  // of its corners can follow the look. Enough gradients must be left, so that few come twice. A
+  // season asks for fewer, because it is not chosen and only some gradients follow it.
+  const enough = moods.some((mood) => mood === look) ? 20 : 10;
+  const list = (look && [4, 3, 2, 1].map(fitting).find(({ length }) => length >= enough)) || all;
   const first = Math.floor(random() * list.length);
   const turn = turns[Math.floor(random() * turns.length)]!;
   for (let i = 0; i < list.length; i++) {

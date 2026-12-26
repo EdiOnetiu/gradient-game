@@ -43,6 +43,7 @@ export default function Tools({
   const settings = useRef<HTMLDialogElement>(null);
   const help = useRef<HTMLDialogElement>(null);
   const [helped, setHelped] = useState(false);
+  const place = useRef(0);
   const { theme, patterns, reduced } = options;
   return (
     <>
@@ -80,7 +81,19 @@ export default function Tools({
           onClick={() => {
             // Its pictures are drawn only for those who open it.
             flushSync(() => setHelped(true));
-            help.current?.showModal();
+            const node = help.current!;
+            const { current } = place;
+            node.showModal();
+            node.onscroll = null;
+            // Where the player stopped reading. Safari starts at the top and scrolls to the focus
+            // after the next frame.
+            const back = () => {
+              node.scrollTop = current;
+              node.onscroll = () => {
+                if (node.open) place.current = node.scrollTop;
+              };
+            };
+            requestAnimationFrame(() => requestAnimationFrame(back));
           }}
         >
           <Icon name="help" />

@@ -683,11 +683,21 @@ test('the marks of a gradient come from all its scored solves and never go away'
   finish(beginAttempt('Zen', puzzle), '2026-12-20T10:00');
   expect(mark()).toBeUndefined();
   finish(gameReducer(beginAttempt('Classic', puzzle), { type: 'hint' }), '2026-12-20T11:00');
-  expect(mark()).toBe(1);
+  expect(mark()).toEqual([true, false, false]);
   finish(beginAttempt('Classic', puzzle), '2026-12-20T12:00');
-  expect(mark()).toBe(3);
+  expect(mark()).toEqual([true, true, true]);
   finish(gameReducer(beginAttempt('Classic', puzzle), { type: 'hint' }), '2026-12-20T13:00');
-  expect(mark()).toBe(3);
+  expect(mark()).toEqual([true, true, true]);
+});
+
+test('the own birthday is perfect with a hint, but not without hints', () => {
+  saveProfile({ birthday: '02-29' });
+  const own = beginAttempt('Shared', birthdayPuzzle(1, 29));
+  const mark = () => records('2026-12-25').marks.get(own.puzzle.id);
+  finish(gameReducer(own, { type: 'hint' }), '2026-12-20T10:00');
+  expect(mark()).toEqual([true, false, true]);
+  finish(own, '2026-12-20T11:00');
+  expect(mark()).toEqual([true, true, true]);
 });
 
 test('days played count each of the player’s dates once, in every mode', () => {

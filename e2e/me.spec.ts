@@ -160,11 +160,19 @@ test('the own birthday is asked for once, stays on Me and is always perfect', as
   await expect(page.getByRole('dialog').getByLabel('Day')).toHaveValue('28');
   await page.getByRole('dialog').getByRole('button', { name: 'Remove birthday' }).click();
   const profile = page.getByRole('dialog', { name: 'Your profile' });
-  await expect(profile.getByLabel('Day')).toBeFocused();
-  // It can also be chosen here.
-  await profile.getByLabel('Month').selectOption('February');
-  await profile.getByLabel('Day').selectOption('28');
-  await profile.getByRole('button', { name: '28 February is my birthday' }).click();
+  // It can also be chosen here. After another removal the question is empty again.
+  for (const day of ['27', '28']) {
+    await expect(profile.getByLabel('Day')).toBeFocused();
+    await expect(profile.getByLabel('Day')).toHaveValue('');
+    await expect(profile.getByLabel('Month')).toHaveValue('');
+    await expect(profile.getByRole('button', { name: 'is my birthday' })).toBeDisabled();
+    await profile.getByLabel('Month').selectOption('February');
+    await profile.getByLabel('Day').selectOption(day);
+    await profile.getByRole('button', { name: day + ' February is my birthday' }).click();
+    if (day === '28') break;
+    await profile.getByLabel('Day').selectOption('26');
+    await profile.getByRole('button', { name: 'Remove birthday' }).click();
+  }
   await expect(profile.getByLabel('Day')).toBeFocused();
   await page.keyboard.press('Escape');
   await expect(birthday.getByText('28 February', { exact: true })).toBeVisible();
@@ -363,6 +371,48 @@ test('a found color opens the first gradient that had it', async ({ page }) => {
   // The old address of the facts leads here too.
   await page.goto('./#me/facts');
   await expect(page.getByRole('region', { name: 'Color facts' })).toBeVisible();
+});
+
+test('Back leads to Me at once after gradients of Colors and Seasons were open', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto('./');
+  const level = chapters[0]!.levels[0]!;
+  await store(page, [perfectSolve(level.id, 0)]);
+  await page.goto('./#me');
+  await page.reload();
+  for (const [door, place] of [
+    [/colors? found$/, 'Your colors'],
+    [/of 30$/, 'Winter'],
+  ] as const) {
+    const link = page.getByRole('link', { name: door });
+    await link.scrollIntoViewIfNeeded();
+    const top = await page.evaluate(() => scrollY);
+    await link.click();
+    const region = page.getByRole('region', { name: place });
+    await expect(region).toBeVisible();
+    if (place === 'Your colors') await region.locator('summary').first().click();
+    const tile = region.getByRole('link').first();
+    const sheet = page.getByRole('dialog', { name: level.name });
+    for (let i = 0; i < 2; i++) {
+      await tile.click();
+      await expect(sheet).toBeVisible();
+      await page.keyboard.press('Escape');
+      await expect(sheet).toBeHidden();
+      await expect(page).toHaveURL(/#me\/(colors|seasons)$/);
+      await expect(tile).toBeFocused();
+    }
+    await page.goBack();
+    await expect(page).toHaveURL(/#me$/);
+    await expect.poll(() => page.evaluate(() => scrollY)).toBe(top);
+  }
+  // Opened by its address, closing stays on the page.
+  await page.goto('./#me/seasons/' + level.id);
+  await page.reload();
+  await expect(page.getByRole('dialog', { name: level.name })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page).toHaveURL(/#me\/seasons$/);
 });
 
 test('drawings in Stats stay inside their tiles on a narrow phone', async ({ page }) => {

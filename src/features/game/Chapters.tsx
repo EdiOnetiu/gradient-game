@@ -34,13 +34,14 @@ function Tile({
         <span className={styles.spoken}>, locked. {needs} to open it.</span>
       </p>
     );
-  const marks = play.after.marks.get(puzzle.id) ?? 0;
+  const marks = play.after.marks.get(puzzle.id) ?? [];
+  const [, calm, perfect] = marks;
   const state =
     score === undefined
       ? 'next'
-      : marks === 3
+      : perfect
         ? 'perfect'
-        : `solved, best ${score}${marks === 2 ? ', without hints' : ''}`;
+        : `solved, best ${score}${calm ? ', without hints' : ''}`;
   return (
     <button
       aria-label={`${name}, level ${number}, ${state}`}
@@ -49,7 +50,7 @@ function Tile({
     >
       <Framed puzzle={puzzle} board={open ? openingOf(puzzle) : undefined} />
       {name}
-      {score !== undefined && <Dots count={marks} />}
+      {score !== undefined && <Dots reached={marks} />}
     </button>
   );
 }

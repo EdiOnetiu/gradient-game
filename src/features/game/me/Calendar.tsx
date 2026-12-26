@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { firstDay } from '../daily';
 import { addDays, weeksOf } from '../engine/daily';
-import { markEntry } from './Gallery';
+import { openHere } from './Gallery';
 import styles from '../Game.module.css';
 import Icon from '../Icon';
 import type { Play } from '../useGame';
@@ -112,9 +112,9 @@ export default function Calendar({ play, full }: { play: Play; full: boolean }) 
                       }
                       onFocus={() => setDay(one)}
                       onClick={(event) => {
+                        if (puzzle) openHere(event);
                         // Safari does not focus a clicked link.
-                        event.currentTarget.focus();
-                        if (puzzle) markEntry();
+                        else event.currentTarget.focus();
                       }}
                     >
                       {puzzle && <Thumb puzzle={puzzle} />}

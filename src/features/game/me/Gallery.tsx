@@ -1,4 +1,5 @@
 import { memo, useId, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react';
+import { resultOf } from '../Along';
 import { Preview } from '../Artwork';
 import { birthdayOf } from '../birthdays';
 import { levelOf } from '../levels/levels';
@@ -139,9 +140,10 @@ export function Opened({
             <Points points={score} about={counted} />
           </>
         )}
-        {marks !== undefined && <Marks count={marks} />}
+        {marks && <Marks reached={marks} />}
       </div>
       <Share
+        daily={resultOf(play, dailyOf(piece), piece)}
         game={{ puzzle: dated, mode, phase: 'won', history, hints, undos }}
         score={zen ? null : score}
         fingerprint={fingerprint}
@@ -215,9 +217,15 @@ export function Opened({
   );
 }
 
-// Lets closing go one step back, also after a reload.
-export const markEntry = () =>
+// For a list of links that open a gradient. Closing it then goes one step back, also after a
+// reload, and returns the focus to the link.
+export function openHere({ target }: { target: EventTarget }) {
+  const link = (target as Element).closest('a');
+  if (!link?.hash) return;
+  // Safari does not focus a clicked link.
+  link.focus();
   window.addEventListener('hashchange', () => history.replaceState('gallery', ''), { once: true });
+}
 
 const monthName = new Intl.DateTimeFormat('en-GB', {
   month: 'long',
@@ -360,14 +368,7 @@ export default function Gallery({
       )}
       {filters && <Filter pieces={pieces} filter={filter} />}
       {pieces.length ? (
-        <ul
-          className={styles.gallery}
-          onClick={({ target }) => {
-            markEntry();
-            // Safari does not focus a clicked link, and closing returns the focus to it.
-            (target as Element).closest('a')?.focus();
-          }}
-        >
+        <ul className={styles.gallery} onClick={openHere}>
           {(full ? filter.shown : pieces.slice(0, preview)).map((piece) => (
             <li key={piece.puzzle.id}>
               <Hung

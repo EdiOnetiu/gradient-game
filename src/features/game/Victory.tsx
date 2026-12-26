@@ -9,6 +9,7 @@ import Favorite from './Favorite';
 import styles from './Game.module.css';
 import Icon from './Icon';
 import Share from './Share';
+import { resultOf } from './Along';
 import Together from './Together';
 import type { Play } from './useGame';
 import Points from './Points';
@@ -146,19 +147,7 @@ export default function Victory({ play, fingerprint }: { play: Play; fingerprint
         game={game}
         score={score}
         fingerprint={fingerprint}
-        daily={
-          entry && score !== null
-            ? {
-                number: entry.number,
-                day: dailyDay,
-                history: game.history,
-                score,
-                // An older day says nothing about the streak of today.
-                streak: dailyDay === after.today ? after.streak : 0,
-                player: play.profile.name?.trim(),
-              }
-            : undefined
-        }
+        daily={resultOf(play, entry, { day: dailyDay, history: game.history, score })}
         favorite={<Favorite play={play} id={puzzle.id} short />}
       >
         {play.mode !== 'Shared' && (

@@ -110,6 +110,19 @@ test('Help opens one row at a time and leads to the pages', async ({ page }) => 
   await help.locator('summary', { hasText: 'Fingerprint' }).click();
   await help.locator('summary', { hasText: 'Colors' }).click();
   await expect(open).toHaveCount(1);
+  // Reading goes on at the same place.
+  await help.evaluate((node) => (node.scrollTop = 300));
+  const place = await help.evaluate((node) => node.scrollTop);
+  expect(place).toBeGreaterThan(100);
+  await page.waitForTimeout(100);
+  await page.keyboard.press('Escape');
+  await expect(help).toBeHidden();
+  await page.getByRole('button', { name: 'Help', exact: true }).click();
+  await expect(open).toHaveCount(1);
+  await expect.poll(() => help.evaluate((node) => node.scrollTop)).toBe(place);
+  // It stays there.
+  await page.waitForTimeout(300);
+  expect(await help.evaluate((node) => node.scrollTop)).toBe(place);
   await page.addStyleTag({ content: 'html {font-size: 200%}' });
   await open.evaluate(() =>
     document.querySelectorAll('dialog details').forEach((row) => {

@@ -1,5 +1,6 @@
 import { Snapshot } from './Artwork';
 import { openingOf, solutionOf } from './engine/puzzleId';
+import { openHere } from './me/Gallery';
 import styles from './Game.module.css';
 import { type records } from './saved/progress';
 import { Framed } from './Thumb';
@@ -66,7 +67,7 @@ export default function Streak({ summary }: { summary: Summary }) {
         <p className={styles.description}>+ Solved later and kept the streak</p>
       )}
       {reached.length > 0 && (
-        <ul className={styles.gallery}>
+        <ul className={styles.gallery} onClick={openHere}>
           {reached.map(({ name, puzzle }) => {
             const done = gallery.some((piece) => piece.puzzle.id === puzzle.id);
             return (
