@@ -57,6 +57,7 @@ import {
   syncProgress,
   watchProgress,
 } from './saved/progress';
+import { newOops, type Oops } from './saved/oops';
 
 type Attempt = typeof initialState;
 type Mode = Attempt['mode'];
@@ -115,6 +116,7 @@ export function useGame() {
   // Read after every victory, also for the gallery. The summary keeps the best score from before it.
   const [after, setAfter] = useState(summary);
   const [earned, setEarned] = useState<readonly Badge[]>([]);
+  const [oops, setOops] = useState<readonly Oops[]>([]);
   const [discovered, setDiscovered] = useState<readonly Place[]>([]);
   // The Daily of a link, and whether the player played or left it.
   const [answered, setAnswered] = useState(false);
@@ -172,6 +174,7 @@ export function useGame() {
       setAfter(latest);
       setDiscovered(newColors(puzzle, after.solves, latest.solves));
       setEarned(announceBadges());
+      setOops(newOops(after.solves, latest.solves, profile));
     }),
   );
   useEffect(() => sync(), [game]);
@@ -472,6 +475,7 @@ export function useGame() {
     summary,
     after,
     earned,
+    oops,
     discovered,
     entry,
     phase,

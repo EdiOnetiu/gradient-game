@@ -1,5 +1,6 @@
 import { useRef, type ReactNode } from 'react';
 import { Earned } from './me/Badges';
+import { EarnedOops } from './me/Oops';
 import { Discovered } from './me/Colors';
 import { nameOfPuzzle } from './me/Gallery';
 import { chapterOf, chapters, isFinished, levelAfter, levelOf, openLevel } from './levels/levels';
@@ -176,6 +177,7 @@ export default function Victory({ play, fingerprint }: { play: Play; fingerprint
         </>
       )}
       <Earned badges={play.earned} />
+      <EarnedOops badges={play.oops} />
       <Discovered colors={play.discovered} />
       {play.ownBirthday && <p>Your birthday gradient is always perfect.</p>}
       {!zen && !play.ownBirthday && (

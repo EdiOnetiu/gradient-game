@@ -62,7 +62,7 @@ export const store = (page: Page, solves: ReturnType<typeof perfectSolve>[]) =>
   }, solves);
 
 // Swaps every tile home.
-export async function solveLevel(page: Page, mode = 'Classic') {
+export async function bringHome(page: Page, mode = 'Classic') {
   const tiles = page.getByRole('gridcell').getByRole('button');
   const target = await solvedColors(page, mode);
   for (const [i, color] of target.entries()) {
@@ -71,5 +71,10 @@ export async function solveLevel(page: Page, mode = 'Classic') {
     await tiles.nth(i).click();
     await tiles.nth(now.indexOf(color)).click();
   }
+}
+
+// The same without a wasted swap before it.
+export async function solveLevel(page: Page, mode = 'Classic') {
+  await bringHome(page, mode);
   await expect(page.getByRole('status')).toContainText('Perfect');
 }
