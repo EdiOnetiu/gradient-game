@@ -53,7 +53,7 @@
   margin: var(--section) 0 0;
   padding: var(--pad);
   background: var(--panel);
-  border-radius: 16px;
+  border-radius: var(--corner-card);
   font-weight: 600;
 }
 .streak p {
@@ -105,7 +105,7 @@
 }
 .days p {
   color: var(--muted);
-  font-size: 0.8125rem;
+  font-size: var(--small);
   font-weight: 600;
 }
 .controls .older {
@@ -143,7 +143,7 @@
 .wide {
   box-sizing: border-box;
   padding: var(--pad);
-  border-radius: 16px;
+  border-radius: var(--corner-card);
   background: var(--panel);
   color: var(--muted);
   list-style: none;
@@ -176,7 +176,7 @@
   display: grid;
   align-items: center;
   aspect-ratio: 1;
-  border-radius: 6px;
+  border-radius: var(--corner-picture);
 }
 .album li:empty {
   background: var(--panel);
@@ -201,7 +201,7 @@
   margin-top: var(--section);
   padding: 4px var(--pad);
   background: var(--panel);
-  border-radius: 16px;
+  border-radius: var(--corner-card);
 }
 .month > button {
   font-weight: 600;
@@ -217,7 +217,7 @@
   display: grid;
   align-content: start;
   padding: var(--pad);
-  border-radius: 16px;
+  border-radius: var(--corner-card);
   background: var(--panel);
   color: var(--muted);
   text-align: start;

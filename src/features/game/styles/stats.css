@@ -116,14 +116,14 @@
   align-items: end;
   gap: 8px;
   color: var(--muted);
-  font-size: 0.8125rem;
+  font-size: var(--small);
   text-align: center;
 }
 .week7 i {
   display: block;
   width: 24px;
   margin-bottom: 4px;
-  border-radius: 6px;
+  border-radius: var(--corner-picture);
   background: color-mix(in srgb, var(--edge) 36%, transparent);
 }
 .week7 [data-perfect='true'] i {
@@ -219,7 +219,7 @@
   display: flex;
   width: 100%;
   height: 28px;
-  border-radius: 8px;
+  border-radius: var(--corner-picture);
   overflow: hidden;
 }
 .wide li {
@@ -237,14 +237,14 @@
 .score {
   display: block;
   height: 12px;
-  border-radius: 6px;
+  border-radius: 99px;
   background: color-mix(in srgb, var(--edge) 36%, transparent);
   overflow: hidden;
 }
 .score span {
   display: block;
   height: 100%;
-  border-radius: 6px;
+  border-radius: 99px;
   background: var(--accent);
   forced-color-adjust: none;
 }

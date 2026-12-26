@@ -1,4 +1,5 @@
 import styles from './Game.module.css';
+import { Group } from './Group';
 import Icon from './Icon';
 import Share from './Share';
 import { Sheet } from './Sheet';
@@ -53,22 +54,24 @@ export default function Playing({ play }: { play: Play }) {
         </button>
       </div>
       <Sheet dialog={more} title="More actions">
-        <div className={styles.controls}>
-          <button onClick={(e) => request('restart', e.currentTarget)}>
-            <Icon name="restart" />
-            Restart
-          </button>
-          {(zen || mode === 'Shared') && (
-            <button onClick={(e) => request('shuffle', e.currentTarget)}>
-              <Icon name="shuffle" />
-              Shuffle Tiles
+        <Group>
+          <div className={styles.rows}>
+            <button onClick={(e) => request('restart', e.currentTarget)}>
+              <Icon name="restart" />
+              Restart
             </button>
-          )}
-          <button onClick={(e) => request('leave', e.currentTarget)}>
-            <Icon name="home" />
-            Back to start
-          </button>
-        </div>
+            {(zen || mode === 'Shared') && (
+              <button onClick={(e) => request('shuffle', e.currentTarget)}>
+                <Icon name="shuffle" />
+                Shuffle Tiles
+              </button>
+            )}
+            <button onClick={(e) => request('leave', e.currentTarget)}>
+              <Icon name="home" />
+              Back to start
+            </button>
+          </div>
+        </Group>
         <Share game={game} score={score} />
       </Sheet>
     </>

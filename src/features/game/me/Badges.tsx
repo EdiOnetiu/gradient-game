@@ -179,28 +179,32 @@ function Details({ badge, play }: { badge: Badge; play: Play }) {
         dates[0] !== undefined && <p>Earned {date.format(dates[0])}</p>
       )}
       {step > 0 && (
-        <div className={styles.controls}>
-          <button
-            onClick={() => {
-              const off = profile.title === id;
-              changeProfile({ title: off ? undefined : id });
-              setNotice(off ? 'Removed from your name.' : 'It stands below your name now.');
-            }}
-          >
-            {profile.title === id ? 'Remove as title' : 'Use as title'}
-          </button>
-          <button
-            onClick={() => {
-              const off = shelf.includes(id);
-              // A fourth badge takes the place of the first.
-              const chosen = off ? shelf.filter((one) => one !== id) : [...shelf, id].slice(-3);
-              changeProfile({ shelf: chosen });
-              setNotice(off ? 'Taken off your shelf.' : 'On your shelf now. It holds three.');
-            }}
-          >
-            {shelf.includes(id) ? 'Take off shelf' : 'Put on shelf'}
-          </button>
-        </div>
+        <Group>
+          <div className={styles.rows}>
+            <button
+              onClick={() => {
+                const off = profile.title === id;
+                changeProfile({ title: off ? undefined : id });
+                setNotice(off ? 'Removed from your name.' : 'It stands below your name now.');
+              }}
+            >
+              <Icon name="person" />
+              {profile.title === id ? 'Remove as title' : 'Use as title'}
+            </button>
+            <button
+              onClick={() => {
+                const off = shelf.includes(id);
+                // A fourth badge takes the place of the first.
+                const chosen = off ? shelf.filter((one) => one !== id) : [...shelf, id].slice(-3);
+                changeProfile({ shelf: chosen });
+                setNotice(off ? 'Taken off your shelf.' : 'On your shelf now. It holds three.');
+              }}
+            >
+              <Icon name="star" />
+              {shelf.includes(id) ? 'Take off shelf' : 'Put on shelf'}
+            </button>
+          </div>
+        </Group>
       )}
       <p aria-live="polite">{notice}</p>
     </>

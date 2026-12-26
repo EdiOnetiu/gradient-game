@@ -116,30 +116,32 @@ export default function Share({
           <p>It travels in the link. Your friend sees it beside their own, after solving.</p>
         </Group>
       )}
-      <div className={styles.controls}>
-        <button onClick={() => share()}>
-          <Icon name="share" />
-          {notice === 'Link copied.' ? 'Link copied.' : 'Share puzzle'}
-        </button>
-        {phase === 'won' && (
-          <>
-            <button onClick={() => share(result)}>
-              <Icon name="share" />
-              {notice === 'Result copied.' ? 'Result copied.' : 'Share result'}
-            </button>
-            {typeof navigator.canShare === 'function' && (
-              <button onClick={shareArt}>
+      <Group>
+        <div className={styles.rows}>
+          <button onClick={() => share()}>
+            <Icon name="share" />
+            {notice === 'Link copied.' ? 'Link copied.' : 'Share puzzle'}
+          </button>
+          {phase === 'won' && (
+            <>
+              <button onClick={() => share(result)}>
                 <Icon name="share" />
-                Share artwork
+                {notice === 'Result copied.' ? 'Result copied.' : 'Share result'}
               </button>
-            )}
-            <button onClick={() => setNotice(download(item))}>
-              <Icon name="download" />
-              Download PNG
-            </button>
-          </>
-        )}
-      </div>
+              {typeof navigator.canShare === 'function' && (
+                <button onClick={shareArt}>
+                  <Icon name="share" />
+                  Share artwork
+                </button>
+              )}
+              <button onClick={() => setNotice(download(item))}>
+                <Icon name="download" />
+                Download PNG
+              </button>
+            </>
+          )}
+        </div>
+      </Group>
       <p
         aria-live="polite"
         className={notice.endsWith('copied.') ? styles.spoken : styles.description}

@@ -2,11 +2,11 @@ import type { ComponentProps, ReactNode } from 'react';
 import styles from './Game.module.css';
 import Icon from './Icon';
 
-// A caption and a box of rows. Settings and Help are lists of these.
-export function Group({ title, children }: { title: string; children: ReactNode }) {
+// A caption and a box of rows. Every sheet is a list of these.
+export function Group({ title, children }: { title?: string; children: ReactNode }) {
   return (
     <section className={styles.group}>
-      <h3>{title}</h3>
+      {title && <h3>{title}</h3>}
       <div>{children}</div>
     </section>
   );
