@@ -250,7 +250,7 @@ function Row({ play, mode }: { play: Play; mode: 'Classic' | 'Zen' | 'Shared' })
       )}
       {mode === 'Zen' && (
         <div className={styles.make}>
-          <Own key={freeSize} size={freeSize} />
+          <Own size={freeSize} />
         </div>
       )}
     </section>
