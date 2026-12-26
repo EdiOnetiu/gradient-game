@@ -152,8 +152,8 @@ test('the six buttons of a gradient make two even rows on a phone', async ({ pag
     });
   for (const width of [320, 390, 430]) {
     await page.setViewportSize({ width, height: 800 });
-    expect(await rows()).toEqual([3, 3]);
+    await expect.poll(rows).toEqual([3, 3]);
   }
   await page.setViewportSize({ width: 1200, height: 800 });
-  expect(await rows()).toEqual([4, 2]);
+  await expect.poll(rows).toEqual([4, 2]);
 });
