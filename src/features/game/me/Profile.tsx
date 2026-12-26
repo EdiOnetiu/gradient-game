@@ -103,7 +103,9 @@ export default function Profile({
               onChange={({ target }) => changeProfile({ name: target.value })}
             />
           </label>
-          <p id="about-name">Optional, up to 20 characters. It stays on this device.</p>
+          <p id="about-name">
+            Optional, up to 20 characters. It stays on this device until you share it.
+          </p>
         </Group>
         <Group title="Your birthday">
           {birthday ? (

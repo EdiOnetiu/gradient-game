@@ -9,6 +9,7 @@ import Confirm from './Confirm';
 import Icon from './Icon';
 import styles from './Game.module.css';
 import Intro from './Intro';
+import Compare from './me/Compare';
 import Me, { useScreen } from './me/Me';
 import Playing, { Counts } from './Playing';
 import Sides, { Print } from './Sides';
@@ -203,6 +204,8 @@ export default function Game({ offline }: { offline: string }) {
         <>
           {screen === 'me' ? (
             <Me heading={heading} play={play} />
+          ) : screen === 'compare' ? (
+            <Compare heading={heading} play={play} />
           ) : (
             <Chapters heading={heading} play={play} />
           )}

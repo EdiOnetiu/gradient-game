@@ -511,7 +511,7 @@ for (const standalone of [false, true])
     await expect(field).toBeFocused();
     await field.fill('https://example.com/?puzzle=v3-4x6-1f3f9a8a5ae018b0c8becfff-c-107');
     await field.press('Enter');
-    await expect(page.getByRole('alert')).toContainText('does not open a gradient');
+    await expect(page.getByRole('alert')).toContainText('does not open anything here');
     await field.fill('Can you restore this gradient? ' + link);
     await page.getByRole('button', { name: 'Open', exact: true }).click();
     await expect(shared).toBeVisible();

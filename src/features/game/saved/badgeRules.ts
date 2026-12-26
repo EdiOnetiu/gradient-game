@@ -351,8 +351,9 @@ function finishedOf(counts: Counts, earned: Earned) {
 }
 const isComplete = ({ tiles, star }: ReturnType<typeof finishedOf>) => star && tiles.every(Boolean);
 
-export const isBadge = (id: unknown): id is string =>
-  id === masterpiece || rules.some(([known]) => known === id);
+// Links to compare count on this order.
+export const badgeIds: readonly string[] = [masterpiece, ...rules.map(([id]) => id)];
+export const isBadge = (id: unknown): id is string => badgeIds.includes(id as string);
 
 // All badges with the count so far and the number of steps reached.
 export function badgesOf(summary: BadgeSummary) {

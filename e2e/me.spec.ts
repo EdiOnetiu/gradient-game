@@ -196,10 +196,10 @@ test('a win turns between its gradient and its fingerprint', async ({ page }) =>
   await expect(print).toBeInViewport();
   const facts = page.getByRole('region', { name: 'Your fingerprint' });
   await expect(facts.getByRole('listitem')).toHaveText([
-    /swaps?$/,
+    /^\d+ swaps?$/,
+    /duet swaps?$/,
     /longest$/,
     /busiest tile$/,
-    /duet swaps?$/,
   ]);
   // Save takes the side on show.
   const file = page.waitForEvent('download');
@@ -268,7 +268,8 @@ test('Back from a part of Me returns to the same place', async ({ page }) => {
       await expect(page.getByRole('heading', { level: 2, name: part })).toBeVisible();
     }
     await page.goBack();
-    await expect.poll(top).toBe(before);
+    // Safari rounds the place of a page.
+    await expect.poll(async () => Math.abs((await top()) - before)).toBeLessThanOrEqual(1);
   }
 });
 
@@ -579,4 +580,107 @@ test('the arrow leads to Me once the win below a page is gone', async ({ page })
   await expect(page.getByRole('link', { name: 'Back to Me' })).toHaveCount(0);
   await page.goBack();
   await leadsToMe();
+});
+
+test('two players compare through a link, and one who has not played gets an invitation', async ({
+  page,
+  browser,
+}) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'share', { value: undefined });
+    Object.defineProperty(navigator, 'clipboard', { value: undefined });
+  });
+  await page.goto('./#me/finds');
+  // Without a solve there is nothing to send.
+  const compare = page.getByRole('button', { name: 'Compare with a friend' });
+  await expect(page.getByRole('region', { name: 'Badges' })).toBeVisible();
+  await expect(compare).toHaveCount(0);
+  await store(
+    page,
+    chapters[0]!.levels.slice(0, 3).map(({ id }, i) => perfectSolve(id, i)),
+  );
+  await page.evaluate(() =>
+    localStorage.setItem(
+      'gradient-game.profile.v1',
+      JSON.stringify({ name: '<i>Mia</i>', birthday: '02-29' }),
+    ),
+  );
+  await page.reload();
+  await compare.click();
+  await page.getByRole('button', { name: 'Share link' }).click();
+  const link = await page.getByLabel('Share text').inputValue();
+  expect(link).not.toContain('02-29');
+
+  // The friend has never played.
+  const context = await browser.newContext();
+  const friend = await context.newPage();
+  await friend.goto(link);
+  await expect(friend.getByRole('heading', { name: 'Side by side' })).toBeVisible();
+  const main = friend.getByRole('main');
+  await expect(main).toContainText('<i>Mia</i>');
+  await expect(main).toContainText('3 gradients solved');
+  await expect(main).toContainText('Your side begins with your first gradient');
+  await friend.getByRole('link', { name: 'Play', exact: true }).click();
+  await expect(friend).not.toHaveURL(/compare/);
+
+  // Then solves one level, not perfectly known to the first player.
+  await store(friend, [perfectSolve(chapters[0]!.levels[0]!.id, 0)]);
+  const before = await friend.evaluate(() => JSON.stringify(localStorage));
+  await friend.goto(link);
+  await friend.reload();
+  const numbers = friend.getByRole('region', { name: 'Numbers' }).getByRole('listitem');
+  await expect(numbers).toHaveCount(6);
+  await expect(numbers.nth(2)).toContainText('Gradients solved: you 1, <i>Mia</i> 3');
+  await expect(numbers.nth(3)).toContainText('Classic levels: you 1, <i>Mia</i> 3');
+  const badges = friend.getByRole('region', { name: 'Badges' });
+  await expect(badges.getByRole('heading', { name: 'Both of you' })).toBeVisible();
+  await expect(badges).toContainText('Perfect Match');
+  await expect(badges.getByRole('heading', { name: 'Only you' })).toHaveCount(0);
+  for (const width of [320, 390]) {
+    await friend.setViewportSize({ width, height: 700 });
+    expect(await friend.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+  }
+  // Nothing from the link is kept.
+  const kept = (text: string) => JSON.parse(text)['gradient-game.profile.v1'];
+  expect(kept(await friend.evaluate(() => JSON.stringify(localStorage)))).toBe(kept(before));
+  await friend.getByRole('button', { name: 'Send yours back' }).click();
+  await expect(friend.getByRole('dialog')).toContainText('It never shows your birthday');
+
+  // A secret badge of the friend stays one.
+  const params = new URLSearchParams(link.split('#compare/')[1]);
+  params.set('badges', '1'.repeat(29));
+  params.set('title', 'night-owl');
+  await friend.goto('./#compare/' + params);
+  await expect(badges).toContainText('6 secret badges');
+  await expect(badges).toContainText('Masterpiece');
+  await expect(main).not.toContainText('Night Owl');
+  // Its two groups share their rows, and all groups the same four columns.
+  params.set('name', 'A friend with a name');
+  await store(
+    friend,
+    chapters[0]!.levels.map(({ id }, i) => perfectSolve(id, i)),
+  );
+  params.set('badges', '01100000000000010110110000011');
+  await friend.goto('./#compare/' + params);
+  await friend.reload();
+  for (const width of [360, 390, 1000]) {
+    await friend.setViewportSize({ width, height: 700 });
+    const [groups, columns] = await badges.evaluate((section) => {
+      const boxes = [...section.querySelectorAll('ul')].map((list) =>
+        [...list.children].map((item) => {
+          const { x, y } = item.getBoundingClientRect();
+          return [Math.round(x), Math.round(y)] as const;
+        }),
+      );
+      const tops = boxes.slice(-2).map((list) => [...new Set(list.map(([, y]) => y))]);
+      return [tops, new Set(boxes.flat().map(([x]) => x)).size] as const;
+    });
+    const rows = Math.min(...groups.map((tops) => tops.length));
+    expect(rows).toBeGreaterThan(0);
+    expect(groups[0]!.slice(0, rows)).toEqual(groups[1]!.slice(0, rows));
+    expect(columns).toBeLessThanOrEqual(4);
+  }
+  await friend.goto(link.slice(0, -40));
+  await expect(main).toContainText('This link is not complete.');
+  await context.close();
 });

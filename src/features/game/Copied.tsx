@@ -39,7 +39,7 @@ function Paste() {
         <button className={styles.start}>Open</button>
       </div>
       <p role="alert">
-        {failed && 'This link does not open a gradient. Copy the whole link and try again.'}
+        {failed && 'This link does not open anything here. Copy the whole link and try again.'}
       </p>
     </form>
   );

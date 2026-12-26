@@ -121,6 +121,12 @@ export default function Help({ dialog }: { dialog: RefObject<HTMLDialogElement |
             Share a gradient you solved, and your fingerprint can travel in the link. Once your
             friend has solved it too, they see both side by side: two ways to the same picture.
           </p>
+          <p>
+            You can also compare your numbers and badges. The link is on Me under Finds. On an
+            iPhone or iPad, the game on the Home Screen opens a copied link at the end of its start
+            screen.
+          </p>
+          {link('#me/finds', 'See your finds')}
         </Fold>
         <Fold name="help" icon="hint" title="Hints, undo and restart">
           <p>

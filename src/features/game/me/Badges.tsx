@@ -40,7 +40,7 @@ const Masterpiece = ({ parts: { tiles, star }, step }: Pick<Badge, 'step'> & { p
 );
 const finishedIn = ({ tiles }: Parts) => tiles.filter(Boolean).length;
 
-const Medal = ({ badge }: { badge: Badge }) =>
+export const Medal = ({ badge }: { badge: Badge }) =>
   badge.parts ? <Masterpiece {...badge} parts={badge.parts} /> : <Blend {...badge} />;
 
 const Blend = ({ id, corners }: Badge) => (
@@ -72,7 +72,7 @@ function Tile({ badge, open }: { badge: Badge; open: (badge: Badge) => void }) {
           <span style={{ '--far': count / first } as CSSProperties} />
         </span>
       )}
-      {name}
+      <span className={styles.label}>{name}</span>
       {parts ? (
         far && <small>{far}</small>
       ) : (
@@ -258,7 +258,7 @@ export default function Badges({ play, full }: { play: Play; full: boolean }) {
               <span className={styles.unearned} aria-hidden="true">
                 ?
               </span>
-              More to discover
+              <span className={styles.label}>More to discover</span>
             </li>
           )}
         </ul>
@@ -284,7 +284,7 @@ export function Earned({ badges }: { badges: readonly Badge[] }) {
         {shown.slice(0, 3).map((badge) => (
           <span key={badge.id}>
             <Medal badge={badge} />
-            {badge.name}
+            <span className={styles.label}>{badge.name}</span>
             {badge.step > 1 && <small>{stateOf(badge)}</small>}
           </span>
         ))}

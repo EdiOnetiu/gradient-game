@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { pastIntro } from './helpers';
+import { chapters, pastIntro, perfectSolve, store } from './helpers';
 
 test.beforeEach(pastIntro);
 
@@ -132,4 +132,28 @@ test('three favorites make a poster', async ({ page }) => {
     page.getByRole('button', { name: 'Save the poster' }).click(),
   ]);
   expect(file.suggestedFilename()).toBe('gradient-game-favorites.png');
+});
+
+test('the six buttons of a gradient make two even rows on a phone', async ({ page }) => {
+  await page.goto('./');
+  await store(
+    page,
+    chapters[0]!.levels.slice(0, 2).map(({ id }, i) => perfectSolve(id, i)),
+  );
+  await page.goto('./#me/gallery');
+  await page.reload();
+  await page.getByRole('region', { name: 'Gallery' }).getByRole('link').first().click();
+  const mix = page.getByRole('button', { name: 'Mix with another gradient' });
+  await expect(mix).toBeVisible();
+  const rows = () =>
+    mix.evaluate((button) => {
+      const tops = [...button.parentElement!.children].map((one) => one.getBoundingClientRect().y);
+      return [...new Set(tops)].map((top) => tops.filter((one) => one === top).length);
+    });
+  for (const width of [320, 390, 430]) {
+    await page.setViewportSize({ width, height: 800 });
+    expect(await rows()).toEqual([3, 3]);
+  }
+  await page.setViewportSize({ width: 1200, height: 800 });
+  expect(await rows()).toEqual([4, 2]);
 });

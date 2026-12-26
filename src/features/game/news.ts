@@ -6,7 +6,7 @@ export const news = [
     lines: [
       'Me has three parts: Pictures, Days with an album of the seasons, and Finds with your colors.',
       'Classic has three new chapters, and Zen has moods: soft, warm and cool.',
-      'Share a solved gradient, and a friend sees both fingerprints at the end.',
+      'Compare numbers and badges with a friend, or share a gradient and see both fingerprints.',
       'The last swap closes the board in a wave. Settings can close the gaps while you play.',
     ],
   },

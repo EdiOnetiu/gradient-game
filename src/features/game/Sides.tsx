@@ -60,9 +60,9 @@ export function Print({ item: { puzzle, history } }: { item: Artwork }) {
         {(
           [
             [swaps, swaps === 1 ? 'swap' : 'swaps'],
+            [duets, duets === 1 ? 'duet swap' : 'duet swaps'],
             [longest, (longest === 1 ? 'tile' : 'tiles') + ', your longest'],
             [busiest, (busiest === 1 ? 'swap' : 'swaps') + ', busiest tile'],
-            [duets, duets === 1 ? 'duet swap' : 'duet swaps'],
           ] as const
         ).map(([count, word], i) => (
           <li key={i}>
