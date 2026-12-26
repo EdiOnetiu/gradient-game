@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { pastIntro, chapters, solvedColors, perfectSolve, store } from './helpers';
 
 test.beforeEach(pastIntro);
@@ -189,42 +189,106 @@ test('cached game reopens saved progress, Daily and challenge links offline', as
   ).toBe(true);
 });
 
+// The site answers with a newer version from now on.
+async function publish(page: Page) {
+  let newer = false;
+  await page.route(/\/gradient-game\/$/, async (route) => {
+    const response = await route.fetch();
+    // The page itself stays, so that a second reload would show.
+    const isPage = route.request().isNavigationRequest();
+    const body = await response.text();
+    await route.fulfill({
+      response,
+      body: newer && !isPage ? body.replace(/index-[\w-]+\.js/, 'index-newer.js') : body,
+    });
+  });
+  return () => (newer = true);
+}
+async function comeBack(page: Page) {
+  const asked = page.waitForResponse((one) => one.url().endsWith('/gradient-game/'));
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  await (await asked).finished();
+  await page.waitForTimeout(300);
+}
+
 test.describe('without the offline worker', () => {
   // Its requests do not reach the test in every browser.
   test.use({ serviceWorkers: 'block' });
+  test('a new version waits for a game under Me and for an unsaved nickname', async ({
+    page,
+    context,
+  }) => {
+    const release = await publish(page);
+    let loads = 0;
+    page.on('load', () => loads++);
+    const swap = async (tab: Page, a: number, b: number) => {
+      const tiles = tab.getByRole('grid').getByRole('button');
+      await tiles.nth(a).click();
+      await tiles.nth(b).click();
+    };
+    const history = () =>
+      page.evaluate(
+        () => JSON.parse(localStorage.getItem('gradient-game.attempt.v3.Classic')!).history.length,
+      );
+    await page.goto('./');
+    await page.getByRole('button', { name: 'Start Classic' }).click();
+    const other = await context.newPage();
+    await other.goto('./');
+    await other.getByRole('button', { name: /^Continue Classic/ }).click();
+    await swap(page, 1, 2);
+    await swap(page, 4, 5);
+    await page.getByRole('link', { name: 'Me', exact: true }).click();
+    await swap(other, 6, 7);
+    expect(await history()).toBe(1);
+    release();
+    await comeBack(page);
+    expect(loads).toBe(1);
+    // The player still decides which of the two games stays.
+    await page.goBack();
+    await page.getByRole('link', { name: 'Gradient Game' }).click();
+    await page.getByRole('button', { name: 'Confirm', exact: false }).click();
+    expect(await history()).toBe(2);
+
+    await page.getByRole('link', { name: 'Me', exact: true }).click();
+    await page.evaluate(() => {
+      const save = Storage.prototype.setItem;
+      Storage.prototype.setItem = () => {
+        throw Error('full');
+      };
+      Object.assign(window, { free: () => (Storage.prototype.setItem = save) });
+    });
+    await page.getByRole('button', { name: 'Edit profile' }).click();
+    await page.getByLabel('Nickname').fill('Ada');
+    await page.keyboard.press('Escape');
+    await comeBack(page);
+    expect(loads).toBe(1);
+    await expect(page.getByRole('heading', { name: 'Ada' })).toBeVisible();
+    // A setting that can be stored later brings the nickname along.
+    await page.evaluate(() => (window as unknown as { free: () => void }).free());
+    await page.getByRole('button', { name: 'Settings', exact: true }).click();
+    await page.getByRole('switch', { name: 'Show tile patterns' }).click();
+    await page.getByRole('button', { name: 'Close Settings' }).click();
+    await comeBack(page);
+    await expect.poll(() => loads).toBe(2);
+    await expect(page.getByRole('heading', { name: 'Ada' })).toBeVisible();
+  });
   test('a new version loads when the player comes back, but never during a game', async ({
     page,
   }) => {
-    let newer = false;
-    await page.route(/\/gradient-game\/$/, async (route) => {
-      const response = await route.fetch();
-      // The page itself stays, so that a second reload would show.
-      const isPage = route.request().isNavigationRequest();
-      const body = await response.text();
-      await route.fulfill({
-        response,
-        body: newer && !isPage ? body.replace(/index-[\w-]+\.js/, 'index-newer.js') : body,
-      });
-    });
+    const release = await publish(page);
     let loads = 0;
     page.on('load', () => loads++);
-    const comeBack = async () => {
-      const asked = page.waitForResponse((one) => one.url().endsWith('/gradient-game/'));
-      await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
-      await (await asked).finished();
-      await page.waitForTimeout(300);
-    };
     await page.goto('./');
-    await comeBack();
+    await comeBack(page);
     expect(loads).toBe(1);
-    newer = true;
+    release();
     await page.getByRole('button', { name: 'Start Classic' }).click();
-    await comeBack();
+    await comeBack(page);
     expect(loads).toBe(1);
     await expect(page.getByRole('grid')).toBeVisible();
     await page.getByRole('link', { name: 'Gradient Game' }).click();
     await page.getByRole('button', { name: 'Settings', exact: true }).click();
-    await comeBack();
+    await comeBack(page);
     expect(loads).toBe(1);
     await page.getByRole('button', { name: 'Close Settings' }).click();
     // A game that could not be saved would be lost.
@@ -243,21 +307,21 @@ test.describe('without the offline worker', () => {
       await page.getByRole('link', { name: 'Gradient Game' }).click();
     };
     await swap();
-    await comeBack();
+    await comeBack(page);
     expect(loads).toBe(1);
     await page.evaluate(() => (window as unknown as { free: () => void }).free());
     await page.getByRole('button', { name: /^Continue Classic/ }).click();
     await swap();
-    await comeBack();
+    await comeBack(page);
     await expect.poll(() => loads).toBe(2);
     // The game that had begun is still there, and it does not load again and again.
     await expect(page.getByRole('button', { name: /^Continue Classic/ })).toBeVisible();
-    await comeBack();
+    await comeBack(page);
     expect(loads).toBe(2);
     // On other screens it reloads too, and stays there.
     await page.evaluate(() => sessionStorage.removeItem('gradient-game.reloaded'));
     await page.goto('./#me');
-    await comeBack();
+    await comeBack(page);
     await expect.poll(() => loads).toBe(3);
     await expect(page.getByRole('region', { name: 'Gallery' })).toBeVisible();
   });

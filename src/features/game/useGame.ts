@@ -339,13 +339,15 @@ export function useGame() {
   function change(patch: Partial<typeof options>) {
     const next = { ...options, ...patch };
     setOptions(next);
-    setSettingsFailed(!savePreferences(next));
+    const stored = savePreferences(next);
+    // What failed before is tried again, so that the warning goes only when all is kept.
+    setSettingsFailed(!stored || (settingsFailed && !saveProfile(profile)));
   }
 
   function changeProfile(patch: Profile) {
     const next = { ...profile, ...patch };
     const stored = saveProfile(next);
-    setSettingsFailed(!stored);
+    setSettingsFailed(!stored || (settingsFailed && !savePreferences(options)));
     setProfile(stored ? savedProfile() : next);
     // Solves of the own birthday count differently.
     if ('birthday' in patch) setAfter(records(today()));
