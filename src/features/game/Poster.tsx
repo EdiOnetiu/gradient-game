@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { artwork, saveCanvas, writeLine } from './Artwork';
+import { artwork, paper, saveCanvas, writeLine } from './Artwork';
 import type { Puzzle } from './engine/puzzleId';
 import styles from './Game.module.css';
 import Icon from './Icon';
@@ -15,7 +15,6 @@ type Content = {
 
 // A sheet of paper with a title and every gradient, three across or more when there are many.
 function draw({ title, line, puzzles, names }: Content, width: number) {
-  const canvas = document.createElement('canvas');
   const columns = Math.max(3, Math.ceil(Math.sqrt(puzzles.length * 0.75)));
   const rows = Math.ceil(puzzles.length / columns);
   // In hundredths of the width.
@@ -25,10 +24,7 @@ function draw({ title, line, puzzles, names }: Content, width: number) {
   const label = names ? cell * 0.2 : 0;
   const top = line ? 27 : 21;
   const height = top + rows * (cell + label + gap) - gap + 14;
-  canvas.width = width;
-  canvas.height = Math.round((width * height) / 100);
-  const ctx = canvas.getContext('2d');
-  if (!ctx) throw Error('Canvas unavailable');
+  const { canvas, ctx } = paper(width, Math.round((width * height) / 100));
   ctx.scale(width / 100, width / 100);
   ctx.fillStyle = '#fff';
   ctx.fillRect(0, 0, 100, height);
@@ -72,7 +68,7 @@ function draw({ title, line, puzzles, names }: Content, width: number) {
 
 export default function Poster(props: Content) {
   const { title, line, puzzles } = props;
-  const paper = useRef<HTMLDivElement>(null);
+  const place = useRef<HTMLDivElement>(null);
   const [notice, setNotice] = useState('');
   // The same gradients can come in a new list.
   const ids = puzzles.map(({ id }) => id).join();
@@ -81,7 +77,7 @@ export default function Poster(props: Content) {
     content.current = props;
   });
   useEffect(() => {
-    const node = paper.current!;
+    const node = place.current!;
     try {
       node.replaceChildren(draw(content.current, 1000));
     } catch {
@@ -91,7 +87,7 @@ export default function Poster(props: Content) {
   return (
     <>
       <div
-        ref={paper}
+        ref={place}
         className={styles.poster}
         role="img"
         aria-label={`Poster: ${title}${line && '. ' + line}`}

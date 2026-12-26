@@ -8,5 +8,4 @@ export const rewards = Object.entries(gradients).map(([days, { name, corners }])
   puzzle: parsePuzzle(`v3-6x6-${corners}-c-${days}`)!,
 }));
 
-export type Reward = (typeof rewards)[number];
 export const rewardOf = (id: string) => rewards.find(({ puzzle }) => puzzle.id === id);

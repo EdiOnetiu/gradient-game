@@ -128,7 +128,7 @@ export function addProgress(entries: Record<string, unknown>, theirProfile: bool
 
 // When progress was last saved to a file. Stays on this device.
 const savedKey = 'gradient-game.saved.v1';
-export const noteSaved = () => write(savedKey, Date.now());
+const noteSaved = () => write(savedKey, Date.now());
 export function lastSaved() {
   const at = read(savedKey);
   return typeof at === 'number' && at > 0 && at < 8.64e15 ? at : null;
