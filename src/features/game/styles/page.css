@@ -62,6 +62,9 @@ body {
 .container :is(b, strong) {
   font-weight: 600;
 }
+small {
+  font-size: var(--small);
+}
 /* The heading of a section, on a page, in a card and in a sheet. */
 .container :is(h3, .tip h2, .earned > b) {
   font-size: 1.125rem;

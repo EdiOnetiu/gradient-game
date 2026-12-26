@@ -316,6 +316,7 @@
 }
 .earned small {
   color: var(--muted);
+  font-size: var(--tiny);
   font-weight: 400;
 }
 /* What a fingerprint tells, side by side. */

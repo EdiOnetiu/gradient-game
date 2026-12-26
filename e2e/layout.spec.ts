@@ -421,6 +421,10 @@ test('sections and sheets keep the same sizes and distances everywhere', async (
       .poll(async () => [...new Set(await headings('body'))], address)
       .toEqual(['18px 700']);
   }
+  await page.goto('./#me');
+  await page.getByRole('button', { name: 'Edit profile' }).click();
+  await expect(page.getByText(/^Finish .+ in Classic$/).first()).toHaveCSS('font-size', '14px');
+  await page.keyboard.press('Escape');
   // From the title of a sheet to the first thing below it, which may be a picture.
   const below = (name: string) =>
     page.getByRole('dialog', { name, exact: true }).evaluate(({ children: [title, first] }) => {
