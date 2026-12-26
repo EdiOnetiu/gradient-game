@@ -139,15 +139,20 @@
   }
 
   /* The gaps are gone at once, and each tile draws its half of the lines until the wave comes. */
-  [data-reduced='false'] .grid[data-solved='true'][data-wave] button,
-  [data-reduced='false'] .grid[data-solved='true'][data-wave] [data-glide]::after {
+  [data-reduced='false'] .grid[data-solved='true'][data-wave='lines'] button,
+  [data-reduced='false'] .grid[data-solved='true'][data-wave='lines'] [data-glide]::after {
     animation: close 300ms ease-out calc(200ms + 400ms * var(--away)) backwards;
   }
-  .grid[data-wave] [data-glide]::after {
+  .grid[data-wave='lines'] [data-glide]::after {
     content: '';
     position: absolute;
     inset: 0;
     border-radius: inherit;
+  }
+
+  /* Without gaps there are no lines to close. */
+  [data-reduced='false'] .grid[data-solved='true'][data-wave='none'] {
+    animation: settle 420ms ease-out;
   }
 
   .turn {
@@ -202,6 +207,15 @@
 @keyframes turn {
   from {
     transform: perspective(60rem) rotateY(80deg);
+  }
+}
+
+@keyframes settle {
+  from {
+    transform: scale(0.975);
+  }
+  55% {
+    transform: scale(1.008);
   }
 }
 

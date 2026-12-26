@@ -456,7 +456,7 @@ test('a file brings everything back on an empty device and changes nothing the s
   finish(daily('2026-12-14'), '2026-12-14T12:00Z');
   saveFavorite(easy, true);
   saveProfile({ name: '<b>Mia</b>', corners: easy.split('-')[2] });
-  savePreferences({ theme: 'dark', patterns: true, reduced: false });
+  savePreferences({ theme: 'dark', patterns: true, gapless: true, reduced: false });
   saveAttempt(gameReducer(beginAttempt('Zen', parsePuzzle(easy)!), { type: 'hint' }));
   localStorage.setItem('gradient-game.solve.v1.9-broken', '{');
   localStorage.setItem('other-site', '1');

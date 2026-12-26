@@ -92,6 +92,7 @@ export default function Game({ offline }: { offline: string }) {
       puzzle={puzzle}
       showNumbers={devMode}
       patterns={options.patterns && !completedDaily}
+      gapless={options.gapless}
       cornersOnly={play.cornersOnly}
       board={current.board}
       selected={current.selected}

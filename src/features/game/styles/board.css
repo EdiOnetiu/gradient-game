@@ -66,10 +66,28 @@
   overflow: clip;
 }
 
+/* A picked tile lifts the rounding of the board, so its corners have their own. */
+.grid[data-gapless='true'] [role='row']:first-child [role='gridcell']:first-child button {
+  border-top-left-radius: 9px;
+}
+.grid[data-gapless='true'] [role='row']:first-child [role='gridcell']:last-child button {
+  border-top-right-radius: 9px;
+}
+.grid[data-gapless='true'] [role='row']:last-child [role='gridcell']:first-child button {
+  border-bottom-left-radius: 9px;
+}
+.grid[data-gapless='true'] [role='row']:last-child [role='gridcell']:last-child button {
+  border-bottom-right-radius: 9px;
+}
+
 /* Keeps seven tiles at 38px on the smallest phone. */
 .grid[data-wide='true'] {
   --gap: 3px;
   --line: 1.5px;
+}
+.grid[data-gapless='true'] {
+  --gap: 0px;
+  --tile-radius: 0px;
 }
 .grid[data-solved='true'] {
   --gap: 0px;

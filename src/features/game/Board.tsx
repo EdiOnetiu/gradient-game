@@ -19,6 +19,8 @@ interface BoardProps {
   puzzle: Puzzle;
   showNumbers: boolean;
   patterns: boolean;
+  // Tiles that touch.
+  gapless: boolean;
   cornersOnly: boolean;
   board: readonly number[];
   selected: number | null;
@@ -51,7 +53,7 @@ function wave(grid: HTMLElement, from: number, width: number) {
   );
   const furthest = Math.max(...away);
   tiles.forEach((tile, i) => tile.style.setProperty('--away', String(away[i]! / furthest)));
-  grid.dataset.wave = '';
+  grid.dataset.wave = 'lines';
 }
 
 // Rows of four, so that up to eight can be counted on a small tile.
@@ -80,6 +82,7 @@ export default function Board({
   puzzle,
   showNumbers,
   patterns,
+  gapless,
   cornersOnly,
   board,
   selected,
@@ -116,7 +119,10 @@ export default function Board({
     if (old === board || phase === 'preview') return;
     const changed = board.flatMap((id, i) => (old[i] === id ? [] : [i]));
     if (changed.length !== 2) return;
-    if (phase === 'won') wave(grid.current!, last.current, width);
+    if (phase === 'won') {
+      if (gapless) grid.current!.dataset.wave = 'none';
+      else wave(grid.current!, last.current, width);
+    }
 
     // Keep focus and hit testing on the stationary buttons.
     const buttons = grid.current!.querySelectorAll('button');
@@ -135,7 +141,7 @@ export default function Board({
         return clear;
       });
     return () => faces.forEach((clear) => clear());
-  }, [board, phase, width, selected, drag]);
+  }, [board, phase, width, selected, drag, gapless]);
   useEffect(() => {
     const board = grid.current!;
     // A fast touch drag can start a browser fling that swallows the next tap.
@@ -250,6 +256,7 @@ export default function Board({
         data-arriving={arriving || undefined}
         onPointerDownCapture={settle}
         onKeyDownCapture={settle}
+        data-gapless={gapless}
         data-wide={width > 6}
         data-locks={puzzle.locks}
         aria-label="Gradient puzzle"

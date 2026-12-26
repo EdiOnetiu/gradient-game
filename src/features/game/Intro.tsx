@@ -62,6 +62,7 @@ export default function Intro({ play }: { play: Play }) {
         puzzle={puzzle}
         showNumbers={false}
         patterns={play.options.patterns}
+        gapless={play.options.gapless}
         cornersOnly={false}
         board={board}
         selected={selected}

@@ -18,6 +18,7 @@ test('theme, pattern and motion preferences survive reload and Help returns focu
   await expect(lesson.locator('span').nth(9).locator('circle')).toHaveCount(2);
   await expect(lesson.locator('span').nth(9).locator('rect')).toHaveCount(3);
   const patterns = page.getByRole('switch', { name: 'Show tile patterns' });
+  await expect(page.getByRole('switch', { name: 'Tiles without gaps' })).not.toBeChecked();
   await patterns.focus();
   await page.keyboard.press('Space');
   await expect(patterns).toBeChecked();
