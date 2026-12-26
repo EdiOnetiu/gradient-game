@@ -67,6 +67,12 @@ export default function Profile({
   useEffect(() => {
     if (!edit) return;
     const node = dialog.current;
+    // Both in one frame, or the bright page would flash between the two sheets.
+    document
+      .querySelectorAll('dialog[open]')
+      .forEach((open) => (open as HTMLDialogElement).close());
+    // Settings kept the page from taking the focus, which comes back here afterwards.
+    node?.parentElement?.querySelector<HTMLElement>('h2[tabindex]')?.focus({ preventScroll: true });
     node?.showModal();
     return () => node?.close();
   }, [edit]);

@@ -70,6 +70,13 @@
 .confirm::backdrop {
   background: #0008;
 }
+/* As dark as the dimmed page behind a sheet, so that nobody sees it. */
+.strip:not([hidden]) {
+  position: fixed;
+  inset: 0 0 auto;
+  height: 16px;
+  background: color-mix(in srgb, #000 53.3%, var(--paper));
+}
 .sheet h2 {
   font:
     600 1.5rem 'Space Grotesk',

@@ -227,3 +227,62 @@ test('the title and X of a sheet stay in place while it scrolls', async ({ page 
   await close.click();
   await expect(sheet).toBeHidden();
 });
+
+test('the page stays dimmed while the profile takes the place of Settings', async ({ page }) => {
+  await page.goto('./');
+  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  // Counts the sheets in every frame.
+  await page.evaluate(() => {
+    const seen: number[] = [];
+    Object.assign(window, { seen });
+    const look = () => {
+      seen.push(document.querySelectorAll('dialog[open]').length);
+      requestAnimationFrame(look);
+    };
+    look();
+  });
+  await page.getByRole('link', { name: 'Name, picture and birthday' }).click();
+  await expect(page.getByRole('dialog', { name: 'Your profile' })).toBeVisible();
+  await expect(page.getByRole('dialog', { name: 'Settings' })).toBeHidden();
+  const seen = await page.evaluate(() => (window as unknown as { seen: number[] }).seen);
+  expect(new Set(seen)).toEqual(new Set([1]));
+  await page.keyboard.press('Escape');
+  await expect(page.locator('dialog[open]')).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Me', exact: true })).toBeFocused();
+});
+
+test('the bars around the page follow the chosen theme', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await page.goto('./');
+  const bars = () =>
+    page
+      .locator('meta[name="theme-color"]')
+      .evaluateAll((all) => all.map((one) => (one as HTMLMetaElement).content));
+  expect(await bars()).toEqual(['#ffffff', '#1b1c1f']);
+  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  const settings = page.getByRole('dialog', { name: 'Settings' });
+  await expect(settings.locator('> span')).toHaveAttribute('hidden', '');
+  // Nobody is faster than the sheet that slides in.
+  await settings.evaluate((node) => Promise.all(node.getAnimations().map((one) => one.finished)));
+  // An iPhone samples its color from a strip that must look like the dimmed page.
+  await settings.locator('> span').evaluate((node) => {
+    const strips: string[] = [];
+    Object.assign(window, { strips });
+    new MutationObserver(() => {
+      if (node.hasAttribute('hidden')) return;
+      const { top, width } = node.getBoundingClientRect();
+      const { position, backgroundColor } = getComputedStyle(node);
+      strips.push([position, top, width === innerWidth, backgroundColor].join(' '));
+    }).observe(node, { attributes: true });
+  });
+  await settings.getByLabel('Theme').selectOption('light');
+  const strips = await page.evaluate(() => (window as unknown as { strips: string[] }).strips);
+  // Half of white, which is the page in this theme.
+  expect(strips[0]).toMatch(/^fixed 0 true (rgb\(119|color\(srgb 0\.467)/);
+  await expect(settings.locator('> span')).toBeHidden();
+  expect(await bars()).toEqual(['#ffffff', '#ffffff']);
+  await settings.getByLabel('Theme').selectOption('dark');
+  expect(await bars()).toEqual(['#1b1c1f', '#1b1c1f']);
+  await settings.getByLabel('Theme').selectOption('system');
+  expect(await bars()).toEqual(['#ffffff', '#1b1c1f']);
+});

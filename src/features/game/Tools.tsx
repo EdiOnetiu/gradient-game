@@ -1,5 +1,5 @@
 import { flushSync } from 'react-dom';
-import { useRef, useState, type RefObject } from 'react';
+import { useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import Icon from './Icon';
 import Install from './Install';
 import styles from './Game.module.css';
@@ -18,6 +18,15 @@ function endAnimations() {
   if (!('getAnimations' in document)) return;
   for (const animation of document.getAnimations())
     if (animation instanceof CSSAnimation) animation.finish();
+}
+
+// The bars of the browser follow the device, unless the player chose a theme.
+const bars = [...document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')];
+const [light, dark] = bars.map(({ content }) => content);
+function tintBars(theme: Options['theme']) {
+  bars.forEach((bar, i) => {
+    bar.content = (theme === 'system' ? [light, dark][i] : theme === 'dark' ? dark : light)!;
+  });
 }
 
 export default function Tools({
@@ -45,6 +54,16 @@ export default function Tools({
   const [helped, setHelped] = useState(false);
   const place = useRef(0);
   const { theme, patterns, gapless, reduced } = options;
+  const strip = useRef<HTMLSpanElement>(null);
+  // An iPhone colors the space behind its clock once for as long as something dims the page. A
+  // plain strip at the top makes it look again.
+  useLayoutEffect(() => {
+    tintBars(theme);
+    const node = strip.current!;
+    node.hidden = false;
+    const timer = setTimeout(() => (node.hidden = true), 100);
+    return () => clearTimeout(timer);
+  }, [theme]);
   return (
     <>
       <header className={styles.bar}>
@@ -108,7 +127,8 @@ export default function Tools({
       </header>
       <Sheet title="Settings" dialog={settings}>
         <Group title="How it looks">
-          <a href="#me/profile" onClick={() => settings.current?.close()}>
+          {/* The profile takes the place of this sheet once it opens. */}
+          <a href="#me/profile">
             <Icon name="person" />
             Name, picture and birthday
             <Icon name="forward" />
@@ -169,6 +189,7 @@ export default function Tools({
           <Transfer refresh={refresh} />
           <Install />
         </Group>
+        <span ref={strip} className={styles.strip} hidden />
         <p aria-live="polite">{offline || 'Checking offline availability…'}</p>
       </Sheet>
       {helped && <Help dialog={help} />}
