@@ -4,10 +4,10 @@ export const news = [
   {
     month: 'December 2026',
     lines: [
-      'Me shows your picture, the colors you found and an album of the seasons.',
-      'Classic has three new chapters: Quiet Garden, City Lights and Sweet Shop.',
+      'Me has three parts: Pictures, Days with an album of the seasons, and Finds with your colors.',
+      'Classic has three new chapters, and Zen has moods: soft, warm and cool.',
       'Share a solved gradient, and a friend sees both fingerprints at the end.',
-      'Zen has moods: soft, warm and cool.',
+      'The last swap closes the board in a wave. Settings can close the gaps while you play.',
     ],
   },
 ];

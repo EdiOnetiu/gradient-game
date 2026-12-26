@@ -11,6 +11,8 @@ import Mosaic from './Mosaic';
 import Profile from './Profile';
 import Recap from './Recap';
 import Seasons from './Seasons';
+import { Pills } from '../Sides';
+import Streak from '../Streak';
 import type { Play } from '../useGame';
 
 function watchHash(report: () => void) {
@@ -18,13 +20,27 @@ function watchHash(report: () => void) {
   return () => window.removeEventListener('hashchange', report);
 }
 
-// The address decides what is shown, so the Back button works. #me is this screen, #me/gallery,
-// #me/favorites, #me/calendar, #me/colors, #me/seasons, #me/stats and #me/badges show one part in full, and a
-// puzzle ID at the end opens that gradient.
+// The address decides what is shown, so the Back button works. #me, #me/days and
+// #me/finds are the three parts of this screen, #me/gallery, #me/favorites, #me/calendar, #me/colors,
+// #me/seasons, #me/stats and #me/badges show one thing in full, and a puzzle ID at the end opens that
+// gradient.
 // #me/profile opens the profile, and #classic shows the chapters.
 // Anything else is the game.
 const useHash = () => useSyncExternalStore(watchHash, () => location.hash);
 export const useScreen = () => /^#(me|classic)(?:\/|$)/.exec(useHash())?.[1] ?? 'game';
+
+const tabs = ['Pictures', 'Days', 'Finds'];
+const addresses = ['#me', '#me/days', '#me/finds'];
+// The part of Me that leads to a page.
+const homes = {
+  gallery: 0,
+  favorites: 0,
+  calendar: 1,
+  seasons: 1,
+  colors: 2,
+  stats: 2,
+  badges: 2,
+};
 
 // The way out above the title of a page.
 export function Back({ href, children }: { href: string; children: string }) {
@@ -55,31 +71,39 @@ export default function Me({
 }) {
   const [, address, id] =
     useHash().match(
-      /^#me(?:\/(gallery|favorites|calendar|colors|seasons|facts|stats|badges))?(?:\/(.*))?$/,
+      /^#me(?:\/(days|finds|gallery|favorites|calendar|colors|seasons|facts|stats|badges))?(?:\/(.*))?$/,
     ) ?? [];
   // The facts are a part of the colors now.
-  const part = address === 'facts' ? 'colors' : address;
+  const part =
+    address === 'days' || address === 'finds'
+      ? undefined
+      : ((address === 'facts' ? 'colors' : address) as keyof typeof homes | undefined);
+  const tab = part ? homes[part] : address === 'days' ? 1 : address === 'finds' ? 2 : 0;
   const { gallery, favorites, names } = play.after;
   const marked = gallery.filter(({ puzzle }) => favorites.has(puzzle.id));
   const opened = gallery.find(({ puzzle }) => puzzle.id === id);
-  const shown = useRef(part);
+  const shown = useRef({ part, tab });
   useLayoutEffect(() => {
-    if (shown.current === part) return;
-    shown.current = part;
+    const before = shown.current;
+    shown.current = { part, tab };
+    if (before.part === part) return;
     heading.current?.focus({ preventScroll: true });
-    // A new part opens at its top. Going back finds the place kept below.
+    // A page opens at its top. Going back finds the place kept below.
     const { place } = history.state ?? {};
     if (part && !history.state) {
       scrollTo(0, 0);
-      history.replaceState('part', '');
+      // From Help it may open over another part, which is not the one to go back to.
+      if (!before.part && before.tab === tab) history.replaceState('part', '');
     } else if (!part && place !== undefined) scrollTo(0, place);
-  }, [part, heading]);
+  }, [part, tab, heading]);
   const name = play.profile.name?.trim() || 'Me';
   const title = (
     <h2 ref={heading} tabIndex={-1} dir="auto">
       {part ? part[0]!.toUpperCase() + part.slice(1) : name}
     </h2>
   );
+  // In short in its part of Me, or in full on its own page.
+  const on = (name: keyof typeof homes) => (part ? part === name : homes[name] === tab);
   return (
     <section
       className={part && styles.page}
@@ -89,19 +113,26 @@ export default function Me({
           history.replaceState({ place: scrollY }, '');
       }}
     >
-      {part && <Back href="#me">Me</Back>}
+      {part && <Back href={addresses[tab]!}>Me</Back>}
       {part ? (
         title
       ) : (
-        <Profile play={play} edit={id === 'profile'}>
-          {title}
-        </Profile>
+        <>
+          <Profile play={play} edit={id === 'profile'}>
+            {title}
+          </Profile>
+          {/* Replaces the address, so Back does not go through the parts. */}
+          <Pills
+            title="Part of Me"
+            labels={tabs}
+            chosen={tab}
+            choose={(i) => location.replace(addresses[i]!)}
+          />
+        </>
       )}
-      {!part && <Mosaic play={play} />}
-      {(!part || part === 'gallery') && (
-        <Gallery name="Gallery" pieces={gallery} names={names} full={!!part} />
-      )}
-      {(!part || part === 'favorites') && (
+      {!part && tab === 0 && <Mosaic play={play} />}
+      {on('gallery') && <Gallery name="Gallery" pieces={gallery} names={names} full={!!part} />}
+      {on('favorites') && (
         <Gallery
           name="Favorites"
           pieces={marked}
@@ -110,19 +141,26 @@ export default function Me({
           player={play.profile.name?.trim()}
         />
       )}
-      {(!part || part === 'calendar') && <Calendar play={play} full={!!part} />}
-      {!part && (
-        <section aria-label="Colors and seasons" className={styles.doors}>
-          <ColorsTile play={play} />
-          <Seasons play={play} full={false} />
-        </section>
+      {!part && tab === 0 && <Birthday play={play} />}
+      {!part && tab === 1 && <Streak summary={play.after} />}
+      {on('calendar') && <Calendar play={play} full={!!part} />}
+      {part === 'seasons' && <Seasons play={play} full />}
+      {!part && tab === 1 && (
+        <>
+          <section aria-label="Seasons" className={styles.doors}>
+            <Seasons play={play} full={false} />
+          </section>
+          <Recap solves={play.after.solves} />
+        </>
       )}
       {part === 'colors' && <Colors play={play} />}
-      {part === 'seasons' && <Seasons play={play} full />}
-      {(!part || part === 'stats') && <Stats summary={play.after} full={!!part} />}
-      {(!part || part === 'badges') && <Badges play={play} full={!!part} />}
-      {!part && <Birthday play={play} />}
-      {!part && <Recap solves={play.after.solves} />}
+      {!part && tab === 2 && (
+        <section aria-label="Colors" className={styles.doors}>
+          <ColorsTile play={play} />
+        </section>
+      )}
+      {on('stats') && <Stats summary={play.after} full={!!part} />}
+      {on('badges') && <Badges play={play} full={!!part} />}
       {opened && <Opened key={id} piece={opened} play={play} heading={heading} />}
     </section>
   );

@@ -9,7 +9,6 @@ import { AskBirthday, DayPicker, isDay, noDay } from './Birthday';
 import { birthdayDate, birthdayParts } from '../birthdays';
 import Icon from '../Icon';
 import { cornersOf } from '../saved/storage';
-import Streak from '../Streak';
 import { Sheet } from '../Sheet';
 import type { Play } from '../useGame';
 
@@ -82,7 +81,6 @@ export default function Profile({
           Edit
         </button>
       </div>
-      <Streak summary={after} />
       <Sheet
         title="Your profile"
         dialog={dialog}
