@@ -31,6 +31,7 @@ import {
   movesAtRisk,
   waitingAttempt,
   saveAttempt,
+  savedGame,
 } from './saved/attempts';
 import {
   isSouth,
@@ -84,7 +85,10 @@ export const cardButton = (mode: Mode) => 'play-' + mode;
 export function useGame() {
   const [options, setOptions] = useState(preferences);
   const [saveFailed, setSaveFailed] = useState(false);
-  const [settingsFailed, setSettingsFailed] = useState(false);
+  // What could not be saved. Each is tried again on its own, because another tab may have saved the
+  // others since.
+  const [failed, setFailed] = useState({ options: false, profile: false, south: false });
+  const settingsFailed = Object.values(failed).some(Boolean);
   const [profile, setProfile] = useState(savedProfile);
   const more = useRef<HTMLDialogElement>(null);
   const confirm = useRef<HTMLDialogElement>(null);
@@ -181,7 +185,8 @@ export function useGame() {
   const refresh = useEffectEvent(() => {
     const latest = records(today());
     setAfter(latest);
-    setProfile(savedProfile());
+    // One that could not be saved is newer than the stored one.
+    if (!failed.profile) setProfile(savedProfile());
     if (phase !== 'won') setSummary(latest);
     if (phase === 'preview') setSaved(loadAttempts());
   });
@@ -326,7 +331,10 @@ export function useGame() {
         );
       }
       const waiting = kept(puzzle.day);
-      open(waiting ?? beginAttempt(target, puzzle));
+      // The same Daily from the beginning keeps the fingerprint of the friend, like on the board.
+      const same = target === 'Daily' ? savedGame('Daily') : null;
+      const friend = same?.puzzle.day === puzzle.day ? same?.friend : undefined;
+      open(waiting ?? { ...beginAttempt(target, puzzle), friend });
       setArriving(!waiting);
     } else if (action === 'shuffle') dispatch({ type: action, seed });
     else if (leaves) dispatch({ type: 'reset' });
@@ -360,15 +368,22 @@ export function useGame() {
   function change(patch: Partial<typeof options>) {
     const next = { ...options, ...patch };
     setOptions(next);
-    const stored = savePreferences(next);
     // What failed before is tried again, so that the warning goes only when all is kept.
-    setSettingsFailed(!stored || (settingsFailed && !saveProfile(profile)));
+    setFailed({
+      options: !savePreferences(next),
+      profile: failed.profile && !saveProfile(profile),
+      south: false,
+    });
   }
 
   function changeProfile(patch: Profile) {
     const next = { ...profile, ...patch };
     const stored = saveProfile(next);
-    setSettingsFailed(!stored || (settingsFailed && !savePreferences(options)));
+    setFailed({
+      options: failed.options && !savePreferences(options),
+      profile: !stored,
+      south: false,
+    });
     setProfile(stored ? savedProfile() : next);
     // Solves of the own birthday count differently.
     if ('birthday' in patch) setAfter(records(today()));
@@ -381,6 +396,7 @@ export function useGame() {
     if (phase !== 'won') setSummary(latest);
     setProfile(savedProfile());
     setOptions(preferences());
+    setFailed({ options: false, profile: false, south: false });
     setFreeSize(preferredSize());
     setMood(preferredMood());
     if (phase === 'preview') setSaved(loadAttempts());
@@ -397,6 +413,20 @@ export function useGame() {
     showGame();
     if (challenge) backToStart();
     else if (!setup) request('leave', link);
+  }
+
+  // Opens a link to this game. A new page would lose what could not be saved, so then this one stays.
+  function follow(link: string) {
+    if (!saveFailed && !settingsFailed) return location.assign(link);
+    const url = new URL(link, location.href);
+    if (url.hash) return void (location.hash = url.hash);
+    if (phase !== 'preview') perform('leave');
+    const next = challengeFromUrl(url, today());
+    showGame();
+    window.history.replaceState(null, '', url);
+    setAnswered(true);
+    setChallenge(next);
+    if (next) focusAfter.current = next.mode;
   }
 
   function resume(target: Mode) {
@@ -432,9 +462,10 @@ export function useGame() {
 
   // Moves the gradients of all years to the other seasons.
   function turnSeasons() {
-    const south = !after.south;
-    saveSouth(south);
-    setAfter({ ...records(today()), south });
+    // New gradients read the stored choice, so one that could not be saved does not show.
+    const south = !saveSouth(!after.south);
+    setFailed((before) => ({ ...before, south }));
+    setAfter(records(today()));
   }
 
   function favorite(id: string, on: boolean) {
@@ -507,6 +538,7 @@ export function useGame() {
     select,
     backToStart,
     goHome,
+    follow,
     resume,
     playLevel,
     freeSize,

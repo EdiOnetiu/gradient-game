@@ -182,7 +182,13 @@ export default function Game({ offline }: { offline: string }) {
       data-reduced={options.reduced}
       data-phase={phase}
       data-mode={mode}
-      onClickCapture={({ target }) => {
+      onClickCapture={(event) => {
+        const { target } = event;
+        const link = (target as Element).closest<HTMLAnchorElement>('a[href^="?"]');
+        if (link && alert && !event.ctrlKey && !event.metaKey && !event.shiftKey) {
+          event.preventDefault();
+          play.follow(link.href);
+        }
         if (phase === 'won' && screen === 'game' && (target as Element).closest('a'))
           left.current = { game: play.game, place: scrollY };
       }}

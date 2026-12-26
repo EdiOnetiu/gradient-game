@@ -103,7 +103,8 @@ export default function Calendar({ play, full }: { play: Play; full: boolean }) 
                       href={
                         puzzle
                           ? `#me/${full ? 'calendar' : 'days'}/${puzzle.id}`
-                          : one === today
+                          : // Another game may be on screen.
+                            one === today && play.dailyDay === today
                             ? '#'
                             : '?daily=' + one
                       }

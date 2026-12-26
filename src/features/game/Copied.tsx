@@ -8,13 +8,13 @@ import { useSending } from './useSending';
 
 // iPhone and iPad open every link in the browser, which has a storage of its own. A copied link
 // takes the way into the game on the Home Screen.
-function Paste() {
+function Paste({ follow }: { follow: (link: string) => void }) {
   const [failed, setFailed] = useState(false);
   function open(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const link = linkIn(String(new FormData(event.currentTarget).get('link')));
     setFailed(!link);
-    if (link) location.assign(link);
+    if (link) follow(link);
   }
   return (
     <form onSubmit={open}>
@@ -46,7 +46,7 @@ function Paste() {
 }
 
 // Only in the game on the Home Screen of an iPhone or iPad.
-export function OpenCopied() {
+export function OpenCopied({ follow }: { follow: (link: string) => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [open, setOpen] = useState(false);
   if (!onHomeScreen()) return null;
@@ -62,7 +62,7 @@ export function OpenCopied() {
         Open a copied link
       </button>
       <Sheet title="Open a copied link" dialog={dialog} onClose={() => setOpen(false)}>
-        {open && <Paste />}
+        {open && <Paste follow={follow} />}
       </Sheet>
     </div>
   );

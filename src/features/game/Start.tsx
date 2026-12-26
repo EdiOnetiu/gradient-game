@@ -71,7 +71,11 @@ export function Challenge({ play }: { play: Play }) {
     <>
       <div inert={pending !== null} className={styles.controls}>
         {friend && <p>Your friend’s fingerprint waits for you at the end.</p>}
-        <button className={styles.start} onClick={(e) => request('challenge', e.currentTarget)}>
+        <button
+          id={cardButton(challenge.mode)}
+          className={styles.start}
+          onClick={(e) => request('challenge', e.currentTarget)}
+        >
           Play shared {daily ? 'Daily' : 'puzzle'} · {label(challenge)}
         </button>
         <Continue play={play} mode={challenge.mode}>
@@ -318,7 +322,7 @@ export default function Start({ play, children }: { play: Play; children: ReactN
       <Row play={play} mode="Zen" />
       {saved.Shared && <Row play={play} mode="Shared" />}
       <Install tip />
-      <OpenCopied />
+      <OpenCopied follow={play.follow} />
     </div>
   );
 }
