@@ -17,7 +17,7 @@ export const badgeColors: Readonly<Record<string, string>> = {
   'quiet-mind': '4c7cbb 8a7ac1 27879c bf90b7',
   'pattern-reader': 'fec2ff 0badeb ee5178 4d3b90',
   'around-the-wheel': 'd02f15 8d28bc d3a410 028a99',
-  'special-day': 'e0b262 ab0225 d64845 8a1040',
+  'special-day': '980740 b04405 6a0a50 ffd640',
   'the-long-way': '238afd 44d8fe 2d986d 8cd955',
   'old-friend': 'b62357 e2647f 822692 f09a72',
   'same-time-next-year': 'e0904a c04f7a 1f8a8a 3a5fb0',
@@ -30,7 +30,7 @@ export const badgeColors: Readonly<Record<string, string>> = {
   'full-palette': '176bca c8378b 02a07a d49517',
   'good-company': 'eb6849 ea9432 b13083 6e41ca',
   'four-seasons': 'd4578d 5cad47 c54d27 3c8cd5',
-  'early-bird': 'bf2659 ce8342 3749a8 cba55e',
+  'early-bird': 'ffd84a a13f36 862060 2d1d66',
   'welcome-back': '0b636e 3a9e8e a1324e e79a5a',
 };
 
