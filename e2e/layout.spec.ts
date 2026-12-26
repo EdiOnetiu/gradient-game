@@ -552,6 +552,41 @@ test('the page behind a sheet stays in place', async ({ page, isMobile }) => {
   await expect(sheet).toBeHidden();
 });
 
+test('keys that scroll move the sheet, never the page behind it', async ({ page, isMobile }) => {
+  test.skip(isMobile);
+  await page.setViewportSize({ width: 700, height: 430 });
+  await page.goto('./');
+  await page.getByRole('button', { name: 'Start Classic' }).click();
+  await page.getByRole('button', { name: 'More', exact: true }).click();
+  const place = await page.evaluate(() => scrollY);
+  for (const key of ['Home', 'End', 'PageUp', 'PageDown']) {
+    await page.keyboard.press(key);
+    await page.waitForTimeout(150);
+    expect(await page.evaluate(() => scrollY), key).toBe(place);
+  }
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Help' }).click();
+  const sheet = page.getByRole('dialog');
+  await page.setViewportSize({ width: 700, height: 300 });
+  // It may still slide in.
+  await expect(async () => {
+    await page.keyboard.press('End');
+    expect(await sheet.evaluate((node) => node.scrollTop)).toBeGreaterThan(20);
+  }).toPass();
+  await page.keyboard.press('Home');
+  await expect.poll(() => sheet.evaluate((node) => node.scrollTop)).toBe(0);
+  await page.keyboard.press('Escape');
+  // Also with the focus on a switch at the end of the sheet.
+  await page.getByRole('button', { name: 'Settings' }).click();
+  const behind = await page.evaluate(() => scrollY);
+  await sheet.getByRole('switch').or(sheet.getByRole('checkbox')).last().focus();
+  for (const key of ['End', 'PageDown', 'PageDown']) {
+    await page.keyboard.press(key);
+    await page.waitForTimeout(150);
+    expect(await page.evaluate(() => scrollY), key).toBe(behind);
+  }
+});
+
 test('a wheel over a text field in a sheet does not move the page', async ({ page, isMobile }) => {
   test.skip(isMobile, 'A phone has no wheel');
   await page.setViewportSize({ width: 1280, height: 720 });

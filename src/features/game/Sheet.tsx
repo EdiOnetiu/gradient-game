@@ -45,10 +45,25 @@ export function useHold(dialog: RefObject<HTMLDialogElement | null>, shown = tru
       if (field && (touch || (field.matches('textarea') && scrolls(field)))) return;
       if (!scrolls(node) || isOutside(node, point)) event.preventDefault();
     };
+    // Safari turns these keys to the page behind.
+    const press = (event: KeyboardEvent) => {
+      const { scrollTop: top, scrollHeight: end, clientHeight } = node;
+      const page = clientHeight * 0.9;
+      const to = { Home: 0, End: end, PageUp: top - page, PageDown: top + page }[event.key];
+      if (to === undefined || !node.open || event.defaultPrevented) return;
+      const target = event.target as Element;
+      if (target.closest('input:not([type=checkbox]), textarea, select')) return;
+      const upper = [...document.querySelectorAll('dialog[open]')].at(-1);
+      if ((target.closest('dialog') ?? upper) !== node) return;
+      event.preventDefault();
+      node.scrollTop = to;
+    };
+    document.addEventListener('keydown', press);
     node.addEventListener('touchmove', hold, { passive: false });
     // Chromium does not let a dialog itself stop a wheel over the dimmed page.
     document.addEventListener('wheel', hold, { passive: false });
     return () => {
+      document.removeEventListener('keydown', press);
       node.removeEventListener('touchmove', hold);
       document.removeEventListener('wheel', hold);
     };

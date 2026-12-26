@@ -99,13 +99,16 @@
   margin: 0 0 8px;
 }
 .part a {
-  padding-block: 12px;
   color: inherit;
   font-weight: 600;
 }
-/* Their targets add no height to the row. */
-.part > :is(a, button, div) {
+/* Their targets add no height to the row and end above what follows. */
+.part > div {
   margin-block: -12px;
+}
+.part > :is(a, button) {
+  padding-block: 20px 4px;
+  margin-top: -20px;
 }
 .part > .quiet {
   padding-inline: 0;

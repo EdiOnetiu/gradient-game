@@ -694,6 +694,92 @@ test('two players compare through a link, and one who has not played gets an inv
   await context.close();
 });
 
+test('a removed nickname leaves no link behind to copy', async ({ page }) => {
+  // The first link waits for its answer, which comes only after the name is gone.
+  await page.addInitScript(() => {
+    const share = () => new Promise((_, fail) => Object.assign(window, { fail }));
+    Object.defineProperty(navigator, 'share', { value: share });
+    Object.defineProperty(navigator, 'clipboard', { value: undefined });
+    localStorage.setItem('gradient-game.profile.v1', '{"name":"Mia"}');
+  });
+  await page.goto('./');
+  await store(page, [perfectSolve(chapters[0]!.levels[0]!.id, 0)]);
+  await page.goto('./#me/finds');
+  await page.reload();
+  const send = async () => {
+    await page.getByRole('button', { name: 'Compare with a friend' }).click();
+    await page.getByRole('button', { name: 'Share link' }).click();
+  };
+  const refuse = () => page.evaluate(() => (window as unknown as { fail(): void }).fail());
+  const field = page.getByLabel('Share text');
+  const rename = async (name: string) => {
+    await page.keyboard.press('Escape');
+    await page.getByRole('button', { name: 'Edit profile' }).click();
+    await page.getByLabel('Nickname').fill(name);
+    await page.keyboard.press('Escape');
+  };
+  await send();
+  await refuse();
+  await expect(field).toHaveValue(/name=Mia/);
+  await rename('');
+  await page.getByRole('button', { name: 'Compare with a friend' }).click();
+  await expect(field).toHaveCount(0);
+  await rename('Mia');
+  await send();
+  await rename('');
+  await refuse();
+  await page.getByRole('button', { name: 'Compare with a friend' }).click();
+  await expect(page.getByRole('button', { name: 'Share link' })).toBeVisible();
+  await expect(field).toHaveCount(0);
+});
+
+test('the link above a list never lies on the list', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto('./');
+  const levels = chapters.flatMap(({ levels }) => levels).slice(0, 30);
+  await store(
+    page,
+    levels.map(({ id }, i) => perfectSolve(id, i)),
+  );
+  for (const size of ['100%', '200%'])
+    for (const address of ['./#me', './#me/finds', './#me/days']) {
+      await page.goto(address);
+      await page.reload();
+      await page.evaluate((size) => (document.documentElement.style.fontSize = size), size);
+      // Every link or button in a heading row against all others on the page.
+      const overlaps = await page.evaluate(() => {
+        const boxes = [...document.querySelectorAll('main :is(a, button)')].map((node) => ({
+          text: node.textContent,
+          row: !!node.closest('[class*="part"]') && !!node.parentElement?.querySelector('h3'),
+          box: node.getBoundingClientRect(),
+        }));
+        return boxes
+          .filter(({ row }) => row)
+          .flatMap((one) =>
+            boxes
+              .filter(
+                ({ box }) =>
+                  box !== one.box &&
+                  box.width > 0 &&
+                  box.top < one.box.bottom - 0.5 &&
+                  box.bottom > one.box.top + 0.5 &&
+                  box.left < one.box.right - 0.5 &&
+                  box.right > one.box.left + 0.5,
+              )
+              .map(({ text }) => one.text + ' | ' + text),
+          );
+      });
+      expect(overlaps, address + ' ' + size).toEqual([]);
+    }
+  await page.goto('./#me');
+  await page.reload();
+  const link = page.getByRole('link', { name: /^See all 30/ }).first();
+  const box = (await link.boundingBox())!;
+  expect(box.height).toBeGreaterThanOrEqual(44);
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height - 2);
+  await expect(page).toHaveURL(/#me\/gallery$/);
+});
+
 test('badges that older solves have earned come without a note', async ({ page }) => {
   await page.goto('./');
   await store(page, [perfectSolve(chapters[0]!.levels[0]!.id, 0)]);

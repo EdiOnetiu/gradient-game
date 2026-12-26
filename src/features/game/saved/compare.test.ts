@@ -2,6 +2,9 @@ import { expect, test } from 'vitest';
 import { badgeIds } from './badgeRules';
 import { compareLink, comparePrefix, knows, readSide, type Side } from './compare';
 import { linkIn } from './copied';
+import { cornersOf } from './storage';
+import { birthdayPuzzle } from '../birthdays';
+import { chapters } from '../levels/levels';
 
 const side: Side = {
   name: 'Zoë & <b>Mia</b> 👩‍🎨',
@@ -20,6 +23,17 @@ test('a link brings the same side back and nothing goes to the server', () => {
   expect(linkIn('Compare with me ' + url.href)).toBe(url.pathname + url.hash);
   const bare = { ...side, name: undefined, corners: undefined, title: undefined };
   expect(readSide(hashOf(bare))).toEqual(bare);
+});
+
+test('a link tells no secret badge and no date', () => {
+  expect(compareLink(side)).not.toContain('night');
+  // Links from before had the name of the badge.
+  expect(readSide(hashOf(side).replace(/title=\d+/, 'title=night-owl'))).toEqual(side);
+  for (const title of ['masterpiece', chapters[0]!.id, undefined])
+    expect(readSide(hashOf({ ...side, title }))?.title).toBe(title);
+  const corners = cornersOf(birthdayPuzzle(1, 29).id);
+  expect(compareLink({ ...side, corners })).not.toContain(corners);
+  expect(readSide(hashOf({ ...side, corners }))).toEqual({ ...side, corners: undefined });
 });
 
 // Released links count on the places in this list. New badges go to its end.

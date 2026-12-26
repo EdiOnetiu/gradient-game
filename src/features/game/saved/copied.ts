@@ -5,7 +5,8 @@ import { readSide } from './compare';
 // The place in this game that a copied text leads to, or null. The text may hold more than the
 // link. Links to other sites, and those that would open nothing, do not count.
 export function linkIn(text: string) {
-  for (const [found] of text.matchAll(/https?:\/\/\S+/g)) {
+  // Punctuation of the sentence around it is no part of a link.
+  for (const [found] of text.matchAll(/https?:\/\/\S*[\w-]/g)) {
     let url;
     try {
       url = new URL(found);
