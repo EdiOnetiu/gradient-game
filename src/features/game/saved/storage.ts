@@ -90,7 +90,8 @@ export function preferences() {
   const saved = read(settingsKey);
   const theme: 'light' | 'dark' | 'system' =
     saved?.theme === 'light' || saved?.theme === 'dark' ? saved.theme : 'system';
-  return { theme, patterns: saved?.patterns === true, reduced: saved?.reduced === true };
+  const isOn = (name: string) => saved?.[name] === true;
+  return { theme, patterns: isOn('patterns'), gapless: isOn('gapless'), reduced: isOn('reduced') };
 }
 
 export function savePreferences(options: ReturnType<typeof preferences>) {

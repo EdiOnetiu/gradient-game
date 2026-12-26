@@ -490,3 +490,63 @@ test('after the last swap a wave closes the lines from the tile where it ended',
     await page.goto('./');
   }
 });
+
+test('tiles without gaps touch on every board, and what is marked stays easy to see', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 680 });
+  await page.goto('./?puzzle=v3-7x7-482196d52701c46ffeffc675-c-112');
+  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  const toggle = page.getByRole('switch', { name: 'Tiles without gaps' });
+  await expect(toggle).not.toBeChecked();
+  await toggle.check();
+  await page.reload();
+  await page.getByRole('button', { name: /^Play shared puzzle/ }).click();
+  const grid = page.getByRole('grid');
+  const tiles = grid.getByRole('button');
+  const box = async (i: number) => (await tiles.nth(i).boundingBox())!;
+  const [first, second, below] = [await box(0), await box(1), await box(7)];
+  expect(second.x - first.x - first.width).toBeCloseTo(0, 0);
+  expect(below.y - first.y - first.height).toBeCloseTo(0, 0);
+  // The picked tile stands out over its neighbors.
+  await tiles.nth(9).click();
+  await expect(tiles.nth(9)).toHaveAttribute('aria-pressed', 'true');
+  expect(await tiles.nth(9).evaluate((node) => getComputedStyle(node).outlineWidth)).not.toBe(
+    '0px',
+  );
+  await tiles.nth(10).click();
+  // Without lines there is nothing to close: one small bounce, no wave.
+  for (let i = 0; i < 60 && (await page.getByText('Hint', { exact: true }).isVisible()); i++) {
+    await page.getByText('Hint', { exact: true }).click();
+    const hinted = page.getByRole('button', { name: /hinted/ });
+    await hinted.first().click();
+    await hinted.last().click();
+  }
+  const motion = (node: Element) => getComputedStyle(node).animationName;
+  expect(await grid.evaluate(motion)).toContain('settle');
+  expect(await tiles.first().evaluate(motion)).toBe('none');
+});
+
+test('a solved board of every width closes its gaps', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  for (const id of [
+    'v3-4x4-35236fda346627c1c9ffd572-c-7',
+    'v3-7x7-482196d52701c46ffeffc675-c-112',
+  ]) {
+    await page.goto('./?puzzle=' + id);
+    await page.getByRole('button', { name: /^Play shared puzzle/ }).click();
+    const grid = page.getByRole('grid');
+    const gap = () => grid.evaluate((node) => getComputedStyle(node).getPropertyValue('--gap'));
+    expect(parseFloat(await gap())).toBeGreaterThan(0);
+    for (let i = 0; i < 60 && (await page.getByText('Hint', { exact: true }).isVisible()); i++) {
+      await page.getByText('Hint', { exact: true }).click();
+      const hinted = page.getByRole('button', { name: /hinted/ });
+      await hinted.first().click();
+      await hinted.last().click();
+    }
+    const [first, second] = await grid
+      .getByRole('button')
+      .evaluateAll((all) => all.slice(0, 2).map((one) => one.getBoundingClientRect().toJSON()));
+    expect(second.left - first.right).toBeCloseTo(0, 0);
+  }
+});

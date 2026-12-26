@@ -44,7 +44,7 @@ export default function Tools({
   const help = useRef<HTMLDialogElement>(null);
   const [helped, setHelped] = useState(false);
   const place = useRef(0);
-  const { theme, patterns, reduced } = options;
+  const { theme, patterns, gapless, reduced } = options;
   return (
     <>
       <header className={styles.bar}>
@@ -149,6 +149,16 @@ export default function Tools({
               role="switch"
               checked={patterns}
               onChange={(e) => change({ patterns: e.target.checked })}
+            />
+          </label>
+          <label>
+            <Icon name="gapless" />
+            Tiles without gaps
+            <input
+              type="checkbox"
+              role="switch"
+              checked={gapless}
+              onChange={(e) => change({ gapless: e.target.checked })}
             />
           </label>
           <Fold icon="help" title="How to read a tile">
