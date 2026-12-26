@@ -42,6 +42,18 @@ function shake(tile: HTMLElement) {
   tile.dataset.shake = '';
 }
 
+// After the last swap the lines close from this tile outwards. Only a win on screen gets here, so
+// a solved board that opens again shows its picture at once.
+function wave(grid: HTMLElement, from: number, width: number) {
+  const tiles = [...grid.querySelectorAll('button')];
+  const away = tiles.map((_, i) =>
+    Math.hypot((i % width) - (from % width), Math.floor(i / width) - Math.floor(from / width)),
+  );
+  const furthest = Math.max(...away);
+  tiles.forEach((tile, i) => tile.style.setProperty('--away', String(away[i]! / furthest)));
+  grid.dataset.wave = '';
+}
+
 // Rows of four, so that up to eight can be counted on a small tile.
 export function Marks({ dots, bars }: { dots: number; bars: number }) {
   const x = (i: number) => 3 + (i % 4) * 6;
@@ -93,14 +105,18 @@ export default function Board({
   const grid = useRef<HTMLDivElement>(null);
   const previous = useRef(board);
   const dropped = useRef<number | null>(null);
+  // Where the last swap ended: the tile dropped on, or the second one tapped.
+  const last = useRef(0);
   useLayoutEffect(() => {
     const old = previous.current;
     previous.current = board;
+    if (phase !== 'won') delete grid.current!.dataset.wave;
     const skip = dropped.current;
     dropped.current = null;
     if (old === board || phase === 'preview') return;
     const changed = board.flatMap((id, i) => (old[i] === id ? [] : [i]));
     if (changed.length !== 2) return;
+    if (phase === 'won') wave(grid.current!, last.current, width);
 
     // Keep focus and hit testing on the stationary buttons.
     const buttons = grid.current!.querySelectorAll('button');
@@ -168,6 +184,7 @@ export default function Board({
       if (drag?.to !== to) setDrag({ from, to });
     } else if (to !== null) {
       dropped.current = to;
+      last.current = to;
       onSelect(to, from);
     }
   }
@@ -309,8 +326,10 @@ export default function Board({
                     }}
                     onClick={(event) => {
                       if (event.detail && skipClick.current) return;
-                      if (!disabled) onSelect(position);
-                      else if (locked && phase === 'playing') shake(event.currentTarget);
+                      if (!disabled) {
+                        last.current = position;
+                        onSelect(position);
+                      } else if (locked && phase === 'playing') shake(event.currentTarget);
                     }}
                   >
                     {drag?.from === position ? (

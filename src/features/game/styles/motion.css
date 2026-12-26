@@ -138,8 +138,16 @@
     scale: 0.97;
   }
 
-  .grid[data-solved='true'] {
-    animation: settle 420ms ease-out;
+  /* The gaps are gone at once, and each tile draws its half of the lines until the wave comes. */
+  [data-reduced='false'] .grid[data-solved='true'][data-wave] button,
+  [data-reduced='false'] .grid[data-solved='true'][data-wave] [data-glide]::after {
+    animation: close 300ms ease-out calc(200ms + 400ms * var(--away)) backwards;
+  }
+  .grid[data-wave] [data-glide]::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
   }
 
   .turn {
@@ -197,12 +205,10 @@
   }
 }
 
-@keyframes settle {
+@keyframes close {
   from {
-    transform: scale(0.975);
-  }
-  55% {
-    transform: scale(1.008);
+    border-radius: calc(5px + var(--line));
+    box-shadow: inset 0 0 0 var(--line) var(--paper);
   }
 }
 
@@ -213,7 +219,7 @@
   }
 }
 
-[data-reduced='true'] :is(.grid, .grid button, .turn, .victory, .sheet[open]) {
+[data-reduced='true'] :is(.grid button, .turn, .victory, .sheet[open]) {
   animation: none;
 }
 [data-reduced='true'] .grid button {

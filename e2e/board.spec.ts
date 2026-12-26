@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { pastIntro } from './helpers';
+import { pastIntro, perfectSolve } from './helpers';
 
 test.beforeEach(pastIntro);
 
@@ -272,7 +272,7 @@ test('solve with patterns alone and respect the motion preference', async ({ pag
     await match[press]();
   }
   await expect(page.getByRole('status')).toContainText('Score: 1000 of 1000');
-  for (const element of [grid, page.getByRole('status')]) {
+  for (const element of [tiles.first(), page.getByRole('status')]) {
     const animation = await element.evaluate((node) => getComputedStyle(node).animationName);
     expect(animation === 'none').toBe(hasTouch);
   }
@@ -445,4 +445,48 @@ test('a fingerprint draws itself again, but not with Reduce motion', async ({ pa
   expect(Math.abs((await picture()) - finished)).toBeLessThan(missing / 10);
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await expect(watch).toHaveCount(0);
+});
+
+test('after the last swap a wave closes the lines from the tile where it ended', async ({
+  page,
+}) => {
+  const id = 'v3-4x4-35236fda346627c1c9ffd572-c-7';
+  const { swaps } = perfectSolve(id, 0);
+  const alphabet = '0123456789abcdef';
+  const pairs = swaps.match(/../g)!.map((pair) => [...pair].map((one) => alphabet.indexOf(one)));
+  const tiles = page.getByRole('gridcell').getByRole('button');
+  // How long each tile waits, or null without a wave.
+  const waits = () =>
+    tiles.evaluateAll((all) =>
+      all.map((one) => {
+        const { animationName, animationDelay } = getComputedStyle(one);
+        return animationName.includes('close') ? parseFloat(animationDelay) : null;
+      }),
+    );
+  for (const [reduced, drag] of [
+    [false, false],
+    [false, true],
+    [true, false],
+  ] as const) {
+    await page.emulateMedia({ reducedMotion: reduced ? 'reduce' : 'no-preference' });
+    await page.goto('./?puzzle=' + id);
+    await page.getByRole('button', { name: /^Play shared puzzle/ }).click();
+    for (const [i, [from, to]] of pairs.entries()) {
+      if (drag && i === pairs.length - 1) await tiles.nth(from!).dragTo(tiles.nth(to!));
+      else {
+        await tiles.nth(from!).click();
+        await tiles.nth(to!).click();
+      }
+    }
+    await expect(page.getByRole('status')).toContainText('Perfect');
+    const [, end] = pairs.at(-1)!;
+    const found = await waits();
+    if (reduced) expect(found).toEqual(Array(16).fill(null));
+    else {
+      expect(found[end!]).toBe(0.2);
+      expect(found.filter((wait) => wait === 0.2)).toHaveLength(1);
+      expect(Math.max(...found.map(Number))).toBe(0.6);
+    }
+    await page.goto('./');
+  }
 });
