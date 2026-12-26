@@ -70,7 +70,7 @@ const latest = Date.UTC(9999, 11, 31);
 const isCount = (value: unknown) => Number.isSafeInteger(value) && Number(value) >= 0;
 
 export function parseSolve(saved: any) {
-  const { id, mode, day, at, on, late = false, swaps, hints, undos, patterns } = saved ?? {};
+  const { id, mode, day, at, on, hour, late = false, swaps, hints, undos, patterns } = saved ?? {};
   if (
     typeof id !== 'string' ||
     ![...modes, 'Shared'].includes(mode) ||
@@ -97,6 +97,8 @@ export function parseSolve(saved: any) {
     day,
     at,
     on: validDay(on) ? on : undefined,
+    // The hour on the player's clock.
+    hour: isCount(hour) && hour < 24 ? (hour as number) : undefined,
     late,
     score,
     history,
@@ -117,6 +119,7 @@ function recordSolve(game: Game, patterns: boolean) {
     day: puzzle.day,
     at,
     on: today(),
+    hour: new Date(at).getHours(),
     swaps: writeSwaps(history),
     hints,
     undos,
@@ -270,7 +273,7 @@ export function records(today: string) {
   }
   const last = [...solved.keys()].sort().at(-1);
   const { current: streak, best: longest, ...rest } = streakOf(daily, today);
-  const { gradients = [], badges: earned = {} } = savedSeen();
+  const { gradients = [], badges: earned = {}, oops = [] } = savedSeen();
   const reached = rewards.filter(({ days }) => longest >= days || gradients.includes(days));
   const gallery = [...pieces.values()].sort((a, b) => b.at - a.at);
   const favorites = new Set(
@@ -290,6 +293,7 @@ export function records(today: string) {
     gallery,
     favorites,
     names,
+    oops,
     since,
     today,
     south: isSouth(),

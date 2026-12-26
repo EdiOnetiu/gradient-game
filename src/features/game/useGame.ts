@@ -58,7 +58,7 @@ import {
   syncProgress,
   watchProgress,
 } from './saved/progress';
-import { newOops, type Oops } from './saved/oops';
+import { announceOops, type Oops } from './saved/oops';
 
 type Attempt = typeof initialState;
 type Mode = Attempt['mode'];
@@ -115,6 +115,7 @@ export function useGame() {
     // A new version may bring badges that older solves have earned. They wait on the wall, and the
     // next win names only its own.
     announceBadges();
+    announceOops();
     return records(today());
   });
   // Read after every victory, also for the gallery. The summary keeps the best score from before it.
@@ -178,7 +179,7 @@ export function useGame() {
       setAfter(latest);
       setDiscovered(newColors(puzzle, after.solves, latest.solves));
       setEarned(announceBadges());
-      setOops(newOops(after.solves, latest.solves, profile));
+      setOops(announceOops(latest));
     }),
   );
   useEffect(() => sync(), [game]);

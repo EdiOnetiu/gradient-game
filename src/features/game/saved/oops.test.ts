@@ -3,7 +3,10 @@ import { hintFor, minimumMoves } from '../engine/classic';
 import { swap } from '../engine/puzzle';
 import { openingOf, parsePuzzle } from '../engine/puzzleId';
 import { chapters } from '../levels/levels';
-import { newOops, oopsOf } from './oops';
+import { announceOops, oopsOf } from './oops';
+import { addProgress, exportProgress, readProgress } from './saveFile';
+import { records, syncProgress } from './progress';
+import { beginAttempt, gameReducer } from '../engine/game';
 import { birthdayDate, birthdayPuzzle } from '../birthdays';
 import { oopsOn } from './oopsSwitch';
 import type { Piece } from './progress';
@@ -161,20 +164,53 @@ test('scores, in the order of the games', () => {
   expect(ids(other(1000), other(700), other(599))).toEqual([]);
 });
 
-test('the score never counts in Zen or on the own birthday', () => {
+test('the score never counts in Zen, and nothing on the own birthday', () => {
   const zen = { mode: 'Zen' } as const;
   expect(ids(scored(1000), scored(100, { ...monday, ...zen }))).toEqual([]);
   // A game in Zen does not come between two others.
   expect(ids(other(1000), other(100, zen), other(599))).toEqual(['hero-of-yesterday']);
   const own = { mode: 'Shared', puzzle: birthdayPuzzle(3, 14) } as const;
-  const games = [scored(1000, own), scored(100, { ...own, ...monday })];
+  const games = [scored(1000, own), scored(100, { ...own, ...monday, hints: 6, undos: 10 })];
   const names = (birthday?: string) => oopsOf(games, { birthday }).map(({ id }) => id);
-  expect(names()).toHaveLength(4);
+  expect(names()).toHaveLength(6);
   expect(names(birthdayDate(3, 14))).toEqual([]);
+  // In Zen it is a gradient like any other.
+  const calm = [scored(0, { ...own, ...zen, hints: 6 })];
+  expect(oopsOf(calm, { birthday: birthdayDate(3, 14) })).toHaveLength(1);
 });
 
-test('a win names only what it brought', () => {
-  const old = other(900, { undos: 20 });
-  const next = other(900, { undos: 25, hints: 10 });
-  expect(newOops([old], [old, next], {}).map(({ id }) => id)).toEqual(['phone-a-friend']);
+test('a win names only what it brought, and nothing takes it away again', () => {
+  localStorage.clear();
+  const play = (seed: number, undos: number) => {
+    let one = beginAttempt('Classic', board('4x4', seed));
+    for (let i = 0; i < undos; i++) {
+      one = gameReducer(one, { type: 'drag', from: 1, position: 2 });
+      one = gameReducer(one, { type: 'undo' });
+    }
+    for (let next = hintFor(one.board); next; next = hintFor(one.board))
+      one = gameReducer(one, { type: 'drag', from: next[0], position: next[1] });
+    syncProgress(one, false, () => {});
+  };
+  const news = () => announceOops().map(({ id }) => id);
+  const shown = () => {
+    const { solves, oops } = records('2026-12-28');
+    return oopsOf(solves, {}, oops).map(({ id, solve }) => [id, !!solve]);
+  };
+  play(1, 1);
+  expect(news()).toEqual([]);
+  play(2, 10);
+  expect(news()).toEqual(['second-guesser']);
+  play(3, 10);
+  expect(news()).toEqual([]);
+  // A file brings what was earned on another device, here with a solve that is gone.
+  const file = JSON.parse(exportProgress()!);
+  for (const key of Object.keys(file.entries))
+    if (key.startsWith('gradient-game.solve')) delete file.entries[key];
+  localStorage.clear();
+  addProgress(readProgress(JSON.stringify(file)) as Record<string, unknown>, false);
+  expect(shown()).toEqual([['second-guesser', false]]);
+  expect(news()).toEqual([]);
+  play(4, 10);
+  expect(news()).toEqual([]);
+  expect(shown()).toEqual([['second-guesser', true]]);
 });

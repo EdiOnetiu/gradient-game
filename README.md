@@ -145,7 +145,7 @@ toward solved gradients and tiles, never toward scores. **Badges** come with pla
 most of them in three steps, and some stay hidden until you find them. **Masterpiece** fills
 tile by tile and is done when all 32 badges are, the eight secret ones too. A badge added after 1.0 is an extra. The wall shows how far you are with each. Select one to see its rule, your progress, when and with which gradient you reached each step and, for a set such as hues or chapters, what is still missing. You can use it as the title below your
 name or put it on your shelf. At the end, **Birthday gradient** asks once for your
-birthday and keeps its gradient there. Your own birthday always counts as perfect, and only its first solve counts toward badges.
+birthday and keeps its gradient there. Your own birthday always counts as perfect. For badges only its first solve does, and a shuffled birthday is no new gradient.
 The day and month stay on your device and in your progress file. **Edit** changes them.
 
 Select **Start Daily** or **Start Classic**, or choose a size and select **Start Zen**. After solving today’s puzzle, choose

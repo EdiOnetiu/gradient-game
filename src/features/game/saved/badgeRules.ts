@@ -1,4 +1,5 @@
 import { localDay } from './clock';
+import { birthdayOf } from '../birthdays';
 import { firstDay, specialDays } from '../daily';
 import { addDays, isSunday, weekOf, weeksOf } from '../engine/daily';
 import { toOklab } from '../engine/gradient';
@@ -47,12 +48,14 @@ function hues(solves: readonly Solve[]) {
   return found;
 }
 
+const dayOf = ({ on, at }: Solve) => on ?? localDay(at);
+
 // The most board sizes solved on one local day.
 function sizesInADay(solves: readonly Solve[]) {
   const days = new Map<string, Set<number>>();
-  for (const { at, puzzle } of solves) {
-    const day = new Date(at).toDateString();
-    days.set(day, (days.get(day) ?? new Set()).add(puzzle.colors.length));
+  for (const solve of solves) {
+    const day = dayOf(solve);
+    days.set(day, (days.get(day) ?? new Set()).add(solve.puzzle.colors.length));
   }
   return Math.max(0, ...[...days.values()].map(({ size }) => size));
 }
@@ -61,10 +64,12 @@ function sizesInADay(solves: readonly Solve[]) {
 const returns = (days: readonly string[]) =>
   [...days].sort().filter((day, i, all) => i && addDays(all[i - 1]!, 30) < day).length;
 
-const dayOf = ({ on, at }: Solve) => on ?? localDay(at);
 // Three months make a season, and winter begins in December. The names depend on the hemisphere.
 const seasonsOf = (solves: readonly Solve[], south = false) =>
   new Set(solves.map((solve) => seasonIn(Number(dayOf(solve).slice(5, 7)) - 1, south)));
+
+// A birthday is one gradient, however often it is shuffled.
+const gradientOf = ({ puzzle }: Solve) => birthdayOf(puzzle.id)?.date ?? puzzle.id;
 
 function mostOften(values: readonly string[]) {
   const counts = new Map<string, number>();
@@ -92,7 +97,7 @@ function countsOf({ solves, best, repaired }: BadgeSummary) {
     cleanRun: cleanRun(scored),
     // Not the streak, because a repair makes it longer than the days played.
     played: distinct(solves.map(dayOf)),
-    different: distinct(solves.map(({ puzzle }) => puzzle.id)),
+    different: distinct(solves.map(gradientOf)),
     weeks: distinct(onTime.map((day) => weekOf(day)[0])),
     months: fullMonths(days),
     repaired,
@@ -111,15 +116,16 @@ function countsOf({ solves, best, repaired }: BadgeSummary) {
       .filter(({ puzzle }) => best[puzzle.id] === 1000).length,
     weekends: onTime.filter((day) => isSunday(day) && onTime.includes(addDays(day, -1))).length,
     home: solves.reduce((sum, { home }) => sum + home, 0),
-    night: solves.filter(({ at }) => new Date(at).getHours() < 4).length,
+    // Older solves did not keep their hour. After a journey the moment alone would tell a wrong one.
+    night: solves.filter(({ hour = 12 }) => hour < 4).length,
     // Extra swaps come in pairs, so two is the closest miss.
     close: scored.filter(
       ({ hints, undos, history, minimum }) => !hints && !undos && history.length === minimum + 2,
     ).length,
     sizesInADay: sizesInADay(solves),
-    links: distinct(solves.filter(({ mode }) => mode === 'Shared').map(({ puzzle }) => puzzle.id)),
+    links: distinct(solves.filter(({ mode }) => mode === 'Shared').map(gradientOf)),
     seasons: seasonsOf(solves).size,
-    early: solves.filter(({ at }) => [5, 6].includes(new Date(at).getHours())).length,
+    early: solves.filter(({ hour }) => hour === 5 || hour === 6).length,
     returns: returns(solves.map(dayOf)),
   };
 }
@@ -434,7 +440,8 @@ export function badgesOf(summary: BadgeSummary) {
     {
       id: masterpiece,
       name: 'Masterpiece',
-      rule: complete
+      // One kept from before it needed all 32 may still miss some.
+      rule: isComplete(parts)
         ? 'You finished every step of all 32 badges, the eight secret ones too.'
         : 'Finish every step of all 32 badges. Eight are secret.',
       unit: 'badge',
@@ -536,7 +543,10 @@ export function reachedBy<T extends Solve>(
   solves: readonly T[],
   today: string,
 ) {
-  const ordered = [...solves].sort((a, b) => a.at - b.at);
+  // Here an older solve may guess its hour, because it only names what earned a step.
+  const ordered = solves
+    .map((solve) => ({ ...solve, hour: solve.hour ?? new Date(solve.at).getHours() }))
+    .sort((a, b) => a.at - b.at);
   const key = rules.find(([known]) => known === id)?.[4];
   const countAfter = (length: number) => {
     const until = ordered.slice(0, length);

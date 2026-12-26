@@ -4,7 +4,8 @@ import { dailyOn, firstDay, specialDays } from '../daily';
 import { hintFor, minimumMoves } from '../engine/classic';
 import { addDays } from '../engine/daily';
 import { beginAttempt, gameReducer } from '../engine/game';
-import { parsePuzzle } from '../engine/puzzleId';
+import { parsePuzzle, reseed } from '../engine/puzzleId';
+import { birthdayPuzzle } from '../birthdays';
 import { chapters, isFinished } from '../levels/levels';
 import { rewards } from './rewards';
 
@@ -20,12 +21,13 @@ type Solve = BadgeSummary['solves'][number];
 let clock = 0;
 // Away from the night, which has its own badge.
 const noon = new Date(2026, 0, 1, 12).getTime();
-const solve = (news: Partial<Solve> = {}): Solve => ({
+const solve = ({ at = noon + ++clock, ...news }: Partial<Solve> = {}): Solve => ({
   mode: 'Classic',
   puzzle: parsePuzzle(`v3-4x4-35236fda346627c1c9ffd572-c-${clock++}`)!,
   day: undefined,
-  at: noon + clock,
+  at,
   on: undefined,
+  hour: new Date(at).getHours(),
   late: false,
   score: 1000,
   history: [[0, 1]],
@@ -298,7 +300,9 @@ test('Masterpiece needs the last step of all 32 badges, and stays', () => {
   expect(isBadge('masterpiece')).toBe(true);
   // What was earned stays, also when the hours are different in another place.
   const [kept] = badgesOf({ ...summary([]), earned: { masterpiece: 1 } });
-  expect(kept).toMatchObject({ step: 1 });
+  // One kept from before it needed all 32 does not say that they are finished.
+  expect(kept).toMatchObject({ step: 1, rule: expect.stringMatching(/^Finish every step/) });
+  expect(done!.rule).toMatch(/^You finished every step/);
   const owl = badge('night-owl', { ...summary([]), earned: { 'night-owl': 1 } });
   expect(owl).toMatchObject({ step: 1, count: 1 });
   expect(reachedBy(owl, [], '2028-12-31')).toEqual([undefined]);
@@ -309,6 +313,30 @@ test('Masterpiece needs the last step of all 32 badges, and stays', () => {
   });
   expect(almost).toMatchObject({ step: 0, parts: { star: false } });
   expect(almost!.parts!.tiles.every(Boolean)).toBe(true);
+});
+
+test('a journey moves no hour and no day of a stored solve', () => {
+  // Without its hour, as older solves are, the moment says nothing.
+  const old = { ...solve({ at: new Date(2027, 2, 5, 5).getTime() }), hour: undefined };
+  expect(stepOf('early-bird', [old])).toBe(0);
+  expect(stepOf('night-owl', [solve({ hour: undefined })])).toBe(0);
+  // It still tells when a step that was kept is from.
+  const kept = badge('early-bird', { ...summary([old]), earned: { 'early-bird': 1 } });
+  expect(reachedBy(kept, [old], '2027-03-05')[0]).toMatchObject({ at: old.at });
+  // Noon somewhere else.
+  expect(stepOf('early-bird', [solve({ hour: 5 })])).toBe(1);
+  expect(stepOf('early-bird', [solve({ at: old.at, hour: 12 })])).toBe(0);
+  const apart = sizes.map((size, i) => solve({ puzzle: shape(size), on: '2027-03-0' + (i + 1) }));
+  expect(stepOf('full-palette', apart)).toBe(0);
+});
+
+test('a birthday counts as one gradient, however often it is shuffled', () => {
+  const { puzzle } = solve({ puzzle: birthdayPuzzle(1, 29) });
+  const shuffled = many(5, (seed) => solve({ mode: 'Shared', puzzle: reseed(puzzle, seed) }));
+  expect(stepOf('good-company', shuffled)).toBe(1);
+  const others = many(4, () => solve({ mode: 'Shared' }));
+  expect(stepOf('good-company', [...shuffled, ...others.slice(1)])).toBe(1);
+  expect(stepOf('good-company', [...shuffled, ...others])).toBe(2);
 });
 
 test('an early solve and a return after 30 days', () => {

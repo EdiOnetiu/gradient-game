@@ -8,7 +8,8 @@ import type { Piece } from './progress';
 export type AboutSolve = Pick<
   Piece,
   'mode' | 'puzzle' | 'history' | 'score' | 'hints' | 'undos' | 'minimum' | 'at'
->;
+> &
+  Partial<Pick<Piece, 'hour'>>;
 type Solves = readonly AboutSolve[];
 
 // Fewer solves say little.
@@ -149,8 +150,7 @@ const partOf = (hour: number) => parts.find(([, end]) => hour < end)![0];
 export function timeOf(solves: Solves) {
   const hours = Array.from({ length: 24 }, () => 0);
   const counts = new Map<string, number>();
-  for (const { at } of solves) {
-    const hour = new Date(at).getHours();
+  for (const { at, hour = new Date(at).getHours() } of solves) {
     hours[hour]!++;
     counts.set(partOf(hour), (counts.get(partOf(hour)) ?? 0) + 1);
   }

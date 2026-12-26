@@ -138,6 +138,8 @@ test('the favorite time joins the hours of the night', () => {
   expect(hours[2]).toBe(0.5);
   expect(hours[12]).toBe(0);
   expect(timeOf([at(12)]).part).toBe('Afternoon');
+  // The hour on the player's clock back then counts, not the one here.
+  expect(timeOf([{ ...at(12), hour: 8 }]).part).toBe('Morning');
 });
 
 test('the lucky day has the best scores and needs two days to compare', () => {

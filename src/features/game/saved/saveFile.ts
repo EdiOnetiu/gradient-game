@@ -31,6 +31,7 @@ import {
   keepGradients,
   rememberDays,
 } from './progress';
+import { announceOops, keepOops } from './oops';
 
 // What a file may hold, by the start of its key, and how each value is checked. Other keys are
 // left out of a file and refused in one.
@@ -119,11 +120,13 @@ export function addProgress(entries: Record<string, unknown>, theirProfile: bool
     added.push(key);
   }
   rememberDays();
-  const { gradients, badges } = parseSeen(entries[seenKey]);
+  const { gradients, badges, oops } = parseSeen(entries[seenKey]);
   keepGradients(gradients);
   keepBadges(badges);
+  keepOops(oops);
   // The solves of a file bring their badges without a note.
   announceBadges();
+  announceOops();
   return added.filter((key) => key.startsWith(solvePrefix)).length;
 }
 

@@ -22,7 +22,7 @@ const Crooked = ({ corners, symbol, tilt }: Oops) => (
 // Stands below all badges, and only once there is one.
 export default function OopsSection({ play }: { play: Play }) {
   const { profile, after } = play;
-  const earned = useMemo(() => oopsOf(after.solves, profile), [after, profile]);
+  const earned = useMemo(() => oopsOf(after.solves, profile, after.oops), [after, profile]);
   const dialog = useRef<HTMLDialogElement>(null);
   const [opened, setOpened] = useState<Oops | null>(null);
   if (!earned.length) return null;
@@ -53,7 +53,7 @@ export default function OopsSection({ play }: { play: Play }) {
               <p>{opened.line}</p>
             </div>
             <p>{opened.rule}</p>
-            <p>{earnedWith(opened.solve, after.names)}</p>
+            {opened.solve && <p>{earnedWith(opened.solve, after.names)}</p>}
           </>
         )}
       </Sheet>

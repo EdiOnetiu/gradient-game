@@ -24,6 +24,7 @@ no solve is ever rewritten.
   "mode": "Classic",
   "at": 1798027200000,
   "on": "2026-12-23",
+  "hour": 14,
   "swaps": "1b2d",
   "hints": 0,
   "undos": 0,
@@ -42,6 +43,9 @@ The swaps above are shortened.
 - **on** is the player's date at that time. The seven days of a repair count to
   it, so a later journey changes no streak. Older solves have none and use the
   UTC date of **at**.
+- **hour** is the hour from 0 to 23 on the player's clock at that time, for the
+  badges of the night and the morning. Older solves have none and bring no such
+  badge, but a step reached before stays.
 - **swaps** holds two characters per swap, one for each position. The alphabet
   is `0-9a-zA-Z-_`, so `a` is 10 and `_` is 63. Undone swaps are left out.
 - **hints** and **undos** are counts.
