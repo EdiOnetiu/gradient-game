@@ -53,8 +53,8 @@
   place-items: center;
   width: 100%;
 }
-/* White on the blend stays clear because the blend gets a little darker. */
-.medal .picture::after {
+/* White on a bright blend stays clear because the blend gets a little darker. */
+.medal[data-bright='true'] .picture::after {
   content: '';
   position: absolute;
   inset: 0;

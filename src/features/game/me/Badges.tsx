@@ -6,6 +6,7 @@ import { Group } from '../Group';
 import Icon from '../Icon';
 import { Picture } from './Profile';
 import { symbols } from './badgeSymbols';
+import { bright } from '../saved/badgeColors';
 import { savedSeen } from '../saved/storage';
 import { Sheet } from '../Sheet';
 import type { Play } from '../useGame';
@@ -44,7 +45,7 @@ export const Medal = ({ badge }: { badge: Badge }) =>
   badge.parts ? <Masterpiece {...badge} parts={badge.parts} /> : <Blend {...badge} />;
 
 const Blend = ({ id, corners }: Badge) => (
-  <span className={styles.medal}>
+  <span className={styles.medal} data-bright={bright.has(id)}>
     <Picture corners={corners} />
     <svg viewBox="0 0 24 24" aria-hidden="true">
       <path d={symbols[id]} />

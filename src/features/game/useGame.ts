@@ -106,7 +106,12 @@ export function useGame() {
   const { phase } = game;
   const setup = phase === 'preview' && !challenge;
   useWakeLock(phase === 'playing', game);
-  const [summary, setSummary] = useState(() => records(today()));
+  const [summary, setSummary] = useState(() => {
+    // A new version may bring badges that older solves have earned. They wait on the wall, and the
+    // next win names only its own.
+    announceBadges();
+    return records(today());
+  });
   // Read after every victory, also for the gallery. The summary keeps the best score from before it.
   const [after, setAfter] = useState(summary);
   const [earned, setEarned] = useState<readonly Badge[]>([]);

@@ -18,7 +18,11 @@ export type Side = Pick<Profile, 'name' | 'corners' | 'title'> & {
   // In the order of the names above.
   numbers: readonly number[];
   badges: ReadonlySet<string>;
+  // How many badges there were in the version of the game that made the link.
+  known: number;
 };
+// Whether a side can tell if it has a badge. A link from before cannot tell for a newer one.
+export const knows = ({ known }: Side, id: string) => badgeIds.indexOf(id) < known;
 
 export function sideOf(summary: ReturnType<typeof records>, profile: Profile): Side {
   const { played, longest, solves, best } = summary;
@@ -40,6 +44,7 @@ export function sideOf(summary: ReturnType<typeof records>, profile: Profile): S
       Math.max(0, ...solves.filter(({ mode }) => mode === 'Daily').map(({ score }) => score)),
     ],
     badges,
+    known: badgeIds.length,
   };
 }
 
@@ -72,5 +77,12 @@ export function readSide(hash: string): Side | null {
   const badges = new Set(badgeIds.filter((_, i) => get('badges')[i] === '1'));
   // A name needs something to see.
   const seen = /[\p{L}\p{N}\p{P}\p{S}]/u.test(name);
-  return { name: seen ? name.trim() : undefined, corners, title, numbers, badges };
+  return {
+    name: seen ? name.trim() : undefined,
+    corners,
+    title,
+    numbers,
+    badges,
+    known: get('badges').length,
+  };
 }

@@ -5,7 +5,7 @@ import { Group } from '../Group';
 import Icon from '../Icon';
 import { chapters } from '../levels/levels';
 import { badgesOf, type Badge } from '../saved/badgeRules';
-import { compareLink, numberNames, readSide, sideOf, type Side } from '../saved/compare';
+import { compareLink, knows, numberNames, readSide, sideOf, type Side } from '../saved/compare';
 import { Sheet } from '../Sheet';
 import { useSending } from '../useSending';
 import type { Play } from '../useGame';
@@ -178,7 +178,7 @@ export default function Compare({
     ({ badges }: Side) =>
     (badge: Badge) =>
       badges.has(badge.id);
-  const own = badges.filter(has(mine));
+  const own = badges.filter((badge) => has(mine)(badge) && knows(theirs, badge.id));
   const both = own.filter(has(theirs));
   const only = own.filter((badge) => !both.includes(badge));
   // A Masterpiece of the friend is shown complete.

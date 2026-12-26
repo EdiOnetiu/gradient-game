@@ -4,14 +4,15 @@ import { addDays, isSunday, weekOf, weeksOf } from '../engine/daily';
 import { toOklab } from '../engine/gradient';
 import { streakOf } from '../engine/streak';
 import { sizes } from '../engine/generate';
-import prepared from '../engine/zen-6x6.json';
+import { seasonIn, seasonNames } from '../engine/season';
+import { badgeColors } from './badgeColors';
 import { chapters, isDone } from '../levels/levels';
 import type { records } from './progress';
 
 type Summary = ReturnType<typeof records>;
 export type BadgeSummary = Pick<Summary, 'solves' | 'best' | 'repaired'> &
   // Steps reached before stay, also in another time zone, where the hours are different.
-  Partial<Pick<Summary, 'earned'>>;
+  Partial<Pick<Summary, 'earned' | 'south'>>;
 type Solve = Summary['solves'][number];
 
 const distinct = <T>(values: readonly T[]) => new Set(values).size;
@@ -56,6 +57,15 @@ function sizesInADay(solves: readonly Solve[]) {
   return Math.max(0, ...[...days.values()].map(({ size }) => size));
 }
 
+// How often a player came back after 30 days or more without a game.
+const returns = (days: readonly string[]) =>
+  [...days].sort().filter((day, i, all) => i && addDays(all[i - 1]!, 30) < day).length;
+
+const dayOf = ({ on, at }: Solve) => on ?? localDay(at);
+// Three months make a season, and winter begins in December. The names depend on the hemisphere.
+const seasonsOf = (solves: readonly Solve[], south = false) =>
+  new Set(solves.map((solve) => seasonIn(Number(dayOf(solve).slice(5, 7)) - 1, south)));
+
 function mostOften(values: readonly string[]) {
   const counts = new Map<string, number>();
   for (const value of values) counts.set(value, (counts.get(value) ?? 0) + 1);
@@ -81,7 +91,7 @@ function countsOf({ solves, best, repaired }: BadgeSummary) {
     sundays: onTime.filter(isSunday).length,
     cleanRun: cleanRun(scored),
     // Not the streak, because a repair makes it longer than the days played.
-    played: distinct(solves.map(({ on, at }) => on ?? localDay(at))),
+    played: distinct(solves.map(dayOf)),
     different: distinct(solves.map(({ puzzle }) => puzzle.id)),
     weeks: distinct(onTime.map((day) => weekOf(day)[0])),
     months: fullMonths(days),
@@ -107,6 +117,10 @@ function countsOf({ solves, best, repaired }: BadgeSummary) {
       ({ hints, undos, history, minimum }) => !hints && !undos && history.length === minimum + 2,
     ).length,
     sizesInADay: sizesInADay(solves),
+    links: distinct(solves.filter(({ mode }) => mode === 'Shared').map(({ puzzle }) => puzzle.id)),
+    seasons: seasonsOf(solves).size,
+    early: solves.filter(({ at }) => [5, 6].includes(new Date(at).getHours())).length,
+    returns: returns(solves.map(dayOf)),
   };
 }
 
@@ -264,7 +278,7 @@ const rules: Rule[] = [
     [2],
     true,
   ],
-  // New ones go last, because the place in this list decides the picture.
+  // New ones go last, because links to compare count on the order.
   [
     'star-collector',
     'Star Collector',
@@ -324,6 +338,40 @@ const rules: Rule[] = [
     [5],
     true,
   ],
+  [
+    'good-company',
+    'Good Company',
+    'Solve gradients that came through a link. The ones you make yourself count too. A Daily does not.',
+    'gradient',
+    'links',
+    [1, 5, 20],
+  ],
+  [
+    'four-seasons',
+    'Four Seasons',
+    'Play in spring, summer, autumn and winter. One gradient in each is enough.',
+    'season',
+    'seasons',
+    [2, 3, 4],
+  ],
+  [
+    'early-bird',
+    'Early Bird',
+    'Solve a gradient between five and seven in the morning.',
+    'gradient',
+    'early',
+    [1],
+    true,
+  ],
+  [
+    'welcome-back',
+    'Welcome Back',
+    'Play again after 30 days without a game.',
+    'return',
+    'returns',
+    [1],
+    true,
+  ],
 ];
 
 // Masterpiece is made of these for good. A badge added later is an extra.
@@ -359,7 +407,7 @@ export const isBadge = (id: unknown): id is string => badgeIds.includes(id as st
 export function badgesOf(summary: BadgeSummary) {
   const counts = countsOf(summary);
   const { earned = {} } = summary;
-  const badges = rules.map((one, i) => {
+  const badges = rules.map((one) => {
     const [id, name, rule, unit, key, steps, secret = false] = one;
     const step = stepOf(one, counts, earned);
     return {
@@ -371,8 +419,7 @@ export function badgesOf(summary: BadgeSummary) {
       secret,
       count: Math.max(counts[key], steps[step - 1] ?? 0),
       step,
-      // Any prepared gradient does, as long as it stays the same.
-      corners: prepared[(i * 5 + Math.floor((i * 5) / prepared.length)) % prepared.length]!,
+      corners: badgeColors[id]!.replaceAll(' ', ''),
       parts: undefined,
     };
   });
@@ -384,8 +431,8 @@ export function badgesOf(summary: BadgeSummary) {
       id: masterpiece,
       name: 'Masterpiece',
       rule: complete
-        ? 'You finished every step of every badge.'
-        : 'Finish every step of every badge. Some are still hidden.',
+        ? 'You finished every step of the badges in this picture.'
+        : 'Finish every step of the badges in this picture. Some are still hidden.',
       unit: 'badge',
       steps: [1],
       secret: false,
@@ -430,7 +477,7 @@ export function wheelOf(solves: readonly Solve[]) {
 }
 
 // What a badge that collects a set is made of. The others only count.
-export function partsOf({ id }: Badge, { solves, best }: BadgeSummary): Part[] {
+export function partsOf({ id }: Badge, { solves, best, south }: BadgeSummary): Part[] {
   const perChapter = (reached: (score: number | undefined) => boolean) =>
     chapters.map(({ name, levels }) => {
       const count = levels.filter(({ puzzle }) => reached(best[puzzle.id])).length;
@@ -439,6 +486,13 @@ export function partsOf({ id }: Badge, { solves, best }: BadgeSummary): Part[] {
   switch (id) {
     case 'around-the-wheel':
       return wheelOf(solves);
+    case 'four-seasons': {
+      const played = seasonsOf(solves, south);
+      return seasonNames.map((name) => ({
+        name: name[0]!.toUpperCase() + name.slice(1),
+        done: played.has(name),
+      }));
+    }
     case 'every-shape': {
       const solved = new Set(solves.map(({ puzzle }) => puzzle.width + 'x' + puzzle.height));
       // An old link can bring a size that is not made any more.
