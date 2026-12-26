@@ -3,9 +3,8 @@ import styles from '../Game.module.css';
 import { oopsOf, type Oops } from '../saved/oops';
 import { Sheet } from '../Sheet';
 import type { Play } from '../useGame';
+import { earnedWith } from './Gallery';
 import { Picture } from './Profile';
-
-const date = new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium' });
 
 // The small tile fell out of the lower left corner and sits in the wrong place.
 const Crooked = ({ corners, symbol, tilt }: Oops) => (
@@ -30,6 +29,7 @@ export default function OopsSection({ play }: { play: Play }) {
   return (
     <section aria-label="Oops" className={styles.oops}>
       <h3>Oops</h3>
+      <p>Just for fun. These don’t count for Masterpiece.</p>
       <ul className={styles.badges}>
         {earned.map((badge) => (
           <li key={badge.id}>
@@ -53,7 +53,7 @@ export default function OopsSection({ play }: { play: Play }) {
               <p>{opened.line}</p>
             </div>
             <p>{opened.rule}</p>
-            <p>Earned {date.format(opened.at)}</p>
+            <p>{earnedWith(opened.solve, after.names)}</p>
           </>
         )}
       </Sheet>

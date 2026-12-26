@@ -1,9 +1,10 @@
 import { useMemo, useRef, useState, type CSSProperties } from 'react';
 import { parsePuzzle } from '../engine/puzzleId';
-import { badgesOf, datesOf, partsOf, type Badge, type Part } from '../saved/badgeRules';
+import { badgesOf, partsOf, reachedBy, type Badge, type Part } from '../saved/badgeRules';
 import styles from '../Game.module.css';
 import { Group } from '../Group';
 import Icon from '../Icon';
+import { earnedWith } from './Gallery';
 import { Picture } from './Profile';
 import { symbols } from './badgeSymbols';
 import { bright } from '../saved/badgeColors';
@@ -12,7 +13,6 @@ import { Sheet } from '../Sheet';
 import type { Play } from '../useGame';
 
 const number = new Intl.NumberFormat('en-GB');
-const date = new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium' });
 type Parts = NonNullable<Badge['parts']>;
 const plural = (count: number, unit: string) => (count === 1 ? unit : unit + 's');
 const amount = (count: number, unit: string) => number.format(count) + ' ' + plural(count, unit);
@@ -28,13 +28,9 @@ const blend = parsePuzzle('v3-5x5-35236fda346627c1c9ffd572-c-0')!.colors.map(
 const Masterpiece = ({ parts: { tiles, star }, step }: Pick<Badge, 'step'> & { parts: Parts }) => (
   <span className={styles.masterpiece} data-earned={step > 0} aria-hidden="true">
     {tiles.map((done, i) => (
-      <span key={i} style={done ? { background: blend[i < 11 ? i : i + 3] } : undefined} />
+      <span key={i} style={done ? { background: blend[i < 12 ? i : i + 1] } : undefined} />
     ))}
-    <span
-      style={
-        star ? { background: `linear-gradient(to right, ${blend[11]}, ${blend[13]})` } : undefined
-      }
-    >
+    <span style={star ? { background: blend[12] } : undefined}>
       <Icon name="star" filled={star} />
     </span>
   </span>
@@ -112,8 +108,8 @@ function Missing({ title, parts }: { title: string; parts: readonly Part[] }) {
 function Details({ badge, play }: { badge: Badge; play: Play }) {
   const { profile, changeProfile } = play;
   const { id, step, steps, rule, unit, count } = badge;
-  const { solves, today } = play.after;
-  const dates = useMemo(() => datesOf(badge, solves, today), [badge, solves, today]);
+  const { solves, today, names } = play.after;
+  const reached = useMemo(() => reachedBy(badge, solves, today), [badge, solves, today]);
   const parts = partsOf(badge, play.after);
   const [notice, setNotice] = useState('');
   const shelf = profile.shelf ?? [];
@@ -129,7 +125,7 @@ function Details({ badge, play }: { badge: Badge; play: Play }) {
           <p>
             {finishedIn(badge.parts) < badge.parts.tiles.length
               ? `${finishedIn(badge.parts)} of ${badge.parts.tiles.length} finished`
-              : 'Something is still hidden.'}
+              : 'Some of the secret ones are still missing.'}
           </p>
         )
       ) : (
@@ -159,25 +155,23 @@ function Details({ badge, play }: { badge: Badge; play: Play }) {
         <Group title="Steps">
           <ol className={styles.ladder}>
             {steps.map((needed, i) => {
-              const at = dates[i];
+              const solve = reached[i];
               return (
                 <li key={needed} data-reached={i < step}>
                   <Icon name={i < step ? 'star' : 'lock'} filled={i < step} />
                   {amount(needed, unit)}
-                  <span>
-                    {i >= step
-                      ? number.format(needed - count) + ' more'
-                      : at === undefined
-                        ? 'Earned'
-                        : date.format(at)}
-                  </span>
+                  {i >= step ? (
+                    <span>{number.format(needed - count)} more</span>
+                  ) : (
+                    <small>{solve ? earnedWith(solve, names) : 'Earned'}</small>
+                  )}
                 </li>
               );
             })}
           </ol>
         </Group>
       ) : (
-        dates[0] !== undefined && <p>Earned {date.format(dates[0])}</p>
+        reached[0] && <p>{earnedWith(reached[0], names)}</p>
       )}
       {step > 0 && (
         <Group>
@@ -224,7 +218,7 @@ export default function Badges({ play, full }: { play: Play; full: boolean }) {
     ids.flatMap((id) => earned.find((badge) => badge.id === id) ?? []);
   const chosen = pick(profile.shelf ?? []);
   const shelf = chosen.length ? chosen : [...new Set([...pick(newest), ...earned])].slice(0, 3);
-  // Says that there is more, never how much.
+  // Says that there is more, never what.
   const wall = badges.filter(({ secret, step }) => !secret || step);
   const open = (badge: Badge) => {
     setOpened(badge);

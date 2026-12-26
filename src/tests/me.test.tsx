@@ -110,7 +110,7 @@ test('a win names new badges once, and a badge can be title and shelf', () => {
     // One box for all secrets, so their number stays one.
     expect(screen.getAllByText('More to discover')).toHaveLength(1);
     expect(screen.queryByText(/secret/i)).toBeNull();
-    fireEvent.click(find('Masterpiece, not earned, 0 of 22 finished'));
+    fireEvent.click(find('Masterpiece, not earned, 0 of 24 finished'));
     fireEvent.click(find('Close Masterpiece'));
     fireEvent.click(find(/^Collector, not earned/));
     expect(screen.getByText('9 more to step 1')).toBeVisible();

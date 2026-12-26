@@ -738,6 +738,10 @@ test('a game that goes wrong brings a badge nobody knew of', async ({ page }) =>
   await expect(page.getByRole('region', { name: 'Badges' })).not.toContainText('Are We There Yet?');
   await oops.getByRole('button', { name: 'Are We There Yet?' }).click();
   await expect(page.getByRole('dialog')).toContainText('They looked good on both sides');
+  // The gradient that earned it is named, the first level here.
+  await expect(page.getByRole('dialog')).toContainText(
+    new RegExp('Earned .* on ' + chapters[0]!.levels[0]!.name),
+  );
   await page.keyboard.press('Escape');
   await page.reload();
   await expect(oops.getByRole('button', { name: 'Are We There Yet?' })).toBeVisible();
