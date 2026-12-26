@@ -1,9 +1,9 @@
 import { openingOf } from '../engine/puzzleId';
 import { weekOf } from '../engine/daily';
-import { localDay } from './clock';
-import { isOwnBirthday, type Piece } from './progress';
+import { localDay, today } from './clock';
+import { isOwnBirthday, records, type Piece } from './progress';
 import { oopsOn } from './oopsSwitch';
-import type { Profile } from './storage';
+import { savedProfile, savedSeen, saveSeen, type Profile } from './storage';
 
 // What a replay of one game tells. Swaps that were taken back are not part of it.
 function replay({ puzzle, history }: Piece) {
@@ -39,7 +39,7 @@ function replay({ puzzle, history }: Piece) {
 type Game = Piece &
   ReturnType<typeof replay> & {
     day: string;
-    // Null in Zen, which keeps no score, and for the own birthday, which is always perfect.
+    // Null in Zen, which keeps no score.
     points: number | null;
     // The score of the game before it, and the one this gradient had the last time.
     last: number | undefined;
@@ -167,15 +167,17 @@ const rules: Rule[] = [
 ];
 
 // Funny badges for games that went wrong, with the moment of the first such game. Only earned
-// ones, because nobody should know about the others. They come from the solves alone.
-export function oopsOf(solves: readonly Piece[], profile: Profile) {
+// ones, because nobody should know about the others. One kept from before may have no such game.
+export function oopsOf(solves: readonly Piece[], profile: Profile, kept: readonly string[] = []) {
   if (!oopsOn) return [];
   const found = new Map<string, Piece>();
   const scores = new Map<string, number>();
   let last: number | undefined;
   for (const solve of [...solves].sort((a, b) => a.at - b.at)) {
     const { mode, puzzle, score, on, at } = solve;
-    const scored = mode !== 'Zen' && !isOwnBirthday(mode, puzzle.id, profile);
+    // The own birthday is always perfect.
+    if (isOwnBirthday(mode, puzzle.id, profile)) continue;
+    const scored = mode !== 'Zen';
     const game = {
       ...solve,
       ...replay(solve),
@@ -192,7 +194,7 @@ export function oopsOf(solves: readonly Piece[], profile: Profile) {
   }
   return rules.flatMap(([id, name, rule, line, corners, symbol], i) => {
     const solve = found.get(id);
-    if (!solve) return [];
+    if (!solve && !kept.includes(id)) return [];
     // Crooked on purpose, to one side and the other in turn.
     const tilt = i % 2 ? 4 : -5;
     return [{ id, name, rule, line, corners: corners.replaceAll(' ', ''), symbol, solve, tilt }];
@@ -200,8 +202,14 @@ export function oopsOf(solves: readonly Piece[], profile: Profile) {
 }
 export type Oops = ReturnType<typeof oopsOf>[number];
 
-// What the latest win brought.
-export function newOops(before: readonly Piece[], after: readonly Piece[], profile: Profile) {
-  const known = new Set(oopsOf(before, profile).map(({ id }) => id));
-  return oopsOf(after, profile).filter(({ id }) => !known.has(id));
+// The ones that were not kept yet, which stay from now on.
+export function announceOops({ solves, oops } = records(today())) {
+  const news = oopsOf(solves, savedProfile()).filter(({ id }) => !oops.includes(id));
+  if (news.length) keepOops(news.map(({ id }) => id));
+  return news;
+}
+
+export function keepOops(more: readonly string[] = []) {
+  const { oops = [] } = savedSeen();
+  if (more.length) saveSeen({ oops: [...new Set([...oops, ...more])] });
 }

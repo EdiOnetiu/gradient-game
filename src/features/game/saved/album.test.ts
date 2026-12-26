@@ -13,6 +13,7 @@ const played = (on: string | undefined, news: Partial<Piece> = {}): Piece => ({
   day: undefined,
   at: new Date((on ?? '2026-12-20') + 'T12:00').getTime(),
   on,
+  hour: undefined,
   score: 0,
   minimum: 1,
   patterns: false,

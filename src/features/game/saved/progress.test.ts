@@ -11,6 +11,7 @@ import {
   moveFavorites,
   records,
   rememberDays,
+  parseSolve,
   removeOldProgress,
   resetEverything,
   resetSolves,
@@ -169,6 +170,7 @@ test('records every mode once in the agreed format and clears the unfinished gam
     day: '2026-12-20',
     at: Date.parse('2026-12-20T12:02Z'),
     on: '2026-12-20',
+    hour: new Date('2026-12-20T12:02Z').getHours(),
     hints: 1,
     undos: 2,
     patterns: true,
@@ -490,6 +492,17 @@ test('a badge step is announced once, also after a reload or an import', () => {
   delete file.entries['gradient-game.seen.v1'];
   expect(addProgress(readProgress(JSON.stringify(file)) as Record<string, unknown>, false)).toBe(1);
   expect(names()).toEqual([]);
+});
+
+test('a solve keeps the hour on the player’s clock', () => {
+  finish(beginAttempt('Classic', parsePuzzle(easy)!), '2026-12-20T12:00');
+  const [key] = Object.keys(localStorage).filter((one) => one.startsWith('gradient-game.solve'));
+  const saved = JSON.parse(localStorage.getItem(key!)!);
+  const hour = new Date(saved.at).getHours();
+  expect(parseSolve(saved)?.hour).toBe(hour);
+  // Older solves have none. A wrong one costs no solve.
+  for (const other of [undefined, 24, -1, 1.5, '5'])
+    expect(parseSolve({ ...saved, hour: other })).toMatchObject({ hour: undefined, at: saved.at });
 });
 
 test('title and shelf hold known badges only', () => {
