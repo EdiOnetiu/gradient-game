@@ -8,7 +8,7 @@
   margin: auto;
   background: var(--panel);
   color: var(--ink);
-  border-radius: 16px;
+  border-radius: var(--corner-card);
 }
 
 /* The parts of Me. */
@@ -51,7 +51,7 @@
   display: block;
   width: 100%;
   margin: 0 auto;
-  border-radius: 10px;
+  border-radius: var(--corner-picture);
 }
 .panel details .controls {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
@@ -87,7 +87,7 @@
   place-content: center;
   min-height: 52px;
   font-size: 1.0625rem;
-  border-radius: 12px;
+  border-radius: var(--corner-button);
   line-height: 1.25;
   font-weight: 600;
 }

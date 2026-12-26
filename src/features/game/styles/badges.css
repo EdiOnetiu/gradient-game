@@ -1,9 +1,9 @@
 .badges {
   display: grid;
   /* Four across, fewer with large text so that no word breaks. */
-  grid-template-columns: repeat(auto-fill, minmax(max(25% - 6px, 4.9em), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(max(25% - 6px, 4.8em), 1fr));
   gap: 16px 8px;
-  font-size: 0.8125rem;
+  font-size: var(--small);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -17,7 +17,7 @@
   height: 100%;
   padding: 4px 0;
   border: 0;
-  border-radius: 12px;
+  border-radius: var(--corner-button);
   background: none;
   color: inherit;
   font: inherit;
@@ -36,7 +36,7 @@
   width: 100%;
   max-width: 5.6em;
   aspect-ratio: 1;
-  border-radius: 12px;
+  border-radius: var(--corner-button);
 }
 .medal {
   position: relative;
@@ -100,7 +100,7 @@
   aspect-ratio: 1;
   padding: 6%;
   border: 1px solid var(--muted);
-  border-radius: 12px;
+  border-radius: var(--corner-button);
   background: var(--panel);
   forced-color-adjust: none;
 }
@@ -229,7 +229,7 @@
 .ladder li > span {
   margin-inline-start: auto;
   color: var(--muted);
-  font-size: 0.9375rem;
+  font-size: var(--small);
   font-weight: 400;
 }
 .ladder [data-reached='false'] {
@@ -272,7 +272,7 @@
   display: grid;
   gap: 12px;
   padding: var(--pad);
-  border-radius: 16px;
+  border-radius: var(--corner-card);
   background: var(--panel);
   color: inherit;
   text-decoration: none;
@@ -296,7 +296,7 @@
   align-content: start;
   gap: 6px;
   width: 6em;
-  font-size: 0.875rem;
+  font-size: var(--small);
   font-weight: 600;
   line-height: 1.3;
 }
@@ -335,7 +335,7 @@
 }
 .facets li {
   color: var(--muted);
-  font-size: 0.875rem;
+  font-size: var(--small);
   line-height: 1.3;
 }
 .facets b {

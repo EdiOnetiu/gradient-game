@@ -15,7 +15,7 @@
   background: transparent;
   color: inherit;
   border: 0;
-  border-radius: 12px;
+  border-radius: var(--corner-button);
   cursor: pointer;
 }
 .bar > :is(button, a):hover {
@@ -36,7 +36,7 @@
   overscroll-behavior: contain;
   /* A scroll bar would cut into the round corners. */
   scrollbar-width: none;
-  border-radius: 24px;
+  border-radius: var(--corner-sheet);
   padding: var(--pad);
   text-align: left;
 }
@@ -45,7 +45,7 @@
   width: min(100%, max(28rem, var(--board)));
   margin: auto auto 0;
   box-shadow: 0 -4px 18px #0002;
-  border-radius: 24px 24px 0 0;
+  border-radius: var(--corner-sheet) var(--corner-sheet) 0 0;
   padding-top: 0;
   padding-bottom: calc(8px + var(--foot));
   /* What gets the focus is not hidden behind the title. */
@@ -84,9 +84,13 @@
 .group {
   margin-top: var(--section);
 }
+/* Rows without a heading belong to what is above them. */
+.group:not(:has(> h3)) {
+  margin-top: var(--stack);
+}
 .group > div {
   background: var(--panel);
-  border-radius: 16px;
+  border-radius: var(--corner-card);
   padding: 4px var(--pad);
 }
 .group > div > a,
@@ -127,7 +131,7 @@
 .group label > :last-child {
   margin-inline-start: auto;
 }
-.sheet .group summary {
+.group details > summary {
   display: flex;
   align-items: center;
   gap: 12px;
@@ -169,7 +173,7 @@
 .sample canvas {
   display: block;
   width: 100%;
-  border-radius: 8px;
+  border-radius: var(--corner-picture);
   image-rendering: pixelated;
 }
 .sample .album {
@@ -263,7 +267,7 @@
   margin: 0;
   padding: 2px;
   border: 2px solid var(--muted);
-  border-radius: 16px;
+  border-radius: 99px;
   background: var(--panel);
   cursor: inherit;
 }
@@ -293,7 +297,7 @@
   min-height: 44px;
   padding: 4px 12px;
   border: 1px solid var(--edge);
-  border-radius: 12px;
+  border-radius: var(--corner-button);
   background: var(--paper);
   color: var(--ink);
   font: inherit;
@@ -361,7 +365,7 @@
 .finish p {
   color: var(--muted);
   margin: 8px 0;
-  font-size: 0.9375rem;
+  font-size: var(--small);
 }
 .container summary {
   padding-block: 12px;
@@ -409,7 +413,7 @@
 .example > div > div {
   display: flex;
   margin-top: 6px;
-  border-radius: 8px;
+  border-radius: var(--corner-picture);
   overflow: hidden;
 }
 .example span {

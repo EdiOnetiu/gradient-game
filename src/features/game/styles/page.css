@@ -18,6 +18,12 @@
   /* The full width button that leads on. */
   --main: 54px;
   --tiny: 0.75rem;
+  --small: 0.875rem;
+  /* Round corners: pictures and swatches, buttons and fields, cards, sheets. */
+  --corner-picture: 6px;
+  --corner-button: 12px;
+  --corner-card: 16px;
+  --corner-sheet: 24px;
   /* The room below the last thing on a page. */
   --foot: max(16px, env(safe-area-inset-bottom));
 }

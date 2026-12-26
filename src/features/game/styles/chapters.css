@@ -14,7 +14,7 @@
 .chapters .closed {
   margin-bottom: 0;
   background: var(--panel);
-  border-radius: 16px;
+  border-radius: var(--corner-card);
   padding: var(--pad);
 }
 .chapters li :is(button, p) {
@@ -77,7 +77,7 @@
   aspect-ratio: 1;
   margin-bottom: 6px;
   border: 2px dashed var(--edge);
-  border-radius: 6px;
+  border-radius: var(--corner-picture);
   font-size: 1.125rem;
   font-weight: 600;
 }

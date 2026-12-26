@@ -112,8 +112,11 @@ export default function Profile({
                   isDay(next) && changeProfile({ birthday: birthdayDate(next.month, next.day) })
                 }
               />
-              <div className={styles.controls}>
-                <button onClick={() => setBirthday(undefined)}>Remove birthday</button>
+              <div className={styles.rows}>
+                <button onClick={() => setBirthday(undefined)}>
+                  <Icon name="close" />
+                  Remove birthday
+                </button>
               </div>
             </>
           ) : (
@@ -153,8 +156,9 @@ export default function Profile({
             </p>
           </div>
           {profile.corners && (
-            <div className={styles.controls}>
+            <div className={styles.rows}>
               <button onClick={() => changeProfile({ corners: undefined })}>
+                <Icon name="restart" />
                 Use the first picture
               </button>
             </div>

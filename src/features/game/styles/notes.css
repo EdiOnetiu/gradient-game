@@ -13,7 +13,7 @@
   padding: 0;
   list-style: none;
   color: var(--muted);
-  font-size: 0.875rem;
+  font-size: var(--small);
   line-height: 1.2;
 }
 /* Three digits fit, so a longer number never moves the board. */
@@ -62,7 +62,7 @@
   min-height: 48px;
   padding: 8px 20px;
   border: 0;
-  border-radius: 12px;
+  border-radius: var(--corner-button);
   background: none;
   color: inherit;
   font: inherit;
@@ -76,7 +76,7 @@
 /* The last thing on the start screen. */
 .tip {
   padding: var(--pad);
-  border-radius: 16px;
+  border-radius: var(--corner-card);
   background: var(--panel);
 }
 .tip h2 {
@@ -103,7 +103,7 @@
   margin: 0;
   padding: var(--pad);
   border: 1px dashed var(--edge);
-  border-radius: 16px;
+  border-radius: var(--corner-card);
   color: var(--muted);
 }
 .empty a {

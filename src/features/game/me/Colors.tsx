@@ -5,6 +5,7 @@ import Facts from './Facts';
 import { openHere } from './Gallery';
 import { colorsFound } from '../saved/found';
 import styles from '../Game.module.css';
+import { Group } from '../Group';
 import Icon from '../Icon';
 import type { Play } from '../useGame';
 
@@ -118,27 +119,31 @@ export default function Colors({ play }: { play: Play }) {
         <p>
           <b>{found.size}</b> {counted(found.size)}
         </p>
-        {groups.map(
-          ({ name, colors }) =>
-            colors.length > 0 && (
-              <details key={name}>
-                <summary>
-                  {name}
-                  <span>{colors.length} found</span>
-                  <Icon name="down" />
-                </summary>
-                <ul onClick={openHere}>
-                  {colors.map(([place, { puzzle }]) => (
-                    <li key={place.place}>
-                      <a href={'#me/colors/' + puzzle.id}>
-                        <Swatch {...place} />
-                        {place.name}
-                      </a>
-                    </li>
-                  ))}
-                </ul>
-              </details>
-            ),
+        {found.size > 0 && (
+          <Group>
+            {groups.map(
+              ({ name, colors }) =>
+                colors.length > 0 && (
+                  <details key={name}>
+                    <summary>
+                      {name}
+                      <span>{colors.length} found</span>
+                      <Icon name="down" />
+                    </summary>
+                    <ul className={styles.swatches} onClick={openHere}>
+                      {colors.map(([place, { puzzle }]) => (
+                        <li key={place.place}>
+                          <a href={'#me/colors/' + puzzle.id}>
+                            <Swatch {...place} />
+                            {place.name}
+                          </a>
+                        </li>
+                      ))}
+                    </ul>
+                  </details>
+                ),
+            )}
+          </Group>
         )}
       </section>
       <Facts pieces={gallery} />
