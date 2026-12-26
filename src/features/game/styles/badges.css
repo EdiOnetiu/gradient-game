@@ -25,6 +25,15 @@
   overflow-wrap: anywhere;
   cursor: pointer;
 }
+/* Always the space of two lines, so that the rows stand straight. */
+.badges .label,
+.earned :has(> small) > .label {
+  min-height: 2lh;
+}
+/* Alone in its row. */
+.badges[data-full='true'] li:first-child .label {
+  min-height: 0;
+}
 .badges small {
   font-size: var(--tiny);
 }

@@ -126,7 +126,7 @@ test('a win names new badges once, and a badge can be title and shelf', () => {
     const shelf = within(screen.getByRole('region', { name: 'Badges' }));
     expect(shelf.getAllByRole('listitem')).toHaveLength(1);
     // The title and the shelf.
-    expect(screen.getAllByText('Big Picture', { selector: 'p, button' })).toHaveLength(2);
+    expect(screen.getAllByText('Big Picture', { selector: 'p, button > span' })).toHaveLength(2);
   } finally {
     history.replaceState(null, '', '/');
     vi.useRealTimers();

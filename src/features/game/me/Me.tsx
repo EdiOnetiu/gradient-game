@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef, useSyncExternalStore, type RefObject } from 'r
 import Badges from './Badges';
 import Birthday from './Birthday';
 import Calendar from './Calendar';
+import { SendSide } from './Compare';
 import Colors, { ColorsTile } from './Colors';
 import Gallery, { Opened } from './Gallery';
 import Stats from './Totals';
@@ -26,8 +27,8 @@ function watchHash(report: () => void) {
 // gradient.
 // #me/profile opens the profile, and #classic shows the chapters.
 // Anything else is the game.
-const useHash = () => useSyncExternalStore(watchHash, () => location.hash);
-export const useScreen = () => /^#(me|classic)(?:\/|$)/.exec(useHash())?.[1] ?? 'game';
+export const useHash = () => useSyncExternalStore(watchHash, () => location.hash);
+export const useScreen = () => /^#(me|classic|compare)(?:\/|$)/.exec(useHash())?.[1] ?? 'game';
 
 const tabs = ['Pictures', 'Days', 'Finds'];
 const addresses = ['#me', '#me/days', '#me/finds'];
@@ -193,6 +194,7 @@ export default function Me({
       )}
       {on('stats') && <Stats summary={play.after} full={!!part} />}
       {on('badges') && <Badges play={play} full={!!part} />}
+      {!part && tab === 2 && play.after.solves.length > 0 && <SendSide play={play} />}
       {opened && <Opened key={id} piece={opened} play={play} heading={heading} />}
     </section>
   );

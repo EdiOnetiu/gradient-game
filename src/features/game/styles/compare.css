@@ -1,0 +1,181 @@
+/* Two players side by side. Both sides look the same, so nobody seems to win. */
+.players,
+.invitation {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--stack);
+}
+.players {
+  padding: var(--pad);
+  border-radius: var(--corner-card);
+  background: var(--panel);
+}
+:is(.players, .invitation) > div {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 4px;
+}
+:is(.players, .invitation) .picture {
+  width: 72px;
+  margin-bottom: 4px;
+}
+:is(.players, .invitation) > div > b {
+  max-width: 100%;
+  font:
+    600 min(1.25rem, 8vw) / 1.3 'Space Grotesk',
+    sans-serif;
+}
+:is(.players, .invitation) p {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--small);
+}
+.invitation > div {
+  box-sizing: border-box;
+  padding: var(--pad);
+  border: 1px solid transparent;
+  border-radius: var(--corner-card);
+  background: var(--panel);
+}
+.invitation > :last-child {
+  align-content: center;
+  gap: var(--pad);
+  border: 1px dashed var(--edge);
+  background: none;
+}
+.invitation .controls {
+  width: 100%;
+}
+.invitation ul {
+  margin: 8px 0 0;
+  padding: 0;
+  color: var(--muted);
+  font-size: var(--small);
+  list-style: none;
+}
+.invitation li b {
+  color: var(--ink);
+}
+.numbers {
+  margin: 0;
+  padding: 4px var(--pad);
+  border-radius: var(--corner-card);
+  background: var(--panel);
+  list-style: none;
+}
+.numbers li {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(max-content, 1fr) minmax(0, auto) minmax(max-content, 1fr);
+  align-items: center;
+  gap: 8px;
+  min-height: 56px;
+  color: var(--muted);
+  font-size: var(--small);
+  line-height: 1.3;
+}
+.numbers li + li {
+  border-top: 1px solid color-mix(in srgb, var(--edge) 32%, transparent);
+}
+.numbers li > span:not(.spoken) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.numbers li > span:nth-child(2) {
+  justify-content: start;
+}
+.numbers li > span:last-child {
+  justify-content: end;
+}
+.numbers b {
+  color: var(--ink);
+  font:
+    600 min(1.75rem, 11vw) / 1.2 'Space Grotesk',
+    sans-serif;
+}
+.shared {
+  display: grid;
+  gap: 16px 8px;
+}
+/* As the headings on Me. */
+section:has(> .numbers) h3,
+.shared :is(h3, h4) {
+  text-align: start;
+}
+.shared h3 {
+  margin-bottom: 0;
+}
+.shared + .controls {
+  margin-top: var(--section);
+}
+.shared h4 {
+  margin: 4px 0 8px;
+  font-size: 1rem;
+}
+.shared .badges {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 5.4em), 1fr));
+}
+/* With room for four badges they all stand in the same four columns, and the rows of the two lower
+   groups go on straight across. */
+@container (min-width: 20.5rem) {
+  .shared {
+    grid-template-columns: 1fr 1fr;
+  }
+  .shared > :not([data-half]) {
+    grid-column: 1 / -1;
+  }
+  .shared .badges {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .shared > [data-half] {
+    display: grid;
+    grid-row: span var(--rows);
+    grid-template-rows: subgrid;
+  }
+  [data-half] h4 {
+    margin-bottom: -8px;
+  }
+  [data-half] .badges {
+    grid-row: 2 / -1;
+    grid-template-rows: subgrid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+/* So that Masterpiece stays one word. */
+@container (min-width: 20.5rem) and (max-width: 22rem) {
+  .shared .badges {
+    font-size: var(--tiny);
+  }
+}
+.shown {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 0;
+  line-height: 1.2;
+}
+/* The small pictures go first when there is less room, then the name moves above the numbers. */
+@container (max-width: 20rem) {
+  .numbers .picture {
+    display: none;
+  }
+}
+@container (max-width: 17rem) {
+  .invitation {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .numbers li {
+    grid-template-columns: 1fr 1fr;
+    padding-block: 8px;
+  }
+  .numbers li > span:not(.spoken) {
+    justify-content: center;
+  }
+  .numbers li > :nth-child(3) {
+    grid-area: 1 / 1 / auto / -1;
+  }
+}

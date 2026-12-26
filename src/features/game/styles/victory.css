@@ -156,6 +156,12 @@
 .actions:has(> :nth-child(6)) {
   grid-template-columns: repeat(auto-fit, minmax(max(3.4rem, 22%), 1fr));
 }
+/* Six make two even rows on a phone. */
+@media (max-width: 30rem) {
+  .actions:has(> :nth-child(6):last-child) {
+    grid-template-columns: repeat(auto-fit, minmax(max(3.4rem, 30%), 1fr));
+  }
+}
 .actions :is(button, a) {
   display: grid;
   justify-items: center;
