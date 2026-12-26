@@ -58,13 +58,17 @@ export function recordDaily(day: string, today = day) {
   record(beginAttempt('Daily', dailyOn(day)!.puzzle, today));
 }
 
-export function record(game: ReturnType<typeof beginAttempt>) {
+// The same game after the shortest way to its end.
+export function played(game: ReturnType<typeof beginAttempt>) {
   while (game.phase === 'playing') {
     const [from, position] = hintFor(game.board)!;
     game = gameReducer(game, { type: 'drag', from, position });
   }
-  syncProgress(game, false, () => {});
+  return game;
 }
+
+export const record = (game: ReturnType<typeof beginAttempt>) =>
+  syncProgress(played(game), false, () => {});
 
 // The Me icon is a link too.
 export const repairLink = { name: /^You can still solve/ };
