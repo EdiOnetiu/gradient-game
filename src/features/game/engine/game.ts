@@ -19,6 +19,8 @@ interface GameState {
   phase: 'preview' | 'playing' | 'won';
   // Began after the day of its Daily had ended.
   late: boolean;
+  // The swaps of the friend whose link began it.
+  friend: string | undefined;
 }
 
 function preview(mode: GameState['mode'], puzzle: Puzzle): GameState {
@@ -34,6 +36,7 @@ function preview(mode: GameState['mode'], puzzle: Puzzle): GameState {
     selected: null,
     phase: 'preview',
     late: false,
+    friend: undefined,
   };
 }
 
@@ -66,7 +69,9 @@ export function gameReducer(state: GameState, action: Action): GameState {
   if (action.type === 'continue') return state.phase === 'preview' ? action.attempt : state;
   if (action.type === 'reset') return initialState;
   if (action.type === 'restart')
-    return state.phase === 'preview' ? state : beginAttempt(mode, puzzle, action.today);
+    return state.phase === 'preview'
+      ? state
+      : { ...beginAttempt(mode, puzzle, action.today), friend: state.friend };
   if (action.type === 'shuffle') {
     if (mode === 'Daily' || state.phase === 'preview') return state;
     const repeated = state.phase === 'won' && action.seed === puzzle.seed;

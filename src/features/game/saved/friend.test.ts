@@ -1,8 +1,9 @@
-import { beforeEach, expect, test, vi } from 'vitest';
+import { expect, test } from 'vitest';
 import { hintFor } from '../engine/classic';
 import { beginAttempt, gameReducer } from '../engine/game';
 import { parsePuzzle, type Puzzle } from '../engine/puzzleId';
-import { addFriend, canTravel, friendFromUrl, friendOf, keepFriend } from './friend';
+import { loadAttempts, saveAttempt } from './attempts';
+import { addFriend, canTravel, friendFromUrl, friendOf } from './friend';
 
 const puzzleOf = (seed: number) => parsePuzzle('v3-4x4-35236fda346627c1c9ffd572-c-' + seed)!;
 function solve(puzzle: Puzzle) {
@@ -16,19 +17,15 @@ function solve(puzzle: Puzzle) {
 const link = (swaps?: string) =>
   new URL('https://example.org/' + (swaps === undefined ? '' : '?swaps=' + swaps));
 
-beforeEach(() => localStorage.clear());
-
-test('a fingerprint travels in a link and is kept for its gradient only', () => {
+test('a fingerprint travels in a link for its gradient only', () => {
   const [puzzle, other] = [puzzleOf(1), puzzleOf(2)];
   const history = solve(puzzle);
   const url = link();
   addFriend(url, history);
-  expect(friendFromUrl(new URL(url.href), puzzle)).toEqual(history);
-  expect(friendFromUrl(url, other)).toBeNull();
-  keepFriend(url, puzzle);
-  expect(url.search).toBe('');
-  expect(friendOf(puzzle)).toEqual(history);
-  expect(friendOf(other)).toBeNull();
+  const swaps = friendFromUrl(new URL(url.href), puzzle);
+  expect(friendOf(swaps, puzzle)).toEqual(history);
+  expect(friendFromUrl(url, other)).toBeUndefined();
+  expect(friendOf(swaps, other)).toBeNull();
 });
 
 test('a link that does not solve the gradient is ignored', () => {
@@ -37,39 +34,31 @@ test('a link that does not solve the gradient is ignored', () => {
   addFriend(url, solve(puzzle));
   const good = url.searchParams.get('swaps')!;
   const bad = ['', '1', good.slice(2), good.slice(0, -2), good + good, '01', '__', '<b>', '%00'];
-  for (const swaps of [...bad, '12'.repeat(100_000)]) {
-    const broken = link(swaps);
-    expect(friendFromUrl(broken, puzzle), swaps.slice(0, 40)).toBeNull();
-    keepFriend(broken, puzzle);
-  }
-  expect(friendOf(puzzle)).toBeNull();
-  for (const damaged of ['{}', '[1]', '[["' + puzzle.id + '"]]', 'x']) {
-    localStorage.setItem('gradient-game.friends.v1', damaged);
-    expect(friendOf(puzzle)).toBeNull();
-  }
+  for (const swaps of [...bad, '12'.repeat(100_000)])
+    expect(friendFromUrl(link(swaps), puzzle), swaps.slice(0, 40)).toBeUndefined();
 });
 
-test('a fingerprint that cannot be stored stays while the tab is open', () => {
+test('a saved game keeps the friend it began with, also after a restart', () => {
+  const puzzle = puzzleOf(1);
   const url = link();
-  const history = solve(puzzleOf(1));
-  addFriend(url, history);
-  const full = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
-    throw new Error('full');
-  });
-  keepFriend(url, puzzleOf(1));
-  full.mockRestore();
-  expect(friendOf(puzzleOf(1))).toEqual(history);
+  addFriend(url, solve(puzzle));
+  const friend = friendFromUrl(url, puzzle);
+  const game = { ...beginAttempt('Shared', puzzle), friend };
+  saveAttempt(game);
+  const { Shared } = loadAttempts();
+  expect(Shared).toEqual(game);
+  expect(gameReducer(Shared!, { type: 'restart' }).friend).toBe(friend);
+  expect(gameReducer(Shared!, { type: 'shuffle', seed: 5 }).friend).toBeUndefined();
+  // Anything else in its place does no harm.
+  const key = 'gradient-game.attempt.v3.Shared';
+  localStorage.setItem(
+    key,
+    JSON.stringify({ ...JSON.parse(localStorage.getItem(key)!), friend: 7 }),
+  );
+  expect(loadAttempts().Shared).toEqual({ ...game, friend: undefined });
 });
 
-test('long ways stay out of links, and only the last ten friends are kept', () => {
+test('long ways stay out of links', () => {
   expect(canTravel([])).toBe(false);
   expect(canTravel(Array(201).fill([1, 2]))).toBe(false);
-  for (let seed = 1; seed <= 12; seed++) {
-    const url = link();
-    addFriend(url, solve(puzzleOf(seed)));
-    keepFriend(url, puzzleOf(seed));
-  }
-  expect(friendOf(puzzleOf(2))).toBeNull();
-  expect(friendOf(puzzleOf(3))).not.toBeNull();
-  expect(friendOf(puzzleOf(12))).not.toBeNull();
 });
