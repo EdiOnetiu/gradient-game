@@ -483,3 +483,38 @@ test('a solved Daily becomes a picture with its number, score and name', async (
     page.getByRole('img', { name: /^Daily picture: Daily No\. \d+, 25 December 2026, .* Mika$/ }),
   ).toBeVisible();
 });
+
+for (const standalone of [false, true])
+  test(`a link moves to the game on the Home Screen of an iPhone, ${standalone ? 'there' : 'from the browser'}`, async ({
+    page,
+  }) => {
+    await page.addInitScript((standalone) => {
+      Object.defineProperty(navigator, 'standalone', { value: standalone });
+      Object.defineProperty(navigator, 'maxTouchPoints', { value: 5 });
+      Object.defineProperty(navigator, 'clipboard', { value: undefined });
+    }, standalone);
+    const address = './?puzzle=v3-4x6-1f3f9a8a5ae018b0c8becfff-c-107';
+    await page.goto(standalone ? './' : address);
+    const link = new URL(address, page.url()).href;
+    const button = page.getByRole('button', { name: 'Open a copied link' });
+    const shared = page.getByRole('button', { name: 'Play shared puzzle · 4×6' });
+    if (!standalone) {
+      await expect(shared).toBeVisible();
+      await page.getByRole('button', { name: 'Copy link' }).click();
+      await expect(page.getByLabel('Share text')).toHaveValue(link);
+      await page.getByRole('button', { name: 'Back to start' }).click();
+      await expect(button).toHaveCount(0);
+      return;
+    }
+    await button.click();
+    const field = page.getByRole('textbox', { name: 'Link' });
+    await expect(field).toBeFocused();
+    await field.fill('https://example.com/?puzzle=v3-4x6-1f3f9a8a5ae018b0c8becfff-c-107');
+    await field.press('Enter');
+    await expect(page.getByRole('alert')).toContainText('does not open a gradient');
+    await field.fill('Can you restore this gradient? ' + link);
+    await page.getByRole('button', { name: 'Open', exact: true }).click();
+    await expect(shared).toBeVisible();
+    await expect(page).toHaveURL(link);
+    await expect(page.getByRole('button', { name: 'Copy link' })).toHaveCount(0);
+  });

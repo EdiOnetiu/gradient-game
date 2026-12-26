@@ -26,8 +26,8 @@ const subscribe = (listener: () => void) => {
 
 // Safari and the other browsers on iPhone and iPad have this property. True on the Home Screen.
 // Safari on a Mac has it too, but no touch screen and no Home Screen.
-const onIphone = () =>
-  navigator.maxTouchPoints > 1 && (navigator as { standalone?: boolean }).standalone === false;
+export const onHomeScreen = () =>
+  navigator.maxTouchPoints > 1 ? (navigator as { standalone?: boolean }).standalone : undefined;
 
 // A pressed button that goes away leaves the focus without a place.
 const focusOn = (place: string) => document.querySelector<HTMLElement>(place)?.focus();
@@ -36,7 +36,7 @@ const focusOn = (place: string) => document.querySelector<HTMLElement>(place)?.f
 export default function Install({ tip }: { tip?: boolean }) {
   const event = useSyncExternalStore(subscribe, () => offer);
   const [shown, setShown] = useState(() => !tip || showsInstallTip());
-  const manual = onIphone();
+  const manual = onHomeScreen() === false;
   if (!shown || (!manual && !event)) return null;
   const text = manual ? (
     <>
