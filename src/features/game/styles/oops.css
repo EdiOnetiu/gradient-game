@@ -1,6 +1,9 @@
 /* The secret badges hang crooked, and one small tile sits in the wrong place. */
+/* With large text the loose tiles would make the page wider. */
 .oops {
-  margin-top: var(--section);
+  margin: var(--section) -8px 0;
+  padding-inline: 8px;
+  overflow-x: clip;
 }
 .oops h3 {
   margin: 0 0 var(--below-title);
