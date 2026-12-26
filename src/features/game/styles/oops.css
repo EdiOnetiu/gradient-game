@@ -1,0 +1,30 @@
+/* The secret badges hang crooked, and one small tile sits in the wrong place. */
+.oops {
+  margin-top: var(--section);
+}
+.oops h3 {
+  margin: 0 0 var(--below-title);
+}
+.crooked {
+  max-width: 5.6em;
+  rotate: var(--tilt);
+}
+/* Its own place at the lower left stays empty. */
+.crooked .picture {
+  mask:
+    linear-gradient(#000 0 0) top / 100% 75% no-repeat,
+    linear-gradient(#000 0 0) right / 75% 100% no-repeat;
+}
+.crooked::after {
+  content: '';
+  position: absolute;
+  top: -5%;
+  right: -5%;
+  width: 23%;
+  aspect-ratio: 1;
+  border-radius: 4px;
+  outline: 2px solid var(--paper);
+  background: var(--stray);
+  rotate: 14deg;
+  forced-color-adjust: none;
+}

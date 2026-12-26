@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useSyncExternalStore, type RefObject } from 'react';
 import Badges from './Badges';
+import OopsSection from './Oops';
 import Birthday from './Birthday';
 import Calendar from './Calendar';
 import { SendSide } from './Compare';
@@ -194,6 +195,7 @@ export default function Me({
       )}
       {on('stats') && <Stats summary={play.after} full={!!part} />}
       {on('badges') && <Badges play={play} full={!!part} />}
+      {part && on('badges') && <OopsSection play={play} />}
       {!part && tab === 2 && play.after.solves.length > 0 && <SendSide play={play} />}
       {opened && <Opened key={id} piece={opened} play={play} heading={heading} />}
     </section>

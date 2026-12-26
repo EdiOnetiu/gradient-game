@@ -1,5 +1,14 @@
 import { expect, test } from '@playwright/test';
-import { pastIntro, chapters, perfectSolve, store, solveLevel } from './helpers';
+import {
+  bringHome,
+  pastIntro,
+  chapters,
+  solvedColors,
+  perfectSolve,
+  store,
+  solveLevel,
+} from './helpers';
+import { oopsOn } from '../src/features/game/saved/oopsSwitch';
 
 test.beforeEach(pastIntro);
 
@@ -698,4 +707,38 @@ test('badges that older solves have earned come without a note', async ({ page }
   await expect(card).not.toContainText('Perfect Match');
   await page.goto('./#me/badges');
   await expect(page.getByRole('button', { name: /^Perfect Match, step 1/ })).toBeVisible();
+});
+
+test('a game that goes wrong brings a badge nobody knew of', async ({ page }) => {
+  test.skip(!oopsOn);
+  await page.goto('./#me/badges');
+  const oops = page.getByRole('region', { name: 'Oops' });
+  await expect(page.getByRole('heading', { name: 'Badges' })).toBeVisible();
+  await expect(oops).toHaveCount(0);
+  await page.goto('./');
+  await page.getByRole('button', { name: /^(Start|Play|Continue) Classic/ }).click();
+  const tiles = page.getByRole('gridcell').getByRole('button');
+  const target = await solvedColors(page, 'Classic');
+  const now = await tiles.evaluateAll((all) => all.map((one) => one.style.backgroundColor));
+  const wrong = now.flatMap((color, i) => (color === target[i] ? [] : [i]));
+  const [a, b] = wrong
+    .flatMap((a) => wrong.map((b) => [a, b] as const))
+    .find(([a, b]) => a < b && now[a] !== target[b] && now[b] !== target[a])!;
+  for (let i = 0; i < 6; i++) {
+    await tiles.nth(a).click();
+    await tiles.nth(b).click();
+  }
+  await bringHome(page);
+  const card = page.getByRole('link', { name: /^Oops, new badges/ });
+  await expect(card).toContainText('Are We There Yet?');
+  await expect(card).toContainText('There Is a Button for That');
+  await card.click();
+  await expect(oops.getByRole('button', { name: 'Are We There Yet?' })).toBeVisible();
+  // They stand apart from the other badges, on the wall and in their number.
+  await expect(page.getByRole('region', { name: 'Badges' })).not.toContainText('Are We There Yet?');
+  await oops.getByRole('button', { name: 'Are We There Yet?' }).click();
+  await expect(page.getByRole('dialog')).toContainText('They looked good on both sides');
+  await page.keyboard.press('Escape');
+  await page.reload();
+  await expect(oops.getByRole('button', { name: 'Are We There Yet?' })).toBeVisible();
 });
