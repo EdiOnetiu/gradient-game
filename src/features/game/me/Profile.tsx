@@ -35,10 +35,12 @@ export function Picture({ corners = standard }: { corners?: string | undefined }
 export default function Profile({
   play,
   edit,
+  close,
   children,
 }: {
   play: Play;
   edit: boolean;
+  close: () => void;
   children: ReactNode;
 }) {
   const { profile, changeProfile, after } = play;
@@ -86,7 +88,7 @@ export default function Profile({
         dialog={dialog}
         onClose={() => {
           // The event comes late: by then the sheet may be open again.
-          if (edit && !dialog.current?.open) location.replace('#me');
+          if (edit && !dialog.current?.open) close();
         }}
       >
         <Group title="Your name">

@@ -500,3 +500,83 @@ test('Me has three parts, and each page leads back to its own', async ({ page })
   await page.keyboard.press('Escape');
   await expect(page).toHaveURL(/#me\/days$/);
 });
+
+for (const mode of ['Classic', 'Shared'])
+  test(`every way from a ${mode} win leads back to it`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.setViewportSize({ width: 390, height: 600 });
+    await page.goto(mode === 'Shared' ? './?puzzle=v3-4x4-35236fda346627c1c9ffd572-c-0' : './');
+    await page
+      .getByRole('button', { name: mode === 'Shared' ? /^Play shared/ : 'Start Classic' })
+      .click();
+    await solveLevel(page, mode);
+    const badges = page.getByRole('link', { name: /^New badge/ });
+    const back = page.getByRole('link', { name: 'Back to Your win' });
+    const win = page.getByRole('region', { name: 'Completed puzzle' });
+    await page.getByRole('radio', { name: 'Fingerprint' }).check();
+    const story = await page.getByRole('status').textContent();
+    const same = async (place: number) => {
+      await expect(win).toBeVisible();
+      await expect(badges).toBeVisible();
+      await expect(page.getByRole('radio', { name: 'Fingerprint' })).toBeChecked();
+      expect(await page.getByRole('status').textContent()).toBe(story);
+      await expect.poll(() => page.evaluate(() => scrollY)).toBeCloseTo(place, -1);
+    };
+    for (const link of [badges, win.locator('a[href="#me/colors"]')]) {
+      await link.scrollIntoViewIfNeeded();
+      const place = await page.evaluate(() => scrollY);
+      expect(place).toBeGreaterThan(0);
+      await link.click();
+      await expect(win).toHaveCount(0);
+      await back.click();
+      await same(place);
+      await link.click();
+      await expect(back).toBeVisible();
+      await page.goBack();
+      await same(place);
+    }
+    // Me itself, its parts and its pages, one step after the other.
+    await page.getByRole('link', { name: 'Me', exact: true }).click();
+    await page.getByRole('radio', { name: 'Finds' }).check();
+    await expect(back).toBeVisible();
+    await page.getByRole('link', { name: 'See all stats' }).click();
+    await page.getByRole('link', { name: 'Back to Me' }).click();
+    await expect(page.getByRole('radio', { name: 'Finds' })).toBeChecked();
+    await back.click();
+    await same(0);
+    // The profile is a sheet over Me.
+    await page.getByRole('button', { name: 'Settings', exact: true }).click();
+    await page.getByRole('link', { name: 'Name, picture and birthday' }).click();
+    await expect(page.getByRole('dialog', { name: 'Your profile' })).toBeVisible();
+    await page.keyboard.press('Escape');
+    await back.click();
+    await same(0);
+    // Once the win is left, the arrows lead to Me again.
+    await page.getByRole('button', { name: 'Back to start' }).click();
+    await page.goto('./#me/badges');
+    await expect(page.getByRole('link', { name: 'Back to Me' })).toBeVisible();
+    await expect(back).toHaveCount(0);
+  });
+
+test('the arrow leads to Me once the win below a page is gone', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const start = async () => {
+    await page.goto('./');
+    await page.getByRole('button', { name: /^(Start|Play|Continue) Classic/ }).click();
+    await solveLevel(page);
+    await page.locator('a[href="#me/colors"]').click();
+    await expect(page.getByRole('link', { name: 'Back to Your win' })).toBeVisible();
+  };
+  const leadsToMe = async () => {
+    await page.getByRole('link', { name: 'Back to Me' }).click();
+    await expect(page.getByRole('radio', { name: 'Finds' })).toBeChecked();
+  };
+  await start();
+  await page.reload();
+  await leadsToMe();
+  await start();
+  await page.getByRole('link', { name: 'Gradient Game' }).click();
+  await expect(page.getByRole('link', { name: 'Back to Me' })).toHaveCount(0);
+  await page.goBack();
+  await leadsToMe();
+});

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { pastIntro, chapters, solvedColors, perfectSolve, store } from './helpers';
+import { pastIntro, chapters, solvedColors, solveLevel, perfectSolve, store } from './helpers';
 
 test.beforeEach(pastIntro);
 
@@ -282,7 +282,14 @@ test.describe('without the offline worker', () => {
     await comeBack(page);
     expect(loads).toBe(1);
     release();
+    // A win waits below Me too.
     await page.getByRole('button', { name: 'Start Classic' }).click();
+    await solveLevel(page);
+    await page.getByRole('link', { name: 'Me', exact: true }).click();
+    await comeBack(page);
+    expect(loads).toBe(1);
+    await page.getByRole('link', { name: 'Back to Your win' }).click();
+    await page.getByRole('button', { name: 'Next level' }).click();
     await comeBack(page);
     expect(loads).toBe(1);
     await expect(page.getByRole('grid')).toBeVisible();

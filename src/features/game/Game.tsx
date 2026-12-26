@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useReducer, useRef, useState } from 'react';
 import { Preview } from './Artwork';
 import Board from './Board';
 import { birthdayOf } from './birthdays';
@@ -54,20 +54,31 @@ export default function Game({ offline }: { offline: string }) {
   if (turned && turned !== solved) setTurned(null);
   const fingerprint = !!turned && turned === solved;
 
-  // A game waits on the board while Me covers it, and only the player says which one to keep if
-  // another tab has saved one too. A win that is recorded may go when it is not on screen.
-  const idle = phase === 'preview' || (phase === 'won' && screen !== 'game');
-  useNewVersion(idle && !challenge && !saveFailed && !settingsFailed);
+  // A game or a win waits below Me, and only the player says which game to keep if another tab has
+  // saved one too.
+  useNewVersion(phase === 'preview' && !challenge && !saveFailed && !settingsFailed);
   // Leaving answers an open question with no.
   if (pending && pending.screen !== location.hash) play.dismiss();
   const level = mode === 'Classic' ? levelOf(puzzle.id) : undefined;
   const heading = useRef<HTMLHeadingElement>(null);
   const shown = useRef(screen);
+  // Where the player left the win for another screen.
+  const left = useRef({ game: play.game, place: 0 });
+  const [, showWayBack] = useReducer((count: number) => count + 1, 0);
   useLayoutEffect(() => {
     if (shown.current === screen) return;
+    const before = shown.current;
     shown.current = screen;
-    (screen === 'game' && phase === 'playing' ? firstMovable : heading).current?.focus();
-  }, [screen, phase, firstMovable]);
+    if (phase === 'won' && before === 'game') {
+      // The arrow of this page leads back to the win.
+      history.replaceState({ win: true }, '');
+      showWayBack();
+    }
+    const returns = phase === 'won' && screen === 'game' && left.current.game === play.game;
+    const target = screen === 'game' && phase === 'playing' ? firstMovable : heading;
+    target.current?.focus({ preventScroll: returns });
+    if (returns) scrollTo(0, left.current.place);
+  }, [screen, phase, firstMovable, play.game]);
 
   const size = dimensions(current);
   const day = Date.parse(dailyDay);
@@ -170,6 +181,10 @@ export default function Game({ offline }: { offline: string }) {
       data-reduced={options.reduced}
       data-phase={phase}
       data-mode={mode}
+      onClickCapture={({ target }) => {
+        if (phase === 'won' && screen === 'game' && (target as Element).closest('a'))
+          left.current = { game: play.game, place: scrollY };
+      }}
       // Safari shows a focus ring in a sheet that a finger opened. Only the keyboard needs one.
       onPointerDownCapture={({ currentTarget }) => (currentTarget.dataset.pointer = '')}
       onKeyDownCapture={({ currentTarget }) => delete currentTarget.dataset.pointer}

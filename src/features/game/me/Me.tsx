@@ -42,15 +42,36 @@ const homes = {
   badges: 2,
 };
 
+// Another part in the same step of the history, which keeps what it remembers.
+function replaceHash(address: string) {
+  history.replaceState(history.state, '', address);
+  dispatchEvent(new HashChangeEvent('hashchange'));
+}
+
 // The way out above the title of a page.
-export function Back({ href, children }: { href: string; children: string }) {
+export function Back({
+  href,
+  win = false,
+  children,
+}: {
+  href: string;
+  win?: boolean;
+  children: string;
+}) {
   return (
     <a
       href={href}
       className={styles.back}
       onClick={(e) => {
-        // Opened from Me, going back also finds the place there.
-        if (history.state !== 'part' || e.ctrlKey || e.metaKey || e.shiftKey) return;
+        // Opened from Me or from this win, going back also finds the place there. After a reload
+        // the step may still name a win that is gone.
+        if (
+          !(history.state === 'part' || (win && history.state?.win)) ||
+          e.ctrlKey ||
+          e.metaKey ||
+          e.shiftKey
+        )
+          return;
         e.preventDefault();
         history.back();
       }}
@@ -61,6 +82,13 @@ export function Back({ href, children }: { href: string; children: string }) {
     </a>
   );
 }
+
+// The way back to the game below a page. A win waits there until the player leaves it.
+export const BackToGame = ({ phase }: Pick<Play, 'phase'>) => (
+  <Back href="#" win={phase === 'won'}>
+    {phase === 'won' ? 'Your win' : phase === 'playing' ? 'Your game' : 'Start'}
+  </Back>
+);
 
 export default function Me({
   heading,
@@ -110,15 +138,19 @@ export default function Me({
       onClickCapture={({ target }) => {
         // Browsers lose the place when the opened part is shorter than this screen.
         if (!part && !id && (target as Element).closest('a'))
-          history.replaceState({ place: scrollY }, '');
+          history.replaceState({ ...history.state, place: scrollY }, '');
       }}
     >
-      {part && <Back href={addresses[tab]!}>Me</Back>}
+      {play.phase === 'won' && (!part || history.state?.win) ? (
+        <BackToGame phase="won" />
+      ) : (
+        part && <Back href={addresses[tab]!}>Me</Back>
+      )}
       {part ? (
         title
       ) : (
         <>
-          <Profile play={play} edit={id === 'profile'}>
+          <Profile play={play} edit={id === 'profile'} close={() => replaceHash('#me')}>
             {title}
           </Profile>
           {/* Replaces the address, so Back does not go through the parts. */}
@@ -126,7 +158,7 @@ export default function Me({
             title="Part of Me"
             labels={tabs}
             chosen={tab}
-            choose={(i) => location.replace(addresses[i]!)}
+            choose={(i) => replaceHash(addresses[i]!)}
           />
         </>
       )}

@@ -1,6 +1,6 @@
 import type { RefObject } from 'react';
 import { chapters, isDone, openLevel, type Level } from './levels/levels';
-import { Back } from './me/Me';
+import { BackToGame } from './me/Me';
 import { openingOf } from './engine/puzzleId';
 import styles from './Game.module.css';
 import { Dots } from './Dots';
@@ -66,7 +66,7 @@ export default function Chapters({
   const next = openLevel(best);
   return (
     <section className={styles.chapters}>
-      <Back href="#">Start</Back>
+      <BackToGame phase={play.phase} />
       <h2 ref={heading} tabIndex={-1}>
         Classic
       </h2>
