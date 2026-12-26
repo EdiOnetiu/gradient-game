@@ -55,6 +55,8 @@
 }
 .grid {
   --gap: 4px;
+  /* Half of it belongs to each tile. */
+  --line: 2px;
   --tile-radius: 5px;
   display: grid;
   grid-auto-rows: minmax(0, 1fr);
@@ -67,6 +69,7 @@
 /* Keeps seven tiles at 38px on the smallest phone. */
 .grid[data-wide='true'] {
   --gap: 3px;
+  --line: 1.5px;
 }
 .grid[data-solved='true'] {
   --gap: 0px;
