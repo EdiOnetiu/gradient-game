@@ -10,6 +10,15 @@ test('finds the link of this game in a copied text', () => {
   // A field for one line drops the line break before the link.
   expect(linkIn(`  Can you restore this gradient? Undos: 0${link}\n`)).toBe(inside);
   expect(linkIn(link + '&swaps=ab')).toBe(inside + '&swaps=ab');
+  for (const [before, after] of [
+    ['Play ', '.'],
+    ['(', ')'],
+    ['“', '”, then tell me!'],
+    ['<', '>'],
+  ] as const) {
+    expect(linkIn(before + link + after)).toBe(inside);
+    expect(linkIn(before + link + '&swaps=ab' + after)).toBe(inside + '&swaps=ab');
+  }
 });
 
 test('opens nothing else', () => {

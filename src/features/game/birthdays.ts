@@ -37,6 +37,8 @@ const names = new Map([
   ['69914bfff4282488fc1ee6a6', named(3, 24)],
   ['c68226fdd2a65e1d96d23a83', named(7, 18)],
 ]);
+// Whether these corners would tell a date.
+export const isBirthday = (corners = '') => names.has(corners);
 // Known by its colors, so it keeps its name after a shuffle.
 export const birthdayOf = (id: string) =>
   id.startsWith('v3-5x5-') ? names.get(id.split('-')[2]!) : undefined;

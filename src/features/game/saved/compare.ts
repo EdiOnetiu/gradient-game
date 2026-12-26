@@ -1,3 +1,4 @@
+import { isBirthday } from '../birthdays';
 import { badgeIds, badgesOf } from './badgeRules';
 import { colorsFound } from './found';
 import type { records } from './progress';
@@ -52,7 +53,12 @@ const version = '1';
 export const comparePrefix = '#compare/';
 
 export function compareLink({ name, corners, title, numbers, badges }: Side) {
-  const kept = Object.entries({ name, corners, title }).filter((entry) => entry[1]);
+  // Anyone can look up the date of a birthday gradient, so it stays out.
+  const picture = isBirthday(corners) ? undefined : corners;
+  // The place of a badge instead of its name, because the link must not tell a secret one.
+  const place = badgeIds.indexOf(title!);
+  const known = place < 0 ? title : String(place);
+  const kept = Object.entries({ name, corners: picture, title: known }).filter((entry) => entry[1]);
   const params = new URLSearchParams({
     ...Object.fromEntries(kept),
     numbers: numbers.join('.'),
@@ -72,15 +78,17 @@ export function readSide(hash: string): Side | null {
   if (get('v') !== version || !/^\d{1,6}(\.\d{1,6}){5}$/.test(get('numbers'))) return null;
   const numbers = get('numbers').split('.').map(Number);
   if (numbers[5]! > 1000 || !/^[01]{1,99}$/.test(get('badges'))) return null;
-  const { name = '', corners, title } = parseProfile(Object.fromEntries(params));
+  // Links from before have the name of a badge.
+  const title = badgeIds[Number(get('title') || NaN)] ?? get('title');
+  const { name = '', ...profile } = parseProfile({ ...Object.fromEntries(params), title });
   // Badges are only added at the end, so a longer list from a later version still fits.
   const badges = new Set(badgeIds.filter((_, i) => get('badges')[i] === '1'));
   // A name needs something to see.
   const seen = /[\p{L}\p{N}\p{P}\p{S}]/u.test(name);
   return {
     name: seen ? name.trim() : undefined,
-    corners,
-    title,
+    corners: profile.corners,
+    title: profile.title,
     numbers,
     badges,
     known: get('badges').length,

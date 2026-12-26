@@ -3,6 +3,7 @@ import { CopyHere } from '../Copied';
 import styles from '../Game.module.css';
 import { Group } from '../Group';
 import Icon from '../Icon';
+import { isBirthday } from '../birthdays';
 import { chapters } from '../levels/levels';
 import { badgesOf, type Badge } from '../saved/badgeRules';
 import { compareLink, knows, numberNames, readSide, sideOf, type Side } from '../saved/compare';
@@ -15,10 +16,29 @@ import { Picture } from './Profile';
 
 const number = new Intl.NumberFormat('en-GB');
 
+// Begins again with another link, so that none with a removed name or picture stays to be copied.
+function Send({ link }: { link: string }) {
+  const { notice, send, answer } = useSending();
+  return (
+    <>
+      <Group>
+        <div className={styles.rows}>
+          <button onClick={() => send('Gradient Game · Compare with me', link)}>
+            <Icon name="share" />
+            {notice === 'Link copied.' ? notice : 'Share link'}
+          </button>
+        </div>
+      </Group>
+      {answer}
+    </>
+  );
+}
+
 // The way to send the own side, from Me or back to a friend. Says first what the link shows.
 export function SendSide({ play, back = false }: { play: Play; back?: boolean }) {
   const dialog = useRef<HTMLDialogElement>(null);
-  const { notice, send, answer } = useSending();
+  const { after, profile } = play;
+  const link = useMemo(() => compareLink(sideOf(after, profile)), [after, profile]);
   const open = () => dialog.current?.showModal();
   return (
     <>
@@ -50,23 +70,11 @@ export function SendSide({ play, back = false }: { play: Play; back?: boolean })
           <p>
             <b>It never shows</b> your birthday, dates or gradients.
           </p>
+          {isBirthday(profile.corners) && (
+            <p>Your picture is a birthday gradient, so your friend sees the usual one instead.</p>
+          )}
         </Group>
-        <Group>
-          <div className={styles.rows}>
-            <button
-              onClick={() =>
-                send(
-                  'Gradient Game · Compare with me',
-                  compareLink(sideOf(play.after, play.profile)),
-                )
-              }
-            >
-              <Icon name="share" />
-              {notice === 'Link copied.' ? notice : 'Share link'}
-            </button>
-          </div>
-        </Group>
-        {answer}
+        <Send key={link} link={link} />
       </Sheet>
     </>
   );
