@@ -312,6 +312,31 @@ for (const [mode, level, size] of [
       await expect(page.getByRole('region', { name: 'Your week' })).toContainText(
         'Monday 21 December, solved',
       );
+      // A tap on the picture turns it, and nothing moves.
+      const grid = page.getByRole('grid');
+      const turn = page.getByRole('button', { name: 'Fingerprint of today’s Daily' });
+      const places = async () => {
+        const [board, word] = [(await grid.boundingBox())!, (await turn.boundingBox())!];
+        return [board.width, board.height, word.y - board.y].map(Math.round);
+      };
+      const before = await places();
+      await expect(turn).toHaveAttribute('aria-pressed', 'false');
+      const tap = () => turn.click({ position: { x: 60, y: -60 } });
+      await tap();
+      await expect(turn).toHaveAttribute('aria-pressed', 'true');
+      const print = page.getByRole('img', { name: 'Swap fingerprint' }).locator('canvas');
+      expect(await places()).toEqual(before);
+      expect(Math.round((await print.boundingBox())!.height)).toBe(before[1]);
+      await tap();
+      await expect(print).toHaveCount(0);
+      await turn.press('Enter');
+      await expect(print).toBeVisible();
+      expect(await turn.evaluate((node) => getComputedStyle(node).fontFamily)).toContain('DM Sans');
+      // It starts with the colors again.
+      await page.getByRole('link', { name: 'Me', exact: true }).click();
+      await expect(turn).toHaveCount(0);
+      await page.goBack();
+      await expect(turn).toHaveAttribute('aria-pressed', 'false');
       // The week and the fact take the place of the Zen card.
       await page.setViewportSize({ width: 360, height: 672 });
       await expect(page.getByRole('button', { name: 'Start Classic' })).toBeInViewport({

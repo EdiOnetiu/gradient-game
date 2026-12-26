@@ -156,7 +156,8 @@ export default function Help({ dialog }: { dialog: RefObject<HTMLDialogElement |
         <Fold name="help" icon="turn" title="Fingerprint">
           <p>
             Every swap leaves a line from tile to tile. So each way home looks different. In a duet
-            swap one swap brings two tiles home.
+            swap one swap brings two tiles home. Once today’s Daily is solved, tap its picture to
+            see yours.
           </p>
           {picture(
             <Framed puzzle={sample.puzzle}>

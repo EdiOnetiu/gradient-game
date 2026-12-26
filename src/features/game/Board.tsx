@@ -34,6 +34,8 @@ interface BoardProps {
   settle?: () => void;
   // What lies on top.
   children?: ReactNode;
+  // The button below that turns the picture.
+  turn?: ReactNode;
 }
 
 // A locked tile answers a tap. The style sheet leaves it still where motion is reduced.
@@ -93,6 +95,7 @@ export default function Board({
   arriving = false,
   settle,
   children,
+  turn,
 }: BoardProps) {
   const { width, height, colors } = puzzle;
   // From the top right around to the top left.
@@ -372,6 +375,7 @@ export default function Board({
         ))}
       </div>
       {children}
+      {turn}
     </div>
   );
 }

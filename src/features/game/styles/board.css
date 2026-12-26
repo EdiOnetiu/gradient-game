@@ -47,7 +47,7 @@
   inset: 9px;
 }
 .over canvas {
-  margin: 0;
+  border-radius: 9px;
 }
 .grid {
   --gap: 4px;
