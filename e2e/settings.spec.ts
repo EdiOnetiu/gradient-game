@@ -112,10 +112,16 @@ test('Help opens one row at a time and leads to the pages', async ({ page }) => 
   await help.locator('summary', { hasText: 'Colors' }).click();
   await expect(open).toHaveCount(1);
   // Reading goes on at the same place.
-  await help.evaluate((node) => (node.scrollTop = 300));
+  await help.evaluate(
+    (node) =>
+      new Promise((done) => {
+        // The place is noted with this event, which a slow machine sends late.
+        node.addEventListener('scroll', done, { once: true });
+        node.scrollTop = 300;
+      }),
+  );
   const place = await help.evaluate((node) => node.scrollTop);
   expect(place).toBeGreaterThan(100);
-  await page.waitForTimeout(100);
   await page.keyboard.press('Escape');
   await expect(help).toBeHidden();
   await page.getByRole('button', { name: 'Help', exact: true }).click();
