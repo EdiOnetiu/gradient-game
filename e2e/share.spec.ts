@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { pastIntro, solveLevel } from './helpers';
+import { pastIntro, perfectSolve, solveLevel } from './helpers';
 
 test.beforeEach(pastIntro);
 
@@ -380,6 +380,70 @@ test('a friend sees both fingerprints, but only after solving', async ({ page, b
   await expect(both.getByRole('figure', { name: 'Your friend' })).toBeVisible();
   expect(await friend.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   await context.close();
+});
+
+test('the fingerprint of the friend whose game was accepted stays', async ({ page, context }) => {
+  const id = 'v3-4x4-35236fda346627c1c9ffd572-c-7';
+  const short = perfectSolve(id, 0).swaps;
+  // The same way with one swap made and taken back by hand.
+  const long = short.slice(0, 2) + short.slice(0, 2) + short;
+  await page.goto('./?puzzle=' + id + '&swaps=' + short);
+  await page.getByRole('button', { name: /^Play shared puzzle/ }).click();
+  const other = await context.newPage();
+  await other.goto('./?puzzle=' + id + '&swaps=' + long);
+  await expect(other.getByText('Your friend’s fingerprint waits for you')).toBeVisible();
+  await other.getByRole('button', { name: 'Back to start' }).click();
+  const friend = () =>
+    page.evaluate(
+      () => JSON.parse(localStorage.getItem('gradient-game.attempt.v3.Shared')!).friend,
+    );
+  expect(await friend()).toBe(short);
+  // Going on with the own game leaves the other link too.
+  await other.goto('./?puzzle=' + id + '&swaps=' + long);
+  await other.getByRole('button', { name: /^Keep my game/ }).click();
+  expect(await friend()).toBe(short);
+  await page.reload();
+  await page.getByRole('button', { name: /^Continue shared puzzle/ }).click();
+  await solveLevel(page, 'Shared');
+  await expect(page.getByRole('figure', { name: 'Your friend' })).toBeVisible();
+});
+
+test('a link to copy never keeps a fingerprint the player took out', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'share', { value: undefined });
+    Object.defineProperty(navigator, 'clipboard', {
+      value: {
+        writeText: () =>
+          new Promise((_, reject) => Object.assign(window, { refuse: () => reject(Error()) })),
+      },
+    });
+  });
+  const refuse = () => page.evaluate(() => (window as unknown as { refuse: () => void }).refuse());
+  await page.goto('./?puzzle=v3-4x4-35236fda346627c1c9ffd572-c-7');
+  await page.getByRole('button', { name: /^Play shared puzzle/ }).click();
+  await solveLevel(page, 'Shared');
+  await page.getByRole('button', { name: 'Share', exact: true }).click();
+  const text = page.getByLabel('Share text');
+  const together = page.getByRole('switch', { name: 'Send my fingerprint' });
+  for (const name of ['Share puzzle', 'Share result']) {
+    await together.check();
+    await page.getByRole('button', { name }).click();
+    await refuse();
+    await expect(text).toHaveValue(/&swaps=/);
+    await together.uncheck();
+    await expect(text).toHaveCount(0);
+    // The browser refuses only after the switch.
+    await together.check();
+    await page.getByRole('button', { name }).click();
+    await together.uncheck();
+    await refuse();
+    await page.waitForTimeout(100);
+    await expect(text).toHaveCount(0);
+    await expect(page.getByText('Select and copy the text below.')).toHaveCount(0);
+    await page.getByRole('button', { name }).click();
+    await refuse();
+    await expect(text).toHaveValue(/puzzle=[^&]+$/);
+  }
 });
 
 test('a solved Daily becomes a picture with its number, score and name', async ({ page }) => {

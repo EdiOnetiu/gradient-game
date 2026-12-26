@@ -34,6 +34,8 @@ export default function Share({
   const [view, setView] = useState<View | null>(null);
   const [last, setLast] = useState<View | null>(null);
   const [together, setTogether] = useState(true);
+  // Counts what was shared, so that a late answer to an older one is dropped.
+  const turn = useRef(0);
   const { puzzle, mode, phase, history, hints, undos } = game;
   const { id, day, width, height } = puzzle;
   const item = { puzzle, history: fingerprint ? history : [] };
@@ -54,9 +56,14 @@ export default function Share({
       ? ' · Solved!'
       : ` · ${score}/1000 · Swaps: ${history.length} · Hints: ${hints} · Undos: ${undos}`);
 
-  async function share(text?: string) {
+  function forget() {
     setManual('');
     setNotice('');
+    return ++turn.current;
+  }
+
+  async function share(text?: string) {
+    const mine = forget();
     if (navigator.share) {
       try {
         await navigator.share({ text: text ?? title, url: url.href });
@@ -68,17 +75,18 @@ export default function Share({
     const content = text ? text + '\n' + url.href : url.href;
     try {
       await navigator.clipboard.writeText(content);
-      setNotice(text ? 'Result copied.' : 'Link copied.');
+      if (mine === turn.current) setNotice(text ? 'Result copied.' : 'Link copied.');
     } catch {
+      if (mine !== turn.current) return;
       setManual(content);
       setNotice('Select and copy the text below.');
     }
   }
 
   async function shareArt() {
-    setManual('');
-    setNotice('');
-    setNotice(await shareCanvas(() => artwork(item), sharedName(item), title));
+    const mine = forget();
+    const answer = await shareCanvas(() => artwork(item), sharedName(item), title);
+    if (mine === turn.current) setNotice(answer);
   }
 
   const options = (
@@ -98,7 +106,11 @@ export default function Share({
               type="checkbox"
               role="switch"
               checked={together}
-              onChange={(e) => setTogether(e.target.checked)}
+              onChange={(e) => {
+                setTogether(e.target.checked);
+                // The text to copy still holds the other link.
+                forget();
+              }}
             />
           </label>
           <p>It travels in the link. Your friend sees it beside their own, after solving.</p>

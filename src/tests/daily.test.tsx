@@ -2,6 +2,9 @@ import { beforeEach, expect, test, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import App from '../App';
 import { dailyOn, firstDay } from '../features/game/daily';
+import { hintFor } from '../features/game/engine/classic';
+import { beginAttempt, gameReducer } from '../features/game/engine/game';
+import { addFriend } from '../features/game/saved/friend';
 import {
   fresh,
   attemptKey,
@@ -77,6 +80,51 @@ test('a Daily link opened before midnight and played after it is late', () => {
     fireEvent.click(screen.getByText(/Play shared Daily/));
     const saved = JSON.parse(localStorage.getItem(attemptKey('Daily'))!);
     expect(saved).toMatchObject({ day: '2026-12-31', late: true });
+  } finally {
+    history.replaceState(null, '', '/');
+    vi.useRealTimers();
+  }
+});
+
+test('a link from a friend waits for its Daily, also past midnight and behind a game', () => {
+  vi.useFakeTimers({ now: new Date('2026-12-20T12:00Z') });
+  const { puzzle } = dailyOn('2026-12-20')!;
+  let game = beginAttempt('Daily', puzzle);
+  while (game.phase === 'playing') {
+    const [from, position] = hintFor(game.board)!;
+    game = gameReducer(game, { type: 'drag', from, position });
+  }
+  const url = new URL('/?daily=2026-12-20', location.href);
+  addFriend(url, game.history);
+  const waits = 'Your friend’s fingerprint waits for you at the end.';
+  try {
+    for (const playing of [false, true]) {
+      localStorage.clear();
+      localStorage.setItem('gradient-game.intro.v1', 'true');
+      vi.setSystemTime(new Date('2026-12-19T23:59:58Z'));
+      history.replaceState(null, '', url);
+      render(<App />);
+      if (playing) begin('Zen');
+      expect(screen.queryByText(waits)).toBeNull();
+      expect(document.body.textContent).not.toContain('Play shared');
+      act(() => vi.advanceTimersByTime(5000));
+      if (playing) {
+        expect(screen.queryByText(waits)).toBeNull();
+        fireEvent.click(screen.getByRole('link', { name: 'Gradient Game' }));
+      }
+      expect(screen.getByText(waits)).toBeVisible();
+      if (!playing) {
+        fireEvent.click(screen.getByText(/Play shared Daily/));
+        const { friend } = JSON.parse(localStorage.getItem(attemptKey('Daily'))!);
+        expect(friend).toBe(url.searchParams.get('swaps'));
+      } else {
+        // Leaving it is an answer too.
+        fireEvent.click(find('Back to start'));
+        expect(screen.queryByText(waits)).toBeNull();
+        expect(location.search).toBe('');
+      }
+      cleanup();
+    }
   } finally {
     history.replaceState(null, '', '/');
     vi.useRealTimers();

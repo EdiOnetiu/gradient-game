@@ -178,7 +178,7 @@ export default function Victory({ play, fingerprint }: { play: Play; fingerprint
           Start
         </button>
       </Share>
-      <Together item={game} />
+      <Together item={game} swaps={game.friend} />
       {chapter && closes && <Poster {...posterOf(chapter)} />}
       {daily && after.solved.has(dailyDay) && (
         <>

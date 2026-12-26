@@ -47,6 +47,7 @@ export function removeOldProgress() {
     'size',
     'favorites.v1',
     'daily',
+    'friends.v1',
   ])
     write('gradient-game.' + name, null);
 }

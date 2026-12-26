@@ -41,10 +41,11 @@ const unsaved: Partial<Record<Mode, Game>> = {};
 export const hasUnsaved = () => Object.keys(unsaved).length > 0;
 
 export function saveAttempt(game: Game) {
-  const { mode, puzzle, history, hints, undos, hint } = game;
+  const { mode, puzzle, history, hints, undos, hint, friend } = game;
   if (game.phase !== 'playing') return clearAttempt(mode);
   const late = game.late || undefined;
-  const entry = { id: puzzle.id, day: puzzle.day, history, hints, undos, activeHint: !!hint, late };
+  const { id, day } = puzzle;
+  const entry = { id, day, history, hints, undos, activeHint: !!hint, late, friend };
   if ((mode === 'Daily' && !setAsideEarly()) || !write(attemptPrefix + mode, entry)) {
     unsaved[mode] = game;
     return false;
@@ -52,7 +53,7 @@ export function saveAttempt(game: Game) {
   delete unsaved[mode];
   own[mode] = JSON.stringify(entry);
   // From here on this Daily is an ordinary saved game.
-  if (puzzle.day) write(waitingPrefix + puzzle.day, null);
+  if (day) write(waitingPrefix + day, null);
   return true;
 }
 
@@ -104,7 +105,7 @@ export function loadAttempts() {
 }
 
 export function restore(mode: Mode, saved: any): Game | null {
-  const { id, day, history, hints, undos, activeHint, late = false } = saved ?? {};
+  const { id, day, history, hints, undos, activeHint, late = false, friend } = saved ?? {};
   if (
     typeof id !== 'string' ||
     !Array.isArray(history) ||
@@ -125,7 +126,16 @@ export function restore(mode: Mode, saved: any): Game | null {
   const game = beginAttempt(mode, daily ? { ...puzzle, day } : puzzle);
   const board = replay(game, history, false);
   if (!board) return null;
-  return { ...game, board, history, hints, undos, hint: activeHint ? hintFor(board) : null, late };
+  return {
+    ...game,
+    board,
+    history,
+    hints,
+    undos,
+    hint: activeHint ? hintFor(board) : null,
+    late,
+    friend: typeof friend === 'string' ? friend : undefined,
+  };
 }
 
 export function replay(game: Game, history: unknown[], complete: boolean) {

@@ -18,7 +18,7 @@ import { useWakeLock } from './wakeLock';
 import { createGradient, sizes, type Choice, type Size } from './engine/generate';
 import type { Place } from './engine/atlas';
 import { newColors } from './saved/found';
-import { keepFriend } from './saved/friend';
+import { friendFromUrl, friendParam } from './saved/friend';
 import { seasonIn, type Mood } from './engine/season';
 import { beginAttempt, gameReducer, initialState } from './engine/game';
 import { levelOf, openLevel } from './levels/levels';
@@ -110,6 +110,8 @@ export function useGame() {
   const [after, setAfter] = useState(summary);
   const [earned, setEarned] = useState<readonly Badge[]>([]);
   const [discovered, setDiscovered] = useState<readonly Place[]>([]);
+  // The Daily of a link, and whether the player played or left it.
+  const [answered, setAnswered] = useState(false);
   const [linked] = useState(() => new URL(location.href).searchParams.get('daily'));
   const date = useSyncExternalStore(watchClock, checkedDay);
   // A device set ahead may have opened a future day before the site was asked.
@@ -123,6 +125,11 @@ export function useGame() {
   // A victory may stay open past midnight.
   if (date && date !== after.today) setAfter(records(date));
   if (tooEarly(challenge)) setChallenge(null);
+  // It has begun by now. A game under way is not interrupted.
+  else if (setup && !answered && validDay(linked) && date && linked <= date) {
+    setAnswered(true);
+    setChallenge(challengeFromUrl(new URL(location.href), date));
+  }
   if (tooEarly(game)) dispatch({ type: 'reset' });
   const { mode } = challenge ?? game;
   const daily = mode === 'Daily';
@@ -225,10 +232,11 @@ export function useGame() {
   function clearChallenge() {
     if (!challenge) return;
     const url = new URL(location.href);
-    keepFriend(url, challenge.puzzle);
+    url.searchParams.delete(friendParam);
     url.searchParams.delete('daily');
     url.searchParams.delete('puzzle');
     window.history.replaceState(null, '', url);
+    setAnswered(true);
     setChallenge(null);
   }
 
@@ -266,11 +274,15 @@ export function useGame() {
     if (leaves) setSaved(loadAttempts());
     if (leaves || phase === 'won') setSummary(records(today()));
     if (action === 'challenge') {
-      clearChallenge();
       if (challenge) {
+        const friend = friendFromUrl(new URL(location.href), challenge.puzzle);
+        clearChallenge();
         const attempt =
           kept(challenge.puzzle.day) ?? beginAttempt(challenge.mode, challenge.puzzle, today());
-        dispatch({ type: 'continue', attempt });
+        dispatch({
+          type: 'continue',
+          attempt: { ...attempt, friend: friend ?? attempt.friend },
+        });
         focusAfter.current = 'board';
         setMessage('Challenge started.');
       }
