@@ -2,12 +2,17 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  margin: var(--section) 0 8px;
 }
 .chapters h3 > span:not(.spoken) {
   color: var(--muted);
-  font-weight: 500;
+  font-weight: 400;
+}
+.chapters .closed + .closed {
+  margin-top: var(--stack);
 }
 .chapters .closed {
+  margin-bottom: 0;
   background: var(--panel);
   border-radius: 16px;
   padding: var(--pad);
@@ -19,7 +24,7 @@
   width: 100%;
   min-height: 0;
   margin: 0;
-  padding: 4px;
+  padding: 4px 0;
   border: 0;
   background: none;
   color: inherit;
@@ -67,7 +72,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 4px;
+  gap: 8px;
   box-sizing: border-box;
   aspect-ratio: 1;
   margin-bottom: 6px;

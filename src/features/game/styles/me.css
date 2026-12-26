@@ -49,11 +49,8 @@
   align-items: center;
   gap: 12px;
 }
-.sheet > .portrait {
-  margin-top: 12px;
-}
 .streak {
-  margin: 16px 0 0;
+  margin: var(--section) 0 0;
   padding: var(--pad);
   background: var(--panel);
   border-radius: 16px;
@@ -84,7 +81,7 @@
 .older {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 8px;
   width: fit-content;
   min-height: 44px;
   padding-inline: 8px;
@@ -130,7 +127,7 @@
   color: var(--ink);
 }
 .stats h3 {
-  margin: var(--gap) 0 8px;
+  margin: var(--section) 0 8px;
   text-align: start;
 }
 .stats > h3:first-child,
@@ -140,7 +137,7 @@
 .wall {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(max(8em, 50% - 6px), 1fr));
-  gap: 12px;
+  gap: var(--stack);
 }
 .wall li,
 .wide {
@@ -164,7 +161,7 @@
   flex-basis: 100%;
 }
 .wall + .wide {
-  margin-top: 12px;
+  margin-top: var(--stack);
 }
 /* A season is a page of six by five. */
 .album {
@@ -201,7 +198,7 @@
 }
 /* The poster of last month. */
 .month {
-  margin-top: 28px;
+  margin-top: var(--section);
   padding: 4px var(--pad);
   background: var(--panel);
   border-radius: 16px;
@@ -213,8 +210,8 @@
 .doors {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(max(8em, 50% - 6px), 1fr));
-  gap: 12px;
-  margin-top: 28px;
+  gap: var(--stack);
+  margin-top: var(--section);
 }
 .doors a {
   display: grid;
@@ -234,10 +231,10 @@
   outline-offset: 1px;
 }
 .doors b {
-  margin-top: 10px;
+  margin-top: 8px;
   color: var(--ink);
   font:
-    600 1.5rem / 1.2 'Space Grotesk',
+    600 1.75rem / 1.2 'Space Grotesk',
     sans-serif;
 }
 .doors .album {

@@ -28,7 +28,7 @@
 .calendar th {
   color: var(--muted);
   font-size: 0.875em;
-  font-weight: 500;
+  font-weight: 400;
 }
 .calendar td {
   /* Square, also in a week without playable days. */
@@ -92,7 +92,7 @@
   align-items: baseline;
   justify-content: space-between;
   gap: 0 12px;
-  margin-top: 16px;
+  margin-top: var(--section);
 }
 .part h3 {
   text-align: start;
@@ -102,4 +102,11 @@
   padding-block: 12px;
   color: inherit;
   font-weight: 600;
+}
+/* Their targets add no height to the row. */
+.part > :is(a, button, div) {
+  margin-block: -12px;
+}
+.part > .quiet {
+  padding-inline: 0;
 }

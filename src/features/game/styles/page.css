@@ -10,6 +10,14 @@
   --on-accent: light-dark(white, #222327);
   /* The room inside every card and sheet. */
   --pad: 16px;
+  /* The same distances and sizes on every screen: above a section, below the title of a page or a
+     sheet, and between buttons, tiles or cards. */
+  --section: 28px;
+  --below-title: 16px;
+  --stack: 12px;
+  /* The full width button that leads on. */
+  --main: 54px;
+  --tiny: 0.75rem;
   /* The room below the last thing on a page. */
   --foot: max(16px, env(safe-area-inset-bottom));
 }
@@ -17,6 +25,12 @@
 @media (display-mode: standalone) and (pointer: coarse) {
   :root {
     --foot: calc(32px + env(safe-area-inset-bottom));
+  }
+}
+
+@media (max-height: 38rem) {
+  :root {
+    --main: 50px;
   }
 }
 
@@ -39,11 +53,19 @@ body {
   overflow-wrap: anywhere;
   line-height: 1.45;
 }
+.container :is(b, strong) {
+  font-weight: 600;
+}
+/* The heading of a section, on a page, in a card and in a sheet. */
+.container :is(h3, .tip h2, .earned > b) {
+  font-size: 1.125rem;
+  font-weight: 700;
+}
 
 .title {
   font-family: 'Space Grotesk', system-ui, sans-serif;
   font-weight: 600;
-  font-size: clamp(1.05rem, 6cqi, 2.1rem);
+  font-size: clamp(1.05rem, 6cqi, 1.5rem);
   margin: 0;
 }
 
@@ -59,7 +81,7 @@ body {
 
 /* Beside three icons. On a narrow screen a long name wraps next to the mark. */
 .title:has(+ a) {
-  font-size: clamp(1.05rem, 5.5cqi, 2.1rem);
+  font-size: clamp(1.05rem, 5.5cqi, 1.5rem);
   line-height: 1.2;
   padding-left: 1.45em;
   text-indent: -1.45em;
