@@ -44,8 +44,7 @@ export const isReadable = ({ width, height, colors }: Puzzle) =>
 export const isClean = (puzzle: Puzzle) =>
   isReadable(puzzle) && 100 * average(puzzle.colors.map(toOklab).map(dirt)) <= 0.5;
 
-// The gap, less a price for gray, dark or muddy tiles. A soft gradient may be pale and one of the
-// night dark.
+// The gap, less a price for gray, dark or muddy tiles. A soft gradient may be pale.
 function rate(corners: Corners, width: number, height: number, look?: Look) {
   const colors = blend(corners, width, height);
   if (!colors.every(toRgb)) return -Infinity;
@@ -55,9 +54,8 @@ function rate(corners: Corners, width: number, height: number, look?: Look) {
     gapOf(colors) -
     Math.max(0, (look === 'soft' ? 0.04 : 0.062) - Math.min(...strength)) * 60 -
     Math.max(0, (look === 'soft' ? 0.07 : 0.115) - average(strength)) * 60 -
-    (look === 'night'
-      ? 0
-      : Math.max(0, 0.64 - average(light)) * 40 + Math.max(0, 0.4 - Math.min(...light)) * 30) -
+    Math.max(0, 0.64 - average(light)) * 40 -
+    Math.max(0, 0.4 - Math.min(...light)) * 30 -
     average(colors.map(dirt)) * colors.length * 12
   );
 }
@@ -162,10 +160,10 @@ export function createGradient(
   seed: number,
   random = Math.random,
   now?: Season,
-  mood: Mood = 'any',
+  mood?: Mood,
 ): Puzzle {
   const season = now && random() >= 0.4 ? now : undefined;
-  const look = mood === 'any' ? season : mood;
+  const look = mood ?? season;
   const end = performance.now() + patience;
   const found =
     size === '7x7' ? null : search(size, seed, random, () => performance.now() > end, look);

@@ -7,7 +7,7 @@ export const news = [
       'Me shows your picture, the colors you found and an album of the seasons.',
       'Classic has three new chapters: Quiet Garden, City Lights and Sweet Shop.',
       'Share a solved gradient, and a friend sees both fingerprints at the end.',
-      'Zen has moods: soft, warm, cool and night.',
+      'Zen has moods: soft, warm and cool.',
     ],
   },
 ];

@@ -2,6 +2,7 @@ import { today } from './clock';
 import { validDay } from '../engine/daily';
 import { modes } from '../engine/game';
 import { parsePuzzle } from '../engine/puzzleId';
+import { moods } from '../engine/season';
 import { type Mode, restore } from './attempts';
 import { text, read, write, keysWith } from './local';
 import {
@@ -13,7 +14,6 @@ import {
   namePrefix,
   sizeKey,
   moodKey,
-  moodFrom,
   profileKey,
   savedProfile,
   parseProfile,
@@ -52,7 +52,8 @@ const portable: Record<string, (value: any, rest: string) => boolean> = {
   [settingsKey]: (value, rest) => !rest && value !== null && typeof value === 'object',
   [southKey]: (value, rest) => !rest && typeof value === 'boolean',
   [sizeKey]: (value, rest) => !rest && !!sizeFrom(value),
-  [moodKey]: (value, rest) => !rest && !!moodFrom(value),
+  // The first two moods are gone, but files with them stay valid.
+  [moodKey]: (value, rest) => !rest && ['any', 'night', ...moods].includes(value as string),
 };
 
 function isPortable(key: string, value: unknown) {

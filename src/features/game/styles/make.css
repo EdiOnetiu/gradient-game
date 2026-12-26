@@ -80,11 +80,7 @@
 }
 .row .make {
   grid-column: 1 / -1;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 4px 0;
+  text-align: center;
 }
 /* The picture and its button stay below the title while the choices scroll. Its height does not
    depend on the text beside it, so nothing jumps. */

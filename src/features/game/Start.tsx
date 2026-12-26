@@ -5,14 +5,13 @@ import { createAfterglow } from './engine/afterglow';
 import { isSunday } from './engine/daily';
 import { sizes, type Choice } from './engine/generate';
 import { openingOf, solutionOf } from './engine/puzzleId';
-import { moods, type Mood } from './engine/season';
+import { moods } from './engine/season';
 import styles from './Game.module.css';
 import Icon from './Icon';
 import { friendFromUrl } from './saved/friend';
 import Install from './Install';
 import { Mini } from './Thumb';
 import Own from './Own';
-import Select from './Select';
 import { cardButton, label, type Play } from './useGame';
 import { daysPlayed, Offer, streakText } from './Streak';
 import Week, { Repair } from './Week';
@@ -136,7 +135,7 @@ function Journey({ level, play }: { level: Level | undefined; play: Play }) {
   );
 }
 
-const moodNames = { any: 'Any mood', soft: 'Soft', warm: 'Warm', cool: 'Cool', night: 'Night' };
+const moodNames = { soft: 'Soft', warm: 'Warm', cool: 'Cool' };
 
 // One line with one main button. A new game beside an unfinished one starts from a quiet link.
 function Row({ play, mode }: { play: Play; mode: 'Classic' | 'Zen' | 'Shared' }) {
@@ -238,18 +237,19 @@ function Row({ play, mode }: { play: Play; mode: 'Classic' | 'Zen' | 'Shared' })
         </fieldset>
       )}
       {mode === 'Zen' && (
-        <div className={styles.make}>
-          <Select
-            aria-label="Mood for a new Zen game"
-            value={mood}
-            onChange={({ target }) => chooseMood(target.value as Mood)}
-          >
-            {moods.map((one) => (
-              <option key={one} value={one}>
+        <div role="group" aria-label="Mood for a new Zen game" className={styles.moods}>
+          {moods.map((one) => (
+            <button key={one} aria-pressed={mood === one} onClick={() => chooseMood(one)}>
+              <span>
+                <i data-mood={one} />
                 {moodNames[one]}
-              </option>
-            ))}
-          </Select>
+              </span>
+            </button>
+          ))}
+        </div>
+      )}
+      {mode === 'Zen' && (
+        <div className={styles.make}>
           <Own key={freeSize} size={freeSize} />
         </div>
       )}

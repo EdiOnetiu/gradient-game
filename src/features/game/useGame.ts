@@ -399,7 +399,9 @@ export function useGame() {
     setMessage('');
   }
 
-  function chooseMood(next: Mood) {
+  // The chosen one again clears it.
+  function chooseMood(pressed: Mood) {
+    const next = pressed === mood ? undefined : pressed;
     saveMood(next);
     setMood(next);
   }
