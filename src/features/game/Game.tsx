@@ -45,8 +45,10 @@ export default function Game({ offline }: { offline: string }) {
   const fingerprint = phase === 'won' && turned === current;
 
   const screen = useScreen();
-  // Everywhere but on the board, where a game or a win would go away.
-  useNewVersion((screen !== 'game' || phase === 'preview') && !challenge && !play.saveFailed);
+  // A game waits on the board while Me covers it, and only the player says which one to keep if
+  // another tab has saved one too. A win that is recorded may go when it is not on screen.
+  const idle = phase === 'preview' || (phase === 'won' && screen !== 'game');
+  useNewVersion(idle && !challenge && !saveFailed && !settingsFailed);
   // Leaving answers an open question with no.
   if (pending && pending.screen !== location.hash) play.dismiss();
   const level = mode === 'Classic' ? levelOf(puzzle.id) : undefined;
