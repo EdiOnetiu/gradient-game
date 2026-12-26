@@ -186,7 +186,7 @@
 }
 .facts {
   display: grid;
-  gap: 16px;
+  gap: var(--stack);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -219,6 +219,8 @@
   align-items: center;
   width: fit-content;
   min-height: 44px;
+  /* The arrow itself stands on the edge. */
+  margin-inline-start: -7px;
   padding-right: 8px;
   color: inherit;
   font-weight: 600;
@@ -260,8 +262,12 @@ button.back span {
   text-decoration: underline;
 }
 :is(.page, .chapters) > :is(h2, p) {
-  margin: 0 0 12px;
+  margin: 0 0 var(--below-title);
   text-align: start;
+}
+.page > h2 + *,
+.page > h2 + section > :first-child {
+  margin-top: 0;
 }
 .page > section > p:first-child,
 .daily > .description {
@@ -311,10 +317,6 @@ button.back span {
   margin: 0;
 }
 
-.birthday .quiet {
-  padding-inline: 0;
-  text-align: start;
-}
 .birthday a {
   display: inline-block;
   padding-block: 12px 8px;

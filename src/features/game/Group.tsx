@@ -29,6 +29,7 @@ export function Fold({
       <summary>
         <Icon name={icon} />
         {title}
+        <Icon name="down" />
       </summary>
       <div>{children}</div>
     </details>

@@ -180,7 +180,10 @@ export default function Victory({ play, fingerprint }: { play: Play; fingerprint
       {play.ownBirthday && <p>Your birthday gradient is always perfect.</p>}
       {!zen && !play.ownBirthday && (
         <details>
-          <summary>Score breakdown</summary>
+          <summary>
+            Score breakdown
+            <Icon name="down" />
+          </summary>
           <p>
             {moves} swaps + {hints * 2} hint cost + {undos} undone = {moves + hints * 2 + undos}{' '}
             counted swaps.

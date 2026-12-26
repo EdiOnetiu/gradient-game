@@ -5,6 +5,7 @@ import Facts from './Facts';
 import { openHere } from './Gallery';
 import { colorsFound } from '../saved/found';
 import styles from '../Game.module.css';
+import Icon from '../Icon';
 import type { Play } from '../useGame';
 
 const together = new Intl.ListFormat('en-GB');
@@ -124,6 +125,7 @@ export default function Colors({ play }: { play: Play }) {
                 <summary>
                   {name}
                   <span>{colors.length} found</span>
+                  <Icon name="down" />
                 </summary>
                 <ul onClick={openHere}>
                   {colors.map(([place, { puzzle }]) => (

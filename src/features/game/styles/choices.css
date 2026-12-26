@@ -7,6 +7,7 @@
   gap: 4px;
   margin: auto;
   background: var(--panel);
+  color: var(--ink);
   border-radius: 16px;
 }
 
@@ -21,7 +22,7 @@
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0 12px;
-  margin-top: 28px;
+  margin-top: var(--section);
 }
 .both h3 {
   grid-column: 1 / -1;
@@ -29,6 +30,9 @@
 }
 .both figure {
   margin: 0;
+}
+.both .print {
+  margin-block: 12px;
 }
 .both figcaption {
   color: var(--muted);
@@ -43,13 +47,10 @@
 .chosen .print {
   flex: 0 0 72px;
 }
-.chosen canvas {
-  margin: 0;
-}
 .print canvas {
   display: block;
   width: 100%;
-  margin: 12px auto;
+  margin: 0 auto;
   border-radius: 10px;
 }
 .panel details .controls {
@@ -92,6 +93,7 @@
 }
 
 .difficulty small {
+  font-size: var(--tiny);
   font-weight: 400;
 }
 

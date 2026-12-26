@@ -82,7 +82,7 @@
   font-weight: 600;
 }
 .group {
-  margin-top: 28px;
+  margin-top: var(--section);
 }
 .group > div {
   background: var(--panel);
@@ -139,20 +139,11 @@
 :is(.group, .finish) summary::-webkit-details-marker {
   display: none;
 }
-:is(.group, .finish) summary::after {
-  content: '';
-  flex: none;
-  width: 8px;
-  height: 8px;
-  margin-inline: auto 5px;
-  border: solid currentcolor;
-  border-width: 0 2px 2px 0;
-  rotate: 45deg;
-  translate: 0 -2px;
+.group summary > svg:last-child {
+  margin-inline-start: auto;
 }
-:is(.group, .finish) [open] > summary::after {
-  rotate: 225deg;
-  translate: 0 2px;
+.container [open] > summary > svg:last-child {
+  rotate: 180deg;
 }
 .group details > div {
   padding-bottom: 12px;
@@ -204,12 +195,8 @@
 .group .portrait p {
   margin: 0;
 }
-/* In line with the fields above it. */
-.group > div > .quiet {
-  padding-inline: 0;
-}
 .group .controls {
-  margin-block: 14px;
+  margin-block: var(--stack);
 }
 .sheet .group .controls button:enabled:not(:hover) {
   background: var(--paper);
@@ -218,7 +205,6 @@
   margin-top: 12px;
 }
 .sheet h3 {
-  font-size: 1.0625rem;
   margin: 0 0 8px;
 }
 .sheet label {
@@ -386,11 +372,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 12px;
+  gap: 8px;
   list-style: none;
-}
-.finish summary::after {
-  margin-inline: 0;
 }
 .sheet dl {
   display: grid;
@@ -439,7 +422,18 @@
   forced-color-adjust: none;
 }
 .sheet .controls {
-  margin-top: 10px;
+  margin-top: var(--stack);
+}
+/* The first thing below the title. */
+.sheet > .grip + * {
+  margin-top: var(--below-title);
+}
+/* These bring some of the room themselves. */
+.sheet > .grip + :is(.back, .making) {
+  margin-top: 8px;
+}
+.sheet > .grip + .gallery {
+  margin-top: 12px;
 }
 .sheet .controls :is(button, a) {
   justify-content: flex-start;

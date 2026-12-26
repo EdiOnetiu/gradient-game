@@ -1,9 +1,13 @@
 .poster canvas {
   display: block;
   width: 100%;
-  margin-block: var(--gap) 12px;
+  margin-block: 0 12px;
   border-radius: 12px;
   box-shadow: 0 0 0 1px color-mix(in srgb, var(--edge) 32%, transparent);
+}
+.finish > .poster,
+.sheet .poster.card {
+  margin-top: var(--gap);
 }
 .sheet .poster.card canvas {
   width: min(100%, 36svh);
@@ -34,7 +38,7 @@
   display: grid;
   /* In the places the corners have in the gradient. */
   grid-template-columns: 1fr 1fr;
-  gap: 8px;
+  gap: var(--stack);
 }
 .codes button {
   /* With very large text the code moves below its color. */

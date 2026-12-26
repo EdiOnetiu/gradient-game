@@ -9,7 +9,7 @@
   opacity: 0.14;
 }
 .found {
-  margin-top: 28px;
+  margin-top: var(--section);
 }
 .found > p {
   margin: 12px 0;
@@ -42,20 +42,6 @@
   color: var(--muted);
   font-weight: 400;
 }
-.found summary::after {
-  content: '';
-  flex: none;
-  width: 8px;
-  height: 8px;
-  margin: 0 4px 4px;
-  border: solid currentcolor;
-  border-width: 0 2px 2px 0;
-  rotate: 45deg;
-}
-.found details[open] summary::after {
-  rotate: 225deg;
-  margin-bottom: -4px;
-}
 .found summary:focus-visible {
   outline: 3px solid var(--accent);
   outline-offset: -3px;
@@ -71,7 +57,7 @@
 .found li a {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
   min-height: 44px;
   color: inherit;
   text-decoration: none;
@@ -93,7 +79,7 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: center;
-  gap: 8px 12px;
+  gap: 8px;
   min-height: 44px;
   color: inherit;
 }

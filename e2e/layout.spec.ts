@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import dailyList from '../src/features/game/daily.json' with { type: 'json' };
 import { dailyFor } from '../src/features/game/engine/daily';
-import { pastIntro, solvedColors, perfectSolve, store } from './helpers';
+import { chapters, pastIntro, solvedColors, perfectSolve, store } from './helpers';
 
 test.beforeEach(pastIntro);
 
@@ -402,4 +402,42 @@ test('days, streak and a day to catch up leave every mode in view', async ({ pag
   await expect(page.getByText('3 days played · 1-day streak')).toBeVisible();
   await expect(page.getByRole('link', { name: 'You can still solve 23 December' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Start Zen' })).toBeInViewport({ ratio: 1 });
+});
+
+test('sections and sheets keep the same sizes and distances everywhere', async ({ page }) => {
+  await page.goto('./');
+  await store(page, [perfectSolve(chapters[0]!.levels[0]!.id, 0)]);
+  await page.reload();
+  const headings = (root: string) =>
+    page.locator(root + ' h3:visible').evaluateAll((all) =>
+      all.map((node) => {
+        const { fontSize, fontWeight } = getComputedStyle(node);
+        return fontSize + ' ' + fontWeight;
+      }),
+    );
+  for (const address of ['#classic', '#me', '#me/finds', '#me/stats']) {
+    await page.goto('./' + address);
+    await expect
+      .poll(async () => [...new Set(await headings('body'))], address)
+      .toEqual(['18px 700']);
+  }
+  // From the title of a sheet to the first thing below it, which may be a picture.
+  const below = (name: string) =>
+    page.getByRole('dialog', { name, exact: true }).evaluate(({ children: [title, first] }) => {
+      const thing = first!.querySelector('canvas') ?? first!;
+      return Math.round(thing.getBoundingClientRect().top - title!.getBoundingClientRect().bottom);
+    });
+  await page.goto('./#me/gallery');
+  await page.getByRole('listitem').getByRole('link').click();
+  await expect.poll(() => below(chapters[0]!.levels[0]!.name)).toBe(16);
+  await page.getByRole('button', { name: 'Share', exact: true }).click();
+  await expect.poll(() => below('Share')).toBe(16);
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Escape');
+  for (const name of ['Help', 'Settings']) {
+    await page.getByRole('button', { name, exact: true }).click();
+    await expect.poll(() => below(name)).toBe(16);
+    expect(new Set(await headings('dialog[open]')), name).toEqual(new Set(['18px 700']));
+    await page.keyboard.press('Escape');
+  }
 });

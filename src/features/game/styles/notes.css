@@ -32,7 +32,7 @@
 
 .container [role='status'] {
   color: var(--accent);
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .container .victory[role='status'] {
@@ -80,7 +80,6 @@
   background: var(--panel);
 }
 .tip h2 {
-  font-size: 1.125rem;
   margin: 0;
 }
 .tip p {

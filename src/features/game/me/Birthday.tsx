@@ -3,6 +3,7 @@ import { flushSync } from 'react-dom';
 import { birthdayDate, birthdayName, birthdayParts, birthdayPuzzle, daysIn } from '../birthdays';
 import { openingOf } from '../engine/puzzleId';
 import styles from '../Game.module.css';
+import Icon from '../Icon';
 import { cornersOf } from '../saved/storage';
 import Select from '../Select';
 import { Framed } from '../Thumb';
@@ -72,13 +73,15 @@ export function AskBirthday({
   return (
     <>
       <DayPicker {...chosen} change={choose} />
-      <button
-        className={styles.quiet}
-        disabled={!isDay(chosen)}
-        onClick={() => isDay(chosen) && save(birthdayDate(chosen.month, chosen.day))}
-      >
-        {isDay(chosen) ? birthdayName(chosen.month, chosen.day) : 'This'} is my birthday
-      </button>
+      <div className={styles.rows}>
+        <button
+          disabled={!isDay(chosen)}
+          onClick={() => isDay(chosen) && save(birthdayDate(chosen.month, chosen.day))}
+        >
+          <Icon name="calendar" />
+          {isDay(chosen) ? birthdayName(chosen.month, chosen.day) : 'This'} is my birthday
+        </button>
+      </div>
     </>
   );
 }

@@ -25,6 +25,9 @@
   overflow-wrap: anywhere;
   cursor: pointer;
 }
+.badges small {
+  font-size: var(--tiny);
+}
 .badges button[data-earned='false'] {
   color: var(--muted);
 }
@@ -321,7 +324,6 @@
 }
 .facets h3 {
   margin: 0 0 8px;
-  font-size: 1.0625rem;
 }
 .facets ul {
   display: grid;
