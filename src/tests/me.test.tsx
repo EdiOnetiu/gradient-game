@@ -37,14 +37,12 @@ test('the gallery starts with an invitation and opens each solve with its number
     );
   };
   try {
-    open('#me');
     // Every part keeps its place before it has anything.
-    for (const text of [
-      /^Every gradient you restore/,
-      /^Gradients you add/,
-      /^They come/,
-      /^Your numbers/,
-    ])
+    open('#me/finds');
+    for (const text of [/^They come/, /^Your numbers/])
+      expect(screen.getByText(text)).toBeVisible();
+    open('#me');
+    for (const text of [/^Every gradient you restore/, /^Gradients you add/])
       expect(screen.getByText(text)).toBeVisible();
     expect(screen.getByRole('link', { name: 'Play your first one' })).toHaveAttribute('href', '#');
     const moves = record('Classic', id);
@@ -123,7 +121,7 @@ test('a win names new badges once, and a badge can be title and shelf', () => {
     fireEvent.click(find('Put on shelf'));
     fireEvent.click(find('Close Big Picture'));
     wall.unmount();
-    history.replaceState(null, '', '/#me');
+    history.replaceState(null, '', '/#me/finds');
     render(<App />);
     const shelf = within(screen.getByRole('region', { name: 'Badges' }));
     expect(shelf.getAllByRole('listitem')).toHaveLength(1);
@@ -219,7 +217,7 @@ test('Me shows the main numbers and the stats page all of them', () => {
     leave();
     recordDaily('2026-12-22');
     recordDaily('2026-12-23');
-    leave = show('#me');
+    leave = show('#me/finds');
     const stats = () => screen.getByRole('region', { name: 'Stats' });
     expect(stats()).toHaveTextContent(
       '2 days played2 gradients solved2 perfect100% solved without hints',
@@ -267,7 +265,7 @@ test('a finished chapter opens its title, and a past month its poster', () => {
   try {
     for (const { puzzle } of chapter!.levels) record(beginAttempt('Classic', puzzle, '2026-11-03'));
     vi.setSystemTime(new Date(2026, 11, 3));
-    history.replaceState(null, '', '#me');
+    history.replaceState(null, '', '#me/days');
     render(<App />);
     fireEvent.click(find('Edit profile'));
     expect(screen.getByLabelText(new RegExp('^' + locked!.title))).toBeDisabled();
@@ -278,8 +276,10 @@ test('a finished chapter opens its title, and a past month its poster', () => {
       title: 'chapter-1',
     });
     const month = screen.getByRole('region', { name: 'Last month' });
-    expect(month).toHaveTextContent('Your November12 gradients restored');
-    expect(within(month).getByText('See the poster')).toBeVisible();
+    fireEvent.click(within(month).getByRole('button', { name: 'Your November' }));
+    expect(
+      screen.getByRole('img', { name: 'Poster: November 2026. 12 gradients restored' }),
+    ).toBeInTheDocument();
   } finally {
     vi.useRealTimers();
     history.replaceState(null, '', '/');
@@ -307,7 +307,7 @@ test('seven days in a row open a gradient, and an ended streak says nothing on t
       expect.stringMatching(/^\?puzzle=v3-6x6-.*-c-7$/),
     );
     leave();
-    leave = show('#me');
+    leave = show('#me/days');
     const streak = within(screen.getByRole('region', { name: 'Your days' }));
     expect(streak.getByText('7 days played')).toBeVisible();
     expect(streak.getByText('7-day streak')).toBeVisible();
@@ -332,7 +332,7 @@ test('seven days in a row open a gradient, and an ended streak says nothing on t
     // The gradient stays.
     expect(screen.getByRole('link', offer)).toBeVisible();
     leave();
-    show('#me');
+    show('#me/days');
     expect(screen.getByText('Your longest: 7-day streak')).toBeVisible();
     expect(screen.getByRole('link', { name: 'Seven Days, not solved' })).toBeVisible();
   } finally {

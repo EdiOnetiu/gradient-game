@@ -102,7 +102,7 @@ export default function Calendar({ play, full }: { play: Play; full: boolean }) 
                       tabIndex={one === day ? 0 : -1}
                       href={
                         puzzle
-                          ? `#me/${full ? 'calendar/' : ''}${puzzle.id}`
+                          ? `#me/${full ? 'calendar' : 'days'}/${puzzle.id}`
                           : one === today
                             ? '#'
                             : '?daily=' + one

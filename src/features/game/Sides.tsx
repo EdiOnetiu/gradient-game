@@ -3,6 +3,32 @@ import { duetSwaps, factsOf } from './engine/fingerprint';
 import type { Artwork } from './saved/attempts';
 import styles from './Game.module.css';
 
+// A few choices beside each other, one of them chosen.
+export function Pills({
+  title,
+  labels,
+  chosen,
+  choose,
+}: {
+  title: string;
+  labels: readonly string[];
+  chosen: number;
+  choose: (index: number) => void;
+}) {
+  const id = useId();
+  return (
+    <fieldset className={`${styles.difficulty} ${styles.sides}`} data-count={labels.length}>
+      <legend>{title}</legend>
+      {labels.map((label, i) => (
+        <label key={label}>
+          <input type="radio" name={id} checked={chosen === i} onChange={() => choose(i)} />
+          <span>{label}</span>
+        </label>
+      ))}
+    </fieldset>
+  );
+}
+
 // Turns one picture, or all of them, between the gradient and its fingerprint.
 export default function Sides({
   labels = ['Gradient', 'Fingerprint'],
@@ -13,22 +39,13 @@ export default function Sides({
   fingerprint: boolean;
   turn: (fingerprint: boolean) => void;
 }) {
-  const id = useId();
   return (
-    <fieldset className={`${styles.difficulty} ${styles.sides}`}>
-      <legend>Show</legend>
-      {labels.map((label, i) => (
-        <label key={label}>
-          <input
-            type="radio"
-            name={id}
-            checked={fingerprint === (i === 1)}
-            onChange={() => turn(i === 1)}
-          />
-          <span>{label}</span>
-        </label>
-      ))}
-    </fieldset>
+    <Pills
+      title="Show"
+      labels={labels}
+      chosen={Number(fingerprint)}
+      choose={(i) => turn(i === 1)}
+    />
   );
 }
 

@@ -199,6 +199,16 @@
   align-items: center;
   gap: 0 12px;
 }
+/* The poster of last month. */
+.month {
+  margin-top: 28px;
+  padding: 4px var(--pad);
+  background: var(--panel);
+  border-radius: 16px;
+}
+.month > button {
+  font-weight: 600;
+}
 /* Small pictures that lead to their page. */
 .doors {
   display: grid;

@@ -112,20 +112,21 @@ export default function Poster(props: Content) {
   );
 }
 
-// A button that opens the poster.
-export function PosterButton({ label, ...content }: Content & { label: string }) {
+// A button that opens the poster. A row is as wide as its box and has an arrow.
+export function PosterButton({ label, row, ...content }: Content & { label: string; row?: true }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [open, setOpen] = useState(false);
   return (
     <>
       <button
-        className={styles.quiet}
+        className={row ? undefined : styles.quiet}
         onClick={() => {
           setOpen(true);
           dialog.current?.showModal();
         }}
       >
-        {label}
+        {row ? <span>{label}</span> : label}
+        {row && <Icon name="forward" />}
       </button>
       <Sheet title={content.title} dialog={dialog} onClose={() => setOpen(false)}>
         {open && <Poster {...content} />}

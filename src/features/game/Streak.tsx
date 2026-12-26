@@ -72,7 +72,7 @@ export default function Streak({ summary }: { summary: Summary }) {
             const done = gallery.some((piece) => piece.puzzle.id === puzzle.id);
             return (
               <li key={puzzle.id}>
-                <a href={(done ? '#me/' : '?puzzle=') + puzzle.id}>
+                <a href={(done ? '#me/days/' : '?puzzle=') + puzzle.id}>
                   <Framed puzzle={puzzle} board={done ? undefined : openingOf(puzzle)} />
                   {name}
                   {!done && <span className={styles.spoken}>, not solved</span>}

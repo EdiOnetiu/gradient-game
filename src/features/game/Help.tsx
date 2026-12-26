@@ -128,8 +128,9 @@ export default function Help({ dialog }: { dialog: RefObject<HTMLDialogElement |
             puzzle in Zen and shared puzzles. Back to start keeps your game.
           </p>
         </Fold>
-        <Fold name="help" icon="patterns" title="Tile patterns">
+        <Fold name="help" icon="patterns" title="Tile patterns and gaps">
           <Lesson />
+          <p>Settings can also close the gaps, so that the tiles touch while you play.</p>
         </Fold>
         <Fold name="help" icon="keyboard" title="Keyboard shortcuts">
           <dl>
@@ -184,6 +185,10 @@ export default function Help({ dialog }: { dialog: RefObject<HTMLDialogElement |
             week.
           </p>
           {link('#me/calendar', 'See older days')}
+        </Fold>
+        <Fold name="help" icon="download" title="Last month">
+          <p>Me keeps a poster with every gradient you solved last month. It is under Days.</p>
+          {link('#me/days', 'See your days')}
         </Fold>
       </Group>
       <Group title="Your collection">

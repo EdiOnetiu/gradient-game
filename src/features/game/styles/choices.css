@@ -10,6 +10,12 @@
   border-radius: 16px;
 }
 
+/* The parts of Me. */
+.difficulty[data-count='3'] {
+  margin-top: 16px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
 /* The player's fingerprint and the one of a friend. */
 .both {
   display: grid;
@@ -110,6 +116,7 @@
     width: 100%;
   }
   .difficulty,
+  .difficulty[data-count],
   [data-phase='playing'] .panel > .controls {
     grid-template-columns: minmax(0, 1fr);
   }

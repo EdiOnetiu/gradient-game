@@ -123,7 +123,7 @@ arc from the first tile of each swap to the second, and tells how many swaps you
 longest one and the busiest tile. Undo removes a swap from the drawing. Share and Save use the
 picture you chose. A perfect score hangs in a frame made of its four corner colors.
 
-The name of the game at the top always leads to the start screen and keeps your game. The round picture at the top opens **Me** with your name, your streak and your **Gallery**.
+The name of the game at the top always leads to the start screen and keeps your game. The round picture at the top opens **Me** with your name and three parts: **Pictures** with your **Gallery**, **Days** and **Finds**.
 Name and picture are optional and stay on your device. **Edit** changes the name, and
 **Picture** in an open gradient changes the picture. Every gradient you restore
 hangs there once, newest first. A better replay takes its place. **See all** opens
@@ -137,10 +137,10 @@ empties both, so save your progress to a file to keep a copy.
 
 **Older days** on the Daily card opens a calendar with every Daily since the first one. Solved
 days show their gradient. An older day does not extend the streak, except for one repair a week.
-**Me** shows the last seven days of the streak. After 7, 30 and 100 days in a row a special
+**Days** on Me shows the last seven days of the streak. After 7, 30 and 100 days in a row a special
 gradient opens. It stays, even when the streak ends. **Your picture** gets one tile for every
 gradient you solve and grows into a large color wheel of your own. **Colors** is a map of the colors you have met at the corners of your gradients, each with a name, with the color wheel above it and below it the **color facts** you learned from every solved Daily. **Seasons** hangs one gradient for
-every day you play, on pages of 30 places for each season. A full page is followed by a new one. Nothing there ends or gets lost. When a month is over, all its gradients hang together on one poster you can save. Below follow your **Stats**. After five solves they also say something **about you**: your player type, your duet swaps, where you often start, your color mood, your year in tiles, and more as you play. Zen counts
+every day you play, on pages of 30 places for each season. A full page is followed by a new one. Nothing there ends or gets lost. When a month is over, all its gradients hang together on one poster you can save, at the end of **Days**. **Finds** has your colors, your **Stats** and your badges. After five solves the stats also say something **about you**: your player type, your duet swaps, where you often start, your color mood, your year in tiles, and more as you play. Zen counts
 toward solved gradients and tiles, never toward scores. **Badges** come with playing,
 most of them in three steps, and some stay hidden until you find them. **Masterpiece** fills
 tile by tile and is done when every badge is. The wall shows how far you are with each. Select one to see its rule, your progress, when you reached each step and, for a set such as hues or chapters, what is still missing. You can use it as the title below your
@@ -180,6 +180,7 @@ panel and win animations.
 - **Settings → Show tile patterns → On** adds marks and spoken counts to the tiles. Arrange
   dots in increasing order from left to right and bars from top to bottom.
   Open **How to read a tile** for a visual example. Toggle patterns at any time without changing your attempt or score.
+- **Settings → Tiles without gaps → On** removes the lines between the tiles while you play.
 
 - **Keyboard** — Tab enters and leaves the board. Arrow keys move focus.
   Home and End go to the ends of the current row. Enter or Space selects

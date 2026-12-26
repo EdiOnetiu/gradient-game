@@ -92,7 +92,7 @@ test('the gradients of a streak fill their place on Me', async ({ page }) => {
   await page.evaluate(() =>
     localStorage.setItem('gradient-game.seen.v1', JSON.stringify({ gradients: [7, 30, 100] })),
   );
-  await page.goto('./#me');
+  await page.goto('./#me/days');
   await page.reload();
   const pictures = page.getByRole('region', { name: 'Your days' }).locator('canvas');
   await expect(pictures).toHaveCount(3);
@@ -101,7 +101,7 @@ test('the gradients of a streak fill their place on Me', async ({ page }) => {
 });
 
 test('the link above a page leads back to the place on Me', async ({ page }) => {
-  await page.goto('./#me');
+  await page.goto('./#me/finds');
   const all = page.getByRole('link', { name: /^See all badges/ });
   await all.scrollIntoViewIfNeeded();
   const place = await page.evaluate(() => scrollY);
@@ -109,13 +109,13 @@ test('the link above a page leads back to the place on Me', async ({ page }) => 
   const back = page.getByRole('link', { name: 'Back to Me' });
   expect(Math.round((await back.boundingBox())!.height)).toBeGreaterThanOrEqual(44);
   await back.click();
-  await expect(page).toHaveURL(/#me$/);
+  await expect(page).toHaveURL(/#me\/finds$/);
   await expect.poll(() => page.evaluate(() => scrollY)).toBe(place);
   // Opened by its address there is no step back to take.
   await page.goto('./#me/stats');
   await page.reload();
   await page.getByRole('link', { name: 'Back to Me' }).click();
-  await expect(page).toHaveURL(/#me$/);
+  await expect(page).toHaveURL(/#me\/finds$/);
   await page.goto('./#classic');
   await page.getByRole('link', { name: 'Back to Start' }).click();
   await expect(page.getByRole('button', { name: 'Start Daily' })).toBeVisible();
@@ -247,13 +247,17 @@ test('Back from a part of Me returns to the same place', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 664 });
   await page.goto('./');
   await store(page, [perfectSolve('v3-6x6-35236fda346627c1c9ffd572-c-1', 1)]);
-  await page.goto('./#me');
-  await page.reload();
   const top = () => page.evaluate(() => Math.round(scrollY));
-  for (const part of ['calendar', 'stats', 'badges']) {
+  for (const [part, home] of [
+    ['calendar', 'days'],
+    ['stats', 'finds'],
+    ['badges', 'finds'],
+  ] as const) {
+    await page.goto('./#me/' + home);
+    await page.reload();
     const link = page.locator(`main a[href="#me/${part}"]`);
     await link.scrollIntoViewIfNeeded();
-    await link.evaluate((node) => node.scrollIntoView({ block: 'center' }));
+    await link.evaluate((node) => node.scrollIntoView({ block: 'start' }));
     const before = await top();
     expect(before).toBeGreaterThan(0);
     await link.click();
@@ -352,7 +356,7 @@ test('a found color opens the first gradient that had it', async ({ page }) => {
   await page.goto('./');
   const level = chapters[0]!.levels[0]!;
   await store(page, [perfectSolve(level.id, 0)]);
-  await page.goto('./#me');
+  await page.goto('./#me/finds');
   await page.reload();
   await page.getByRole('link', { name: /colors? found$/ }).click();
   await expect(page.getByRole('heading', { name: 'Colors' })).toBeVisible();
@@ -380,12 +384,12 @@ test('Back leads to Me at once after gradients of Colors and Seasons were open',
   await page.goto('./');
   const level = chapters[0]!.levels[0]!;
   await store(page, [perfectSolve(level.id, 0)]);
-  await page.goto('./#me');
-  await page.reload();
-  for (const [door, place] of [
-    [/colors? found$/, 'Your colors'],
-    [/of 30$/, 'Winter'],
+  for (const [home, door, place] of [
+    ['finds', /colors? found$/, 'Your colors'],
+    ['days', /of 30$/, 'Winter'],
   ] as const) {
+    await page.goto('./#me/' + home);
+    await page.reload();
     const link = page.getByRole('link', { name: door });
     await link.scrollIntoViewIfNeeded();
     const top = await page.evaluate(() => scrollY);
@@ -404,7 +408,7 @@ test('Back leads to Me at once after gradients of Colors and Seasons were open',
       await expect(tile).toBeFocused();
     }
     await page.goBack();
-    await expect(page).toHaveURL(/#me$/);
+    await expect(page).toHaveURL(new RegExp('#me/' + home + '$'));
     await expect.poll(() => page.evaluate(() => scrollY)).toBe(top);
   }
   // Opened by its address, closing stays on the page.
@@ -436,4 +440,63 @@ test('drawings in Stats stay inside their tiles on a narrow phone', async ({ pag
       }).length,
   );
   expect(out).toBe(0);
+});
+
+test('Me has three parts, and each page leads back to its own', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 664 });
+  await page.goto('./');
+  const levels = chapters[0]!.levels;
+  await store(
+    page,
+    levels.map(({ id }, i) => perfectSolve(id, i)),
+  );
+  await page.reload();
+  await page.getByRole('link', { name: 'Me', exact: true }).click();
+  const part = (name: string) => page.getByRole('radio', { name });
+  const edit = page.getByRole('button', { name: 'Edit profile' });
+  await expect(part('Pictures')).toBeChecked();
+  await expect(page.getByRole('region', { name: 'Gallery' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Calendar' })).toHaveCount(0);
+  const place = await edit.boundingBox();
+  await part('Pictures').focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(page).toHaveURL(/#me\/days$/);
+  await expect(part('Days')).toBeChecked();
+  await expect(part('Days')).toBeFocused();
+  await expect(page.getByRole('region', { name: 'Calendar' })).toBeVisible();
+  expect(await edit.boundingBox()).toEqual(place);
+  await part('Finds').click();
+  await expect(page.getByRole('region', { name: 'Stats' })).toBeVisible();
+  // The parts are no steps for Back.
+  await page.goBack();
+  await expect(page.getByRole('button', { name: 'Start Classic' })).toBeVisible();
+  await page.goForward();
+  await expect(part('Finds')).toBeChecked();
+  // Pages opened by their address, or from Help over another part.
+  for (const [name, home] of [
+    ['gallery', 'Pictures'],
+    ['favorites', 'Pictures'],
+    ['calendar', 'Days'],
+    ['seasons', 'Days'],
+    ['colors', 'Finds'],
+    ['stats', 'Finds'],
+    ['badges', 'Finds'],
+  ] as const) {
+    await page.goto('./#me/' + name);
+    await page.reload();
+    await page.getByRole('link', { name: 'Back to Me' }).click();
+    await expect(part(home)).toBeChecked();
+  }
+  await page.getByRole('button', { name: 'Help', exact: true }).click();
+  const help = page.getByRole('dialog', { name: 'Help' });
+  await help.locator('summary', { hasText: 'Seasons' }).click();
+  await help.getByRole('link', { name: 'See your seasons' }).click();
+  await page.getByRole('link', { name: 'Back to Me' }).click();
+  await expect(part('Days')).toBeChecked();
+  // A gradient opened by its address closes to the part in it.
+  await page.goto('./#me/days/' + levels[0]!.id);
+  await page.reload();
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page).toHaveURL(/#me\/days$/);
 });
