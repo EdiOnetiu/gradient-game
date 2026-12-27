@@ -122,6 +122,8 @@ test('Undo returns to the opening and Restart restores the latest opening', asyn
 });
 
 test('development numbers follow tiles through swaps and Undo', () => {
+  // On Sundays the preview hides them.
+  vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-26T12:00Z') });
   history.replaceState(null, '', '?dev=1');
   const random = vi.spyOn(Math, 'random').mockReturnValue(0);
   try {
@@ -149,6 +151,7 @@ test('development numbers follow tiles through swaps and Undo', () => {
     fireEvent.click(find('Back to start'));
     expect(screen.queryByText(/^Seed:/)).toBeNull();
   } finally {
+    vi.useRealTimers();
     random.mockRestore();
     history.replaceState(null, '', '/');
   }
