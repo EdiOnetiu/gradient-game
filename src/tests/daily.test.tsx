@@ -509,9 +509,7 @@ test('Sunday hides every color but the corners until the start, also behind a li
     };
     check(tiles());
     expect(
-      within(screen.getByRole('region', { name: 'Daily' })).getByText(
-        /only the corners until you start/,
-      ),
+      within(screen.getByRole('region', { name: 'Daily' })).getByText(/only the corners show/),
     ).toBeVisible();
     fireEvent.click(find('Start Daily'));
     expect(tiles().every((tile) => tile.style.backgroundColor)).toBe(true);

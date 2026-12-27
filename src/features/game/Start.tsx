@@ -301,9 +301,7 @@ export default function Start({ play, children }: { play: Play; children: ReactN
         {!completedDaily && controls}
         {fact && <p className={styles.description}>{fact}</p>}
         {completedDaily && <Week summary={summary} />}
-        {cornersOnly && (
-          <p className={styles.description}>On Sundays you see only the corners until you start.</p>
-        )}
+        {cornersOnly && <p className={styles.description}>On Sundays only the corners show.</p>}
         {!solvedToday && <Repair summary={summary} />}
         <Offer summary={summary} started={saved.Shared?.puzzle.id} />
         {completedDaily ? (

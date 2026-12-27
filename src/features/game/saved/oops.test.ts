@@ -1,4 +1,4 @@
-import { expect, test as always } from 'vitest';
+import { expect, test as always, vi } from 'vitest';
 import { hintFor, minimumMoves } from '../engine/classic';
 import { swap } from '../engine/puzzle';
 import { openingOf, parsePuzzle } from '../engine/puzzleId';
@@ -181,6 +181,8 @@ test('the score never counts in Zen, and nothing on the own birthday', () => {
 
 test('a win names only what it brought, and nothing takes it away again', () => {
   localStorage.clear();
+  // A Monday would bring one more.
+  vi.setSystemTime(new Date('2026-12-26T12:00Z'));
   const play = (seed: number, undos: number) => {
     let one = beginAttempt('Classic', board('4x4', seed));
     for (let i = 0; i < undos; i++) {
@@ -213,4 +215,5 @@ test('a win names only what it brought, and nothing takes it away again', () => 
   play(4, 10);
   expect(news()).toEqual([]);
   expect(shown()).toEqual([['second-guesser', true]]);
+  vi.useRealTimers();
 });
