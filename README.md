@@ -12,8 +12,9 @@ settle into Zen or try the same Daily puzzle as a friend.
 | -------------------------------------------------------------- | -------------------------------------------------------------- | ---------------------------------------------------- |
 | ![Shuffled Medium board with locked corners](docs/opening.png) | ![The same tiles marked with dots and bars](docs/patterns.png) | ![The completed Afterglow gradient](docs/solved.png) |
 
-> **Pre-release.** This is version 0.9. Updates may reset saved games and
-> scores, and older puzzle links may stop working.
+| Classic                                                                                              | Your gallery                                                                                          | Badges                                                                          |
+| ---------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| ![The first chapter with eight solved levels, their three marks and the next level](docs/levels.png) | ![Me with the picture that grows by a tile for every solved gradient, above the gallery](docs/me.png) | ![The badges, earned ones in color and the others as outlines](docs/badges.png) |
 
 ## Install and play offline
 
